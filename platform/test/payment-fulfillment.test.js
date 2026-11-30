@@ -142,15 +142,22 @@ test("pedido grande preserva o snapshot comercial em cada suboperação", () => 
     }
 });
 
-test("pacote personalizado sem validade explícita não gera operação telecom", () => {
+test("pedido legado com pacote personalizado sem validade não gera operação telecom", () => {
     const { tenant, order } = criarPedidoDeTeste({
         quantidadeMB: 500,
-        categoria: "PERSONALIZADO",
-        validadeDias: null
+        categoria: "MENSAL",
+        validadeDias: 30
     });
     storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-CUSTOM", "admin");
-    const operationsBefore = Object.keys(db.operations).length;
 
+    // Simula uma encomenda antiga ou dados persistidos de forma inconsistente.
+    // A criação de novos produtos personalizados sem validade já é bloqueada
+    // na Loja; o fulfillment mantém uma segunda barreira para dados legados.
+    order.items[0].categoria = "PERSONALIZADO";
+    order.items[0].validadeDias = null;
+    db.save();
+
+    const operationsBefore = Object.keys(db.operations).length;
     const result = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
 
     assert.equal(result.code, "INVALID_ORDER_PACKAGES");
