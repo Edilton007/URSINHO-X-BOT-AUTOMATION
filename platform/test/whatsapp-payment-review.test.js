@@ -198,6 +198,38 @@ test("Tenant pode confirmar manualmente comprovativo e cria uma única operaçã
     assert.equal(require("../src/automation/services/operationService").listarOperacoes(tenant.id).length, 1);
 });
 
+
+test("reconcilia livro de pagamentos após aprovação persistida e bloqueia decisão contrária", () => {
+    const { tenant, pedido, groupId } = prepararTenantComPedido("Tenant reconciliação de pagamento");
+    const originalUpdate = sales.updatePendingPayment;
+    sales.updatePendingPayment = () => null;
+    let first;
+    try {
+        first = reviewService.reverPedidoWhatsApp(
+            tenant.id, pedido.id, "CONFIRMAR", "Comprovativo conferido e validado."
+        );
+        assert.equal(first.code, "PAYMENT_LEDGER_SYNC_PENDING");
+        assert.ok(first.operationId);
+        assert.equal(sales.obterPedidoAutomationPorId(groupId, pedido.id).estado, "OPERACAO_CRIADA");
+
+        const opposite = reviewService.reverPedidoWhatsApp(
+            tenant.id, pedido.id, "REJEITAR", "Tentativa de decisão contrária."
+        );
+        assert.equal(opposite.code, "ORDER_ALREADY_REVIEWED");
+    } finally {
+        sales.updatePendingPayment = originalUpdate;
+    }
+
+    const reconciled = reviewService.reverPedidoWhatsApp(
+        tenant.id, pedido.id, "CONFIRMAR", "Comprovativo conferido e validado."
+    );
+    assert.equal(reconciled.ok, true);
+    assert.equal(reconciled.idempotente, true);
+    assert.equal(reconciled.reconciliado, true);
+    assert.equal(sales.getPendingPayment(groupId, pedido.sender, pedido.paymentReference).status, "confirmado");
+    assert.equal(require("../src/automation/services/operationService").listarOperacoes(tenant.id).length, 1);
+});
+
 test("Tenant pode rejeitar comprovativo sem criar operação e a decisão fica irreversível", () => {
     const { tenant, pedido, groupId, sender } = prepararTenantComPedido("Tenant rejeição manual");
 

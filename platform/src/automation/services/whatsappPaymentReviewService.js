@@ -51,6 +51,23 @@ function validarPagamentoAssociado(groupId, pedido) {
  * O grupo nunca vem do corpo HTTP: é derivado da associação persistida
  * do Tenant autenticado. OCR apenas associa o comprovativo; não aprova dinheiro.
  */
+function sincronizarEstadoPagamento(groupId, pedido, estado, review) {
+    const atualizado = salesService.updatePendingPayment(
+        groupId,
+        pedido.sender,
+        pedido.paymentReference,
+        { status: estado, paymentReview: review }
+    );
+    if (!atualizado || String(atualizado.status || "").toLowerCase() !== estado) {
+        return {
+            error: "A decisão do pedido foi guardada, mas o registo do pagamento não foi sincronizado. Repita a mesma decisão para reconciliar; a decisão contrária continua bloqueada.",
+            code: "PAYMENT_LEDGER_SYNC_PENDING",
+            status: 409
+        };
+    }
+    return { pagamento: atualizado };
+}
+
 function reverPedidoWhatsApp(tenantId, orderId, decisaoInput, motivoInput) {
     const decisao = String(decisaoInput || "").trim().toUpperCase();
     const motivo = String(motivoInput || "").trim().slice(0, 500);
@@ -77,9 +94,18 @@ function reverPedidoWhatsApp(tenantId, orderId, decisaoInput, motivoInput) {
         const anterior = operationService.listarOperacoes(tenantId)
             .find(op => op.id === pedido.operationId);
         if (decisao === "CONFIRMAR" && anterior) {
+            const review = pedido.paymentReview || {
+                decisao: "CONFIRMAR",
+                por: pedido.approvedBy || ("TENANT:" + tenantId),
+                emMs: pedido.approvedAtMs || agora,
+                motivo: "Reconciliação da decisão previamente registada."
+            };
+            const ledger = sincronizarEstadoPagamento(groupId, pedido, "confirmado", review);
+            if (ledger.error) return { ...ledger, operationId: anterior.id, pedido };
             return {
                 ok: true,
                 idempotente: true,
+                reconciliado: true,
                 pedido,
                 operacao: { id: anterior.id, estado: anterior.estado }
             };
@@ -88,7 +114,22 @@ function reverPedidoWhatsApp(tenantId, orderId, decisaoInput, motivoInput) {
     }
 
     if (pedido.estado === "PAGAMENTO_REJEITADO") {
-        return { error: "Este pagamento já foi rejeitado. É necessária nova pré-verificação e novo comprovativo.", code: "PAYMENT_ALREADY_REJECTED", status: 409 };
+        if (decisao !== "REJEITAR") {
+            return { error: "Este pagamento já foi rejeitado. É necessária nova pré-verificação e novo comprovativo.", code: "PAYMENT_ALREADY_REJECTED", status: 409 };
+        }
+        const ledger = sincronizarEstadoPagamento(
+            groupId,
+            pedido,
+            "rejeitado",
+            pedido.paymentReview || {
+                decisao: "REJEITAR",
+                por: "TENANT:" + tenantId,
+                emMs: agora,
+                motivo: "Reconciliação da rejeição previamente registada."
+            }
+        );
+        if (ledger.error) return { ...ledger, pedido };
+        return { ok: true, idempotente: true, reconciliado: true, decisao: "REJEITAR", pedido };
     }
 
     const reviewer = "TENANT:" + tenantId;
@@ -125,10 +166,17 @@ function reverPedidoWhatsApp(tenantId, orderId, decisaoInput, motivoInput) {
         if (!atualizado) {
             return { error: "Não foi possível guardar a rejeição do pagamento.", code: "PAYMENT_REVIEW_SAVE_FAILED", status: 500 };
         }
-        salesService.updatePendingPayment(groupId, pedido.sender, pedido.paymentReference, {
-            status: "rejeitado",
-            paymentReview: review
-        });
+        const ledger = sincronizarEstadoPagamento(groupId, pedido, "rejeitado", review);
+        if (ledger.error) {
+            automationDb.auditar?.({
+                tenantId,
+                acao: "WHATSAPP_PAYMENT_LEDGER_SYNC_PENDING",
+                pedidoId: pedido.id,
+                estadoPagamento: "rejeitado"
+            });
+            automationDb.save();
+            return { ...ledger, pedido: atualizado };
+        }
         automationDb.auditar?.({
             tenantId,
             acao: "WHATSAPP_PAYMENT_REJECTED",
@@ -204,10 +252,18 @@ function reverPedidoWhatsApp(tenantId, orderId, decisaoInput, motivoInput) {
         };
     }
 
-    salesService.updatePendingPayment(groupId, pedido.sender, pedido.paymentReference, {
-        status: "confirmado",
-        paymentReview: review
-    });
+    const ledger = sincronizarEstadoPagamento(groupId, pedido, "confirmado", review);
+    if (ledger.error) {
+        automationDb.auditar?.({
+            tenantId,
+            acao: "WHATSAPP_PAYMENT_LEDGER_SYNC_PENDING",
+            pedidoId: pedido.id,
+            operationId: resultado.operation.id,
+            estadoPagamento: "confirmado"
+        });
+        automationDb.save();
+        return { ...ledger, pedido: atualizado, operationId: resultado.operation.id };
+    }
 
     automationDb.auditar?.({
         tenantId,
