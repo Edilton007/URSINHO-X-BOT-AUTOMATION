@@ -69,7 +69,7 @@ function sincronizarEstadoPagamento(groupId, pedido, estado, review) {
             reference: pedido.paymentReference,
             sender: pedido.sender,
             operator: pedido.paymentOperator || null,
-            amount: pedido.detectedAmount ?? pedido.expectedAmount ?? null,
+            amount: pedido.detectedAmount ?? null,
             dateTime: new Date(pedido.proofReceivedAtMs).toISOString(),
             recipientNumber: pedido.recipientNumber,
             preflightOrderId: pedido.id,
