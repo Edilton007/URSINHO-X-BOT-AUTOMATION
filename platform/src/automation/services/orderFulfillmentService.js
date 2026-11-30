@@ -34,9 +34,17 @@ function operacoesVinculadasAoPedido(order) {
     const orderId = String(order?.id || "");
     if (!tenantId || !orderId) return [];
 
-    const parent = Object.values(db.pedidos || {}).find(pedido =>
+    let parent = Object.values(db.pedidos || {}).find(pedido =>
         pedido.tenantId === tenantId && pedido.externalOrderId === orderId
     );
+    // Compatibilidade com pedidos grandes antigos, anteriores ao externalOrderId:
+    // a primeira operação guarda pedidoId, que permite recuperar todas as partes.
+    if (!parent && order.operationId) {
+        const primeiraOperacao = db.operations[order.operationId];
+        const pedidoIdLegado = primeiraOperacao?.pedidoId;
+        const candidato = pedidoIdLegado ? db.pedidos[pedidoIdLegado] : null;
+        if (candidato && candidato.tenantId === tenantId) parent = candidato;
+    }
     const ids = [
         ...(Array.isArray(parent?.subOps) ? parent.subOps : []),
         ...(Array.isArray(order.operationIds) ? order.operationIds : []),
@@ -62,6 +70,8 @@ function operacoesVinculadasAoPedido(order) {
  * pedidos que ficaram PROCESSANDO após uma interrupção do processo.
  */
 function sincronizarEstadoPedido(order) {
+    // Este estado exige decisão humana; uma leitura de operação não o elimina.
+    if (order.fulfillmentStatus === "REVISAO_NECESSARIA") return false;
     const operacoes = operacoesVinculadasAoPedido(order);
     if (operacoes === null) {
         if (order.fulfillmentStatus === "REVISAO_NECESSARIA" &&

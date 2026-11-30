@@ -227,6 +227,31 @@ test("PROCESSANDO sem operação persistida passa para revisão sem repetir", ()
 });
 
 
+
+test("pedido grande legado recupera todas as partes pelo pedidoId da primeira operação", () => {
+    const { tenant, order } = criarPedidoDeTeste({ quantidadeMB: 15000, categoria: "MENSAL", validadeDias: 30 });
+    storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-LEGACY-LINK", "admin");
+    const created = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+    const parent = Object.values(db.pedidos).find(item => item.externalOrderId === order.id);
+    assert.ok(parent);
+    assert.equal(parent.subOps.length, 2);
+
+    // Simula registo anterior ao metadado externalOrderId: o pedido comercial
+    // conhecia apenas a primeira operação; as partes continuam ligadas pelo pedidoId.
+    parent.externalOrderId = null;
+    order.operationId = parent.subOps[0];
+    order.operationIds = [parent.subOps[0]];
+    for (const operationId of parent.subOps) {
+        delete db.operations[operationId].externalOrderId;
+        db.operations[operationId].estado = "CONCLUIDA";
+    }
+    db.save();
+
+    const listed = storefrontService.listarPedidos(tenant.id)[0];
+    assert.equal(listed.fulfillmentStatus, "CONCLUIDO");
+    assert.deepEqual(listed.operationIds, parent.subOps);
+});
+
 test("operação ausente impede que suboperações restantes sejam reportadas como concluídas", () => {
     const { tenant, order } = criarPedidoDeTeste({ quantidadeMB: 15000, categoria: "MENSAL", validadeDias: 30 });
     storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-MISSING-PART", "admin");
