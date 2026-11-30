@@ -161,6 +161,8 @@ test("Tenant pode confirmar manualmente comprovativo e cria uma única operaçã
     });
     assert.equal(reversal, null);
     assert.equal(sales.getPendingPayment(groupId, sender, pedido.paymentReference).status, "confirmado");
+    assert.equal(sales.removePendingPayment(groupId, sender, pedido.paymentReference), false);
+    assert.equal(sales.getPendingPayment(groupId, sender, pedido.paymentReference).status, "confirmado");
 
     const repeated = reviewService.reverPedidoWhatsApp(
         tenant.id,
@@ -211,6 +213,8 @@ test("Tenant pode rejeitar comprovativo sem criar operação e a decisão fica i
         paymentReview: { decisao: "CONFIRMAR", motivo: "Substituição tardia." }
     });
     assert.equal(reversal, null);
+    assert.equal(sales.getPendingPayment(groupId, sender, pedido.paymentReference).status, "rejeitado");
+    assert.equal(sales.removePendingPayment(groupId, sender, pedido.paymentReference), false);
     assert.equal(sales.getPendingPayment(groupId, sender, pedido.paymentReference).status, "rejeitado");
 
     const repeated = reviewService.reverPedidoWhatsApp(

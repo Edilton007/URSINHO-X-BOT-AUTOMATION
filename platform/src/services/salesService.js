@@ -1003,6 +1003,10 @@ function savePendingPayment(
             now
     };
 
+    if (ESTADOS_PAGAMENTO_FINAL.has(String(pending.status || "").toLowerCase())) {
+        return false;
+    }
+
     if (existingIndex >= 0) {
         const existente = group.pendingPayments[existingIndex];
 
@@ -1044,6 +1048,12 @@ function savePendingPayment(
         group.pendingPayments[existingIndex] = {
             ...existente,
             ...pending,
+            pushName: existente.pushName || pending.pushName,
+            operator: existente.operator || pending.operator,
+            amount: existente.amount ?? pending.amount,
+            dateTime: existente.dateTime || pending.dateTime,
+            destination: existente.destination || pending.destination,
+            destinationName: existente.destinationName || pending.destinationName,
             preflightOrderId: existente.preflightOrderId || pending.preflightOrderId,
             recipientNumber: existente.recipientNumber || pending.recipientNumber,
             expectedMegas: existente.expectedMegas ?? pending.expectedMegas,
@@ -1367,6 +1377,10 @@ function removePendingPayment(
         );
 
     if (index < 0) {
+        return false;
+    }
+
+    if (ESTADOS_PAGAMENTO_FINAL.has(String(group.pendingPayments[index].status || "").toLowerCase())) {
         return false;
     }
 
