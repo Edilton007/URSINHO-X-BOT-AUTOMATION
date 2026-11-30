@@ -7,6 +7,7 @@ on:
       - "android/**"
       - "docs/**"
       - "README.md"
+      - "SHA256SUMS.txt"
       - ".github/workflows/platform-validation.yml"
   push:
     branches:
@@ -17,6 +18,7 @@ on:
       - "android/**"
       - "docs/**"
       - "README.md"
+      - "SHA256SUMS.txt"
       - ".github/workflows/platform-validation.yml"
 
 permissions:
@@ -45,6 +47,8 @@ jobs:
         run: npm test
       - name: Check source
         run: npm run check
+      - name: Verify SHA-256 manifest
+        run: npm run verify:checksums
 
   android-build:
     name: Testar e compilar Agent e Tenant
