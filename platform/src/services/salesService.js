@@ -36,6 +36,50 @@ const salesStore = criarArmazem({
 // Decisões financeiras são terminais: nenhum evento tardio do detector
 // pode reabrir um pagamento já confirmado ou rejeitado.
 const ESTADOS_PAGAMENTO_FINAL = new Set(["confirmado", "rejeitado"]);
+const ESTADOS_FINAIS_PEDIDO_AUTOMATION = new Set(["OPERACAO_CRIADA", "PAGAMENTO_REJEITADO"]);
+const TRANSICOES_PEDIDO_AUTOMATION = {
+    AGUARDANDO_PAGAMENTO: new Set([
+        "COMPROVATIVO_RECEBIDO",
+        "METODO_PAGAMENTO_DIVERGENTE",
+        "VALOR_DIVERGENTE"
+    ]),
+    COMPROVATIVO_RECEBIDO: new Set([
+        "OPERACAO_CRIADA",
+        "PAGAMENTO_REJEITADO"
+    ]),
+    METODO_PAGAMENTO_DIVERGENTE: new Set(["PAGAMENTO_REJEITADO"]),
+    VALOR_DIVERGENTE: new Set(["PAGAMENTO_REJEITADO"])
+};
+
+function normalizarValidadePedidoAutomation(categoriaInput, diasInput) {
+    const categoria = String(categoriaInput || "NAO_DEFINIDA").trim().toUpperCase();
+    const validadeFixa = { DIARIO: 1, SEMANAL: 7, MENSAL: 30 };
+
+    if (Object.prototype.hasOwnProperty.call(validadeFixa, categoria)) {
+        const dias = validadeFixa[categoria];
+        if (diasInput != null && diasInput !== "" && Number(diasInput) !== dias) {
+            return { error: `A categoria ${categoria} exige validade de ${dias} dia(s).` };
+        }
+        return { categoria, validadeDias: dias };
+    }
+
+    if (categoria === "PERSONALIZADO") {
+        const dias = Number(diasInput);
+        if (!Number.isSafeInteger(dias) || dias < 1 || dias > 365) {
+            return { error: "Pacote PERSONALIZADO exige validade explícita entre 1 e 365 dias." };
+        }
+        return { categoria, validadeDias: dias };
+    }
+
+    if (categoria === "NAO_DEFINIDA") {
+        if (diasInput != null && diasInput !== "") {
+            return { error: "Pacote NAO_DEFINIDA não pode receber validade implícita." };
+        }
+        return { categoria, validadeDias: null };
+    }
+
+    return { error: "Categoria de pacote não reconhecida." };
+}
 
 
 /* ============================================================
@@ -645,6 +689,17 @@ function criarPedidoAutomationPendente(groupId, dados) {
         : [];
     if (metodos.length === 0) return { error: "O pedido não tem método de pagamento activo do Tenant." };
 
+    const validade = normalizarValidadePedidoAutomation(
+        dados.productCategory,
+        dados.validityDays
+    );
+    if (validade.error) {
+        return {
+            error: validade.error,
+            code: "PACKAGE_VALIDITY_INVALID"
+        };
+    }
+
     const db = loadSales();
     const group = ensureGroup(db, groupId);
     const now = Date.now();
@@ -684,10 +739,8 @@ function criarPedidoAutomationPendente(groupId, dados) {
         expectedAmount: Math.round(expectedAmount * 100) / 100,
         productId,
         productName: String(dados.productName || "").slice(0, 100),
-        productCategory: String(dados.productCategory || "NAO_DEFINIDA").trim().toUpperCase(),
-        validityDays: Number.isSafeInteger(Number(dados.validityDays)) && dados.validityDays != null
-            ? Number(dados.validityDays)
-            : null,
+        productCategory: validade.categoria,
+        validityDays: validade.validadeDias,
         paymentMethods: Array.isArray(dados.paymentMethods)
             ? dados.paymentMethods
                 .filter(method => method && method.ativo !== false)
@@ -893,10 +946,25 @@ function atualizarEstadoPedidoAutomation(groupId, orderId, estado, dados = {}) {
     const group = ensureGroup(db, groupId);
     const index = group.pendingAutomationOrders.findIndex(item => item.id === String(orderId));
     if (index < 0) return null;
+
+    const atual = group.pendingAutomationOrders[index];
+    const estadoAtual = String(atual.estado || "SEM_ESTADO");
+    const proximo = String(estado);
+
+    if (estadoAtual === proximo && ESTADOS_FINAIS_PEDIDO_AUTOMATION.has(estadoAtual)) {
+        // Repetir a mesma leitura de uma decisão terminal não altera os dados
+        // de auditoria nem substitui o actor/motivo já guardados.
+        return { ...atual };
+    }
+    if (ESTADOS_FINAIS_PEDIDO_AUTOMATION.has(estadoAtual)) return null;
+
+    const permitidos = TRANSICOES_PEDIDO_AUTOMATION[estadoAtual];
+    if (!permitidos || !permitidos.has(proximo)) return null;
+
     group.pendingAutomationOrders[index] = {
-        ...group.pendingAutomationOrders[index],
+        ...atual,
         ...dados,
-        estado: String(estado),
+        estado: proximo,
         atualizadoEmMs: Date.now()
     };
     saveSales(db);

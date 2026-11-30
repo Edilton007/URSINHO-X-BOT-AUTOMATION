@@ -126,6 +126,15 @@ test("Tenant pode confirmar manualmente comprovativo e cria uma única operaçã
     assert.equal(result.pedido.estado, "OPERACAO_CRIADA");
     assert.equal(result.pedido.operationId, result.operacao.id);
 
+    const reverseConfirmed = sales.atualizarEstadoPedidoAutomation(
+        groupId,
+        pedido.id,
+        "PAGAMENTO_REJEITADO",
+        { paymentReview: { decisao: "REJEITAR", motivo: "Tentativa tardia." } }
+    );
+    assert.equal(reverseConfirmed, null);
+    assert.equal(sales.obterPedidoAutomationPorId(groupId, pedido.id).estado, "OPERACAO_CRIADA");
+
     const operationList = require("../src/automation/services/operationService").listarOperacoes(tenant.id);
     assert.equal(operationList.length, 1);
     assert.equal(operationList[0].paymentReference, pedido.paymentReference);
@@ -188,6 +197,15 @@ test("Tenant pode rejeitar comprovativo sem criar operação e a decisão fica i
 
     assert.equal(rejected.ok, true, JSON.stringify(rejected));
     assert.equal(rejected.pedido.estado, "PAGAMENTO_REJEITADO");
+
+    const reverseRejected = sales.atualizarEstadoPedidoAutomation(
+        groupId,
+        pedido.id,
+        "OPERACAO_CRIADA",
+        { operationId: "OP-NAO-AUTORIZADA" }
+    );
+    assert.equal(reverseRejected, null);
+    assert.equal(sales.obterPedidoAutomationPorId(groupId, pedido.id).estado, "PAGAMENTO_REJEITADO");
     assert.equal(require("../src/automation/services/operationService").listarOperacoes(tenant.id).length, 0);
     assert.equal(Object.values(db.pendingTasks).filter(task => task.tenantId === tenant.id).length, 0);
 
@@ -267,6 +285,35 @@ test("permite rejeitar comprovativo com valor divergente, mas bloqueia a sua con
     );
     assert.ok(audit);
     assert.equal(audit.por, "TENANT:" + tenant.id);
+});
+
+
+test("pré-pedido WhatsApp deriva validade fixa e recusa validade personalizada ausente", () => {
+    const groupId = "123456789-987654321@g.us";
+    const base = {
+        sender: "258844400001@s.whatsapp.net",
+        recipientNumber: "841234567",
+        megas: 500,
+        expectedAmount: 25,
+        productId: "PROD-WA-VALIDITY",
+        productName: "Pacote",
+        paymentMethods: [{ id: "MP", tipo: "MPESA", conta: "841222222", titular: "Titular", ativo: true }]
+    };
+
+    const custom = sales.criarPedidoAutomationPendente(groupId, {
+        ...base,
+        productCategory: "PERSONALIZADO",
+        validityDays: null
+    });
+    assert.equal(custom.code, "PACKAGE_VALIDITY_INVALID");
+
+    const daily = sales.criarPedidoAutomationPendente(groupId, {
+        ...base,
+        productCategory: "DIARIO"
+    });
+    assert.equal(daily.ok, true);
+    assert.equal(daily.pedido.productCategory, "DIARIO");
+    assert.equal(daily.pedido.validityDays, 1);
 });
 
 test("Tenant diferente não consegue consultar nem rever pedido de outro Tenant", () => {
