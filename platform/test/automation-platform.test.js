@@ -256,6 +256,26 @@ test("pairing persistido liga grupo ao Automation sem ENV legado e mantém execu
     assert.match(first.operation.motivoPendente, /AUTOMATION_ALLOW_EXECUTION=false/);
 
     const taskCount = Object.keys(db.pendingTasks).length;
+    const operationCount = Object.keys(db.operations).length;
+
+    // Simula crash depois de a operação ficar persistida, mas antes de o
+    // histórico automationOrders.json poder ser recuperado no arranque.
+    const trackFile = process.env.AUTOMATION_ORDERS_FILE;
+    const trackBefore = JSON.parse(fs.readFileSync(trackFile, "utf8"));
+    assert.equal(trackBefore.items.length, 1);
+    fs.writeFileSync(trackFile, JSON.stringify({ items: [] }, null, 2), "utf8");
+
+    const recovered = bridge.criarTransferenciaAprovada(payload);
+    assert.equal(recovered.error, undefined);
+    assert.equal(recovered.idempotente, true);
+    assert.equal(recovered.operation.id, first.operation.id);
+    assert.equal(Object.keys(db.operations).length, operationCount);
+    assert.equal(Object.keys(db.pendingTasks).length, taskCount);
+
+    const rebuiltTrack = JSON.parse(fs.readFileSync(trackFile, "utf8"));
+    assert.equal(rebuiltTrack.items.length, 1);
+    assert.equal(rebuiltTrack.items[0].operationId, first.operation.id);
+
     const duplicate = bridge.criarTransferenciaAprovada(payload);
     assert.equal(duplicate.idempotente, true);
     assert.equal(duplicate.operation.id, first.operation.id);
