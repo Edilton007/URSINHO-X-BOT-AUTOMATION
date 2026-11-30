@@ -27,11 +27,14 @@ function classificarEstadoFulfillment(estadoOperacao, subestados = []) {
 }
 
 function calcularMegas(order) {
-    if (!Array.isArray(order.items) || order.items.length === 0) {
-        return { error: "O pedido não contém pacotes de Internet." };
+    if (!Array.isArray(order.items) || order.items.length === 0 || order.items.length > 20) {
+        return { error: "O pedido não contém uma lista válida de pacotes de Internet." };
     }
 
+    const validadeFixa = { DIARIO: 1, SEMANAL: 7, MENSAL: 30 };
+    const pacotesSnapshot = [];
     let total = 0;
+
     for (const item of order.items) {
         const mb = Number(item.quantidadeMB);
         const quantidade = Number(item.quantity);
@@ -39,13 +42,45 @@ function calcularMegas(order) {
             !Number.isSafeInteger(quantidade) || quantidade < 1 || quantidade > 99) {
             return { error: "Um pacote não tem quantidade de megas válida para transferência." };
         }
+
+        const categoria = String(item.categoria || "NAO_DEFINIDA").trim().toUpperCase();
+        const validadeDias = item.validadeDias == null ? null : Number(item.validadeDias);
+        if (Object.prototype.hasOwnProperty.call(validadeFixa, categoria)) {
+            if (validadeDias !== validadeFixa[categoria]) {
+                return { error: `A validade do pacote ${categoria} não corresponde à validade comercial definida.` };
+            }
+        } else if (categoria === "PERSONALIZADO") {
+            if (!Number.isSafeInteger(validadeDias) || validadeDias < 1 || validadeDias > 365) {
+                return { error: "Pacote PERSONALIZADO sem validade explícita entre 1 e 365 dias." };
+            }
+        } else if (categoria === "NAO_DEFINIDA") {
+            if (validadeDias !== null) {
+                return { error: "Pacote NAO_DEFINIDA não pode conter uma validade implícita." };
+            }
+        } else {
+            return { error: "Categoria de pacote não reconhecida. O pedido exige revisão antes do fulfillment." };
+        }
+
+        const precoUnitarioMT = Number(item.precoUnitarioMT);
+        const totalMT = Number(item.totalMT);
+        pacotesSnapshot.push({
+            productId: item.productId ? String(item.productId).slice(0, 100) : null,
+            nome: String(item.nome || "Pacote sem nome").slice(0, 100),
+            quantidadeMB: mb,
+            categoria,
+            validadeDias,
+            quantity: quantidade,
+            precoUnitarioMT: Number.isFinite(precoUnitarioMT) ? precoUnitarioMT : null,
+            totalMT: Number.isFinite(totalMT) ? totalMT : null
+        });
+
         total += mb * quantidade;
         if (!Number.isSafeInteger(total) || total > 204800) {
             return { error: "O pedido excede o limite operacional de 204800 MB." };
         }
     }
 
-    return { megas: total };
+    return { megas: total, pacotesSnapshot };
 }
 
 /**
@@ -133,11 +168,19 @@ function cumprirPedidoPago(orderId, tenantId) {
 
     let result;
     try {
+        order.fulfillmentPacotesSnapshot = calculo.pacotesSnapshot.map(item => ({ ...item }));
         result = operationService.criarPedido(
             tenantId,
             deviceId,
             calculo.megas,
-            destino
+            destino,
+            {
+                externalOrderId: order.id,
+                paymentReference: order.revisaoPagamento?.referencia || null,
+                paymentOperator: order.pagamentoMetodo?.tipo || null,
+                origem: "STOREFRONT",
+                pacotesSnapshot: calculo.pacotesSnapshot
+            }
         );
     } catch (error) {
         order.fulfillmentStatus = "REVISAO_NECESSARIA";

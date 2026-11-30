@@ -209,7 +209,8 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
                 String(anterior.paymentReference || "") === String(extra.paymentReference || "") &&
                 String(anterior.paymentOperator || "") === String(extra.paymentOperator || "") &&
                 String(anterior.grupoWhatsApp || "") === String(extra.grupoWhatsApp || "") &&
-                String(anterior.clienteWhatsApp || "") === String(extra.clienteWhatsApp || "");
+                String(anterior.clienteWhatsApp || "") === String(extra.clienteWhatsApp || "") &&
+                JSON.stringify(anterior.pacotesSnapshot || null) === JSON.stringify(extra.pacotesSnapshot || null);
             if (!mesmosDados) {
                 return { error: "externalOrderId já utilizado com dados comerciais diferentes. Verifique a referência de pagamento; nenhuma nova transferência foi criada.", code: "EXTERNAL_ORDER_CONFLICT" };
             }
@@ -615,6 +616,20 @@ function destinoPermitido(destino) {
 const MOTIVO_DESTINO_FORA_DA_LISTA =
     "Destino fora da lista de destinos permitidos: configure AUTOMATION_ALLOWED_DESTINATIONS com números de teste autorizados. Nada foi enviado.";
 
+function copiarPacotesSnapshot(pacotes) {
+    if (!Array.isArray(pacotes) || pacotes.length === 0 || pacotes.length > 20) return null;
+    return pacotes.map(item => ({
+        productId: item?.productId ? String(item.productId).slice(0, 100) : null,
+        nome: item?.nome ? String(item.nome).slice(0, 100) : "Pacote sem nome",
+        quantidadeMB: Number.isSafeInteger(Number(item?.quantidadeMB)) ? Number(item.quantidadeMB) : null,
+        categoria: String(item?.categoria || "NAO_DEFINIDA").trim().toUpperCase().slice(0, 24),
+        validadeDias: Number.isSafeInteger(Number(item?.validadeDias)) ? Number(item.validadeDias) : null,
+        quantity: Number.isSafeInteger(Number(item?.quantity)) ? Number(item.quantity) : null,
+        precoUnitarioMT: Number.isFinite(Number(item?.precoUnitarioMT)) ? Number(item.precoUnitarioMT) : null,
+        totalMT: Number.isFinite(Number(item?.totalMT)) ? Number(item.totalMT) : null
+    }));
+}
+
 function montarMetadata(metadata = {}) {
     const corta = (v, n) => (v ? String(v).slice(0, n) : null);
     return {
@@ -624,7 +639,8 @@ function montarMetadata(metadata = {}) {
         origem: metadata.origem ? corta(metadata.origem, 64) : "TENANT_APP",
         grupoWhatsApp: corta(metadata.grupoWhatsApp, 128),
         clienteWhatsApp: corta(metadata.clienteWhatsApp, 128),
-        autorizadoPor: corta(metadata.autorizadoPor, 128)
+        autorizadoPor: corta(metadata.autorizadoPor, 128),
+        pacotesSnapshot: copiarPacotesSnapshot(metadata.pacotesSnapshot)
     };
 }
 
@@ -1032,6 +1048,11 @@ function resumoPedido(pedido) {
         megasNaoProcessados: naoProcessado,
         megasPendentes: pedido.megasSolicitados - confirmado,
         criadoEmMs: pedido.criadoEmMs,
+        externalOrderId: pedido.externalOrderId || null,
+        paymentReference: pedido.paymentReference || null,
+        paymentOperator: pedido.paymentOperator || null,
+        origem: pedido.origem || null,
+        pacotesSnapshot: pedido.pacotesSnapshot || null,
         suboperacoes: subs.map((o) => ({
             id: o.id,
             seq: o.seq,
@@ -1047,13 +1068,42 @@ function resumoPedido(pedido) {
  * divide em suboperações (cada uma com o seu SIM, tarefa e validação), que
  * avançam uma de cada vez.
  */
-function criarPedido(tenantId, deviceId, megas, destino) {
+function criarPedido(tenantId, deviceId, megas, destino, metadata = {}) {
     const erro = validarPedido(tenantId, deviceId, megas, destino, { maxMegas: PEDIDO_MAX_MB });
     if (erro) return { error: erro };
 
+    if (metadata && metadata.externalOrderId !== undefined && !String(metadata.externalOrderId).trim()) {
+        return { error: "externalOrderId inválido." };
+    }
+    const extra = montarMetadata(metadata || {});
+
+    // Idempotência também para pedidos grandes divididos em suboperações.
+    if (extra.externalOrderId) {
+        const anterior = Object.values(db.pedidos).find(pedido =>
+            pedido.tenantId === tenantId && pedido.externalOrderId === extra.externalOrderId
+        );
+        if (anterior) {
+            const mesmosDados =
+                String(anterior.deviceId) === String(deviceId) &&
+                Number(anterior.megasSolicitados) === Number(megas) &&
+                String(anterior.destino) === String(destino) &&
+                String(anterior.paymentReference || "") === String(extra.paymentReference || "") &&
+                String(anterior.paymentOperator || "") === String(extra.paymentOperator || "") &&
+                JSON.stringify(anterior.pacotesSnapshot || null) === JSON.stringify(extra.pacotesSnapshot || null);
+            if (!mesmosDados) {
+                return { error: "externalOrderId já utilizado com dados diferentes. Nenhuma nova transferência foi criada.", code: "EXTERNAL_ORDER_CONFLICT" };
+            }
+            return {
+                idempotente: true,
+                pedido: resumoPedido(anterior),
+                operacao: db.operations[anterior.subOps?.[0]] || null
+            };
+        }
+    }
+
     if (megas <= MEGAS_MAX) {
-        const operacao = criarTransferencia(tenantId, deviceId, megas, destino);
-        return operacao.error ? operacao : { operacao };
+        const operacao = criarTransferencia(tenantId, deviceId, megas, destino, extra);
+        return operacao.error ? operacao : { operacao, idempotente: operacao.idempotente === true };
     }
 
     const agora = Date.now();
@@ -1091,6 +1141,7 @@ function criarPedido(tenantId, deviceId, megas, destino) {
                 ? "Aguardando SIM Vodacom elegível."
                 : "Aguardando a conclusão validada da suboperação anterior."
         };
+        Object.assign(db.operations[opId], extra);
 
         subOps.push(opId);
     });
@@ -1102,7 +1153,8 @@ function criarPedido(tenantId, deviceId, megas, destino) {
         destino,
         megasSolicitados: megas,
         subOps,
-        criadoEmMs: agora
+        criadoEmMs: agora,
+        ...extra
     };
 
     db.save();

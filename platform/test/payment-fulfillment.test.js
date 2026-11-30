@@ -22,7 +22,7 @@ test.after(() => {
 
 let sequenciaTeste = 0;
 
-function criarPedidoDeTeste() {
+function criarPedidoDeTeste({ quantidadeMB = 250, categoria = "MENSAL", validadeDias = 30 } = {}) {
     sequenciaTeste += 1;
     const tenant = tenantService.criarTenant({ nome: `Tenant Pagamentos ${sequenciaTeste}` });
     const device = tenantService.registrarDevice(tenant.id, `device-payment-test-${sequenciaTeste}`);
@@ -44,7 +44,9 @@ function criarPedidoDeTeste() {
     const produtoResult = storefrontService.criarProduto(tenant.id, {
         nome: "Pacote mensal de teste",
         precoMT: 50,
-        quantidadeMB: 250,
+        quantidadeMB,
+        categoria,
+        validadeDias,
         ativo: true
     });
     assert.equal(produtoResult.error, undefined);
@@ -96,12 +98,65 @@ test("pagamento confirmado cria uma única operação e pedidos repetidos são i
     assert.equal(result.fulfillmentStatus, "AGUARDANDO_RECURSOS");
     assert.ok(result.operationId);
     assert.equal(Object.keys(db.operations).length, antes + 1);
+    assert.equal(result.operacao.externalOrderId, order.id);
+    assert.deepEqual(result.operacao.pacotesSnapshot, [{
+        productId: order.items[0].productId,
+        nome: order.items[0].nome,
+        quantidadeMB: 250,
+        categoria: "MENSAL",
+        validadeDias: 30,
+        quantity: 1,
+        precoUnitarioMT: 50,
+        totalMT: 50
+    }]);
+    assert.deepEqual(order.fulfillmentPacotesSnapshot, result.operacao.pacotesSnapshot);
 
     const repetido = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
     assert.equal(repetido.ok, true);
     assert.equal(repetido.idempotente, true);
     assert.equal(repetido.operationId, result.operationId);
     assert.equal(Object.keys(db.operations).length, antes + 1);
+});
+
+
+test("pedido grande preserva o snapshot comercial em cada suboperação", () => {
+    const { tenant, order } = criarPedidoDeTeste({ quantidadeMB: 15000, categoria: "MENSAL", validadeDias: 30 });
+    storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-LARGE", "admin");
+
+    const result = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+    assert.equal(result.ok, true);
+    assert.equal(result.pedido.megasSolicitados, 15000);
+    assert.equal(result.pedido.pacotesSnapshot[0].categoria, "MENSAL");
+    assert.equal(result.pedido.pacotesSnapshot[0].validadeDias, 30);
+    assert.equal(result.pedido.externalOrderId, order.id);
+
+    const parent = Object.values(db.pedidos).find(item => item.externalOrderId === order.id);
+    assert.ok(parent);
+    assert.deepEqual(parent.pacotesSnapshot, order.fulfillmentPacotesSnapshot);
+    assert.equal(parent.subOps.length, 2);
+
+    for (const operationId of parent.subOps) {
+        const suboperation = db.operations[operationId];
+        assert.equal(suboperation.externalOrderId, order.id);
+        assert.deepEqual(suboperation.pacotesSnapshot, order.fulfillmentPacotesSnapshot);
+    }
+});
+
+test("pacote personalizado sem validade explícita não gera operação telecom", () => {
+    const { tenant, order } = criarPedidoDeTeste({
+        quantidadeMB: 500,
+        categoria: "PERSONALIZADO",
+        validadeDias: null
+    });
+    storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-CUSTOM", "admin");
+    const operationsBefore = Object.keys(db.operations).length;
+
+    const result = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+
+    assert.equal(result.code, "INVALID_ORDER_PACKAGES");
+    assert.match(result.error, /validade explícita/);
+    assert.equal(Object.keys(db.operations).length, operationsBefore);
+    assert.equal(order.fulfillmentStatus, "REVISAO_NECESSARIA");
 });
 
 test("destino fora do padrão Vodacom 84/85 não é convertido em operação", () => {
