@@ -2,6 +2,7 @@
 
 const crypto = require("crypto");
 const db = require("../database/automationDb");
+const orderFulfillmentService = require("./orderFulfillmentService");
 
 function ensureCollections() {
     db.storefronts ||= {};
@@ -305,16 +306,28 @@ function criarPedidoPublico(slug, input = {}, idempotencyKey = null) {
     return { ok: true, idempotente: false, pedido: order };
 }
 
+function sincronizarPedidosAntesDeResponder(pedidos) {
+    let alterou = false;
+    for (const order of pedidos) {
+        if (orderFulfillmentService.sincronizarEstadoPedido(order)) alterou = true;
+    }
+    if (alterou) db.save();
+    return pedidos;
+}
+
 function listarPedidos(tenantId) {
     ensureCollections();
-    return Object.values(db.storeOrders)
+    const pedidos = Object.values(db.storeOrders)
         .filter(o => o.tenantId === tenantId)
         .sort((a, b) => b.criadoEmMs - a.criadoEmMs);
+    return sincronizarPedidosAntesDeResponder(pedidos);
 }
 
 function todosPedidos() {
     ensureCollections();
-    return Object.values(db.storeOrders).sort((a, b) => b.criadoEmMs - a.criadoEmMs);
+    const pedidos = Object.values(db.storeOrders)
+        .sort((a, b) => b.criadoEmMs - a.criadoEmMs);
+    return sincronizarPedidosAntesDeResponder(pedidos);
 }
 
 function resolverPagamento(orderId, decision, note, reference, actor = "admin") {

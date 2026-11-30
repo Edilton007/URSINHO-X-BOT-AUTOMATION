@@ -159,6 +159,66 @@ test("pacote personalizado sem validade explícita não gera operação telecom"
     assert.equal(order.fulfillmentStatus, "REVISAO_NECESSARIA");
 });
 
+
+test("estado de fulfillment acompanha o estado real da operação ao listar pedidos", () => {
+    const { tenant, order } = criarPedidoDeTeste();
+    storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-STATE", "admin");
+    const created = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+    assert.equal(created.fulfillmentStatus, "AGUARDANDO_RECURSOS");
+
+    const operation = db.operations[created.operationId];
+    operation.estado = "CONCLUIDA";
+    db.save();
+
+    const tenantOrders = storefrontService.listarPedidos(tenant.id);
+    assert.equal(tenantOrders[0].fulfillmentStatus, "CONCLUIDO");
+    assert.ok(tenantOrders[0].fulfillmentCompletedAtMs);
+
+    operation.estado = "FALHOU";
+    db.save();
+    const masterOrders = storefrontService.todosPedidos();
+    assert.equal(masterOrders[0].fulfillmentStatus, "FALHOU");
+});
+
+test("recupera PROCESSANDO quando a operação já foi persistida sem duplicar", () => {
+    const { tenant, order } = criarPedidoDeTeste();
+    storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-RECOVER", "admin");
+    const first = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+    assert.equal(first.ok, true);
+
+    // Simula queda depois de a operação ter sido persistida, mas antes de o
+    // orderId comercial receber operationId/operationIds.
+    order.fulfillmentStatus = "PROCESSANDO";
+    order.operationId = null;
+    order.operationIds = [];
+    db.save();
+
+    const operationsBefore = Object.keys(db.operations).length;
+    const recovered = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+
+    assert.equal(recovered.ok, true);
+    assert.equal(recovered.idempotente, true);
+    assert.equal(recovered.reconciliado, true);
+    assert.equal(recovered.operationId, first.operationId);
+    assert.equal(order.fulfillmentStatus, "AGUARDANDO_RECURSOS");
+    assert.equal(Object.keys(db.operations).length, operationsBefore);
+});
+
+test("PROCESSANDO sem operação persistida passa para revisão sem repetir", () => {
+    const { tenant, order } = criarPedidoDeTeste();
+    storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-ORPHAN", "admin");
+    order.fulfillmentStatus = "PROCESSANDO";
+    db.save();
+
+    const operationsBefore = Object.keys(db.operations).length;
+    const result = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+
+    assert.equal(result.code, "FULFILLMENT_RECOVERY_REQUIRED");
+    assert.equal(result.status, 409);
+    assert.equal(order.fulfillmentStatus, "REVISAO_NECESSARIA");
+    assert.equal(Object.keys(db.operations).length, operationsBefore);
+});
+
 test("destino fora do padrão Vodacom 84/85 não é convertido em operação", () => {
     const { tenant, order } = criarPedidoDeTeste();
     storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-002", "admin");
@@ -187,5 +247,13 @@ test("estado de revisão nunca é apresentado como simples falta de recursos", (
     assert.equal(
         fulfillmentService.classificarEstadoFulfillment("CONCLUIDA", ["PENDENTE_REVISAO"]),
         "PENDENTE_REVISAO"
+    );
+    assert.equal(
+        fulfillmentService.classificarEstadoFulfillment("CONCLUIDA"),
+        "CONCLUIDO"
+    );
+    assert.equal(
+        fulfillmentService.classificarEstadoFulfillment("FALHOU"),
+        "FALHOU"
     );
 });

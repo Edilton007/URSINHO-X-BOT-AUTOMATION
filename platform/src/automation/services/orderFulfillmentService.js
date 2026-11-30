@@ -18,12 +18,83 @@ function normalizarDestinoVodacom(valor) {
 function classificarEstadoFulfillment(estadoOperacao, subestados = []) {
     const estados = [estadoOperacao, ...(Array.isArray(subestados) ? subestados : [])]
         .filter(Boolean);
+    if (!estados.length) return "EM_PROCESSAMENTO";
     if (estados.includes("PENDENTE_REVISAO")) return "PENDENTE_REVISAO";
+    if (estados.includes("FALHOU")) return "FALHOU";
+    if (estados.every(estado => estado === "CONCLUIDA")) return "CONCLUIDO";
     if (estados.includes("PENDENTE")) return "AGUARDANDO_RECURSOS";
     if (estados.some(estado => ["AGUARDANDO_EXECUCAO", "EXECUTANDO"].includes(estado))) {
         return "EM_PROCESSAMENTO";
     }
     return "EM_PROCESSAMENTO";
+}
+
+function operacoesVinculadasAoPedido(order) {
+    const tenantId = order?.tenantId;
+    const orderId = String(order?.id || "");
+    if (!tenantId || !orderId) return [];
+
+    const parent = Object.values(db.pedidos || {}).find(pedido =>
+        pedido.tenantId === tenantId && pedido.externalOrderId === orderId
+    );
+    const ids = [
+        ...(Array.isArray(parent?.subOps) ? parent.subOps : []),
+        ...(Array.isArray(order.operationIds) ? order.operationIds : []),
+        ...(order.operationId ? [order.operationId] : [])
+    ];
+    const unique = [...new Set(ids)];
+    const linked = unique.map(id => db.operations[id]).filter(operation =>
+        operation && operation.tenantId === tenantId
+    );
+    if (linked.length) return linked;
+
+    return Object.values(db.operations || {}).filter(operation =>
+        operation.tenantId === tenantId && operation.externalOrderId === orderId
+    );
+}
+
+/**
+ * Recalcula o estado de fulfillment a partir das operações persistidas.
+ * É chamado nas leituras de pedidos do Tenant/Master e na recuperação de
+ * pedidos que ficaram PROCESSANDO após uma interrupção do processo.
+ */
+function sincronizarEstadoPedido(order) {
+    const operacoes = operacoesVinculadasAoPedido(order);
+    if (!operacoes.length) return false;
+
+    const ids = operacoes.map(operation => operation.id);
+    const estadoAtual = order.fulfillmentStatus;
+    const novoEstado = classificarEstadoFulfillment(
+        operacoes[0].estado,
+        operacoes.slice(1).map(operation => operation.estado)
+    );
+    const mudou = estadoAtual !== novoEstado ||
+        !Array.isArray(order.operationIds) ||
+        order.operationIds.length !== ids.length ||
+        ids.some(id => !order.operationIds.includes(id));
+
+    order.operationId = order.operationId || ids[0];
+    order.operationIds = ids;
+    if (!mudou) return false;
+
+    order.fulfillmentStatus = novoEstado;
+    order.fulfillmentUpdatedAtMs = Date.now();
+    order.atualizadoEmMs = Date.now();
+    if (novoEstado === "CONCLUIDO") {
+        order.fulfillmentCompletedAtMs ||= Date.now();
+        order.fulfillmentError = null;
+    } else if (novoEstado === "FALHOU") {
+        order.fulfillmentFailedAtMs ||= Date.now();
+    }
+    db.auditar?.({
+        tenantId: order.tenantId,
+        acao: "ORDER_FULFILLMENT_STATE_SYNC",
+        orderId: order.id,
+        operationIds: ids,
+        estadoAnterior: estadoAtual || null,
+        estadoNovo: novoEstado
+    });
+    return true;
 }
 
 function calcularMegas(order) {
@@ -118,9 +189,35 @@ function cumprirPedidoPago(orderId, tenantId) {
         };
     }
     if (order.fulfillmentStatus === "PROCESSANDO") {
+        // Se a operação foi persistida mas o processo caiu antes de ligar o
+        // ID ao pedido comercial, recuperamos a ligação sem criar outra tarefa.
+        if (sincronizarEstadoPedido(order)) {
+            db.save();
+            return {
+                ok: true,
+                idempotente: true,
+                reconciliado: true,
+                fulfillmentStatus: order.fulfillmentStatus,
+                operationId: order.operationId || null,
+                operationIds: order.operationIds || []
+            };
+        }
+
+        // Sem operação persistida não repetimos às cegas. O caso fica visível
+        // para revisão humana, evitando uma possível transferência duplicada.
+        order.fulfillmentStatus = "REVISAO_NECESSARIA";
+        order.fulfillmentError = "O processo foi interrompido durante a criação da operação e não existe registo telecom associado. Revisão manual obrigatória; não repetir automaticamente.";
+        order.atualizadoEmMs = Date.now();
+        db.auditar?.({
+            tenantId,
+            acao: "ORDER_FULFILLMENT_RECOVERY_REQUIRED",
+            orderId: order.id,
+            motivo: order.fulfillmentError
+        });
+        db.save();
         return {
-            error: "O pedido já está a ser processado. Não será criada uma segunda operação.",
-            code: "FULFILLMENT_IN_PROGRESS",
+            error: order.fulfillmentError,
+            code: "FULFILLMENT_RECOVERY_REQUIRED",
             status: 409
         };
     }
@@ -255,5 +352,6 @@ module.exports = {
     cumprirPedidoPago,
     normalizarDestinoVodacom,
     calcularMegas,
-    classificarEstadoFulfillment
+    classificarEstadoFulfillment,
+    sincronizarEstadoPedido
 };
