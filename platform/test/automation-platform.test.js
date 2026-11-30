@@ -233,6 +233,16 @@ test("pairing persistido liga grupo ao Automation sem ENV legado e mantém execu
       paymentOperator: "MPESA",
       megas: 1024,
       pacote: "1 GB",
+      pacotesSnapshot: [{
+        productId: "PROD-BRIDGE-TEST",
+        nome: "1 GB",
+        quantidadeMB: 1024,
+        categoria: "MENSAL",
+        validadeDias: 30,
+        quantity: 1,
+        precoUnitarioMT: null,
+        totalMT: null
+      }],
       approvedBy: "admin-test"
     };
 
@@ -241,6 +251,8 @@ test("pairing persistido liga grupo ao Automation sem ENV legado e mantém execu
     assert.equal(first.operation.tenantId, tenant.id);
     assert.equal(first.operation.deviceId, device.id);
     assert.equal(first.operation.estado, "PENDENTE");
+    assert.equal(first.operation.pacotesSnapshot[0].categoria, "MENSAL");
+    assert.equal(first.operation.pacotesSnapshot[0].validadeDias, 30);
     assert.match(first.operation.motivoPendente, /AUTOMATION_ALLOW_EXECUTION=false/);
 
     const taskCount = Object.keys(db.pendingTasks).length;
