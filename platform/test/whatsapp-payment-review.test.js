@@ -316,6 +316,12 @@ test("permite rejeitar comprovativo com valor divergente, mas bloqueia a sua con
     assert.equal(rejection.pedido.estado, "PAGAMENTO_REJEITADO");
     assert.equal(require("../src/automation/services/operationService").listarOperacoes(tenant.id).length, 0);
 
+    const rejectedLedger = sales.getPendingPayment(groupId, pedido.sender, pedido.paymentReference);
+    assert.ok(rejectedLedger, "comprovativo divergente deve ficar registado no livro");
+    assert.equal(rejectedLedger.status, "rejeitado");
+    assert.equal(rejectedLedger.amount, 20);
+    assert.equal(rejectedLedger.preflightOrderId, pedido.id);
+
     const audit = db.auditoria.find(item =>
         item.acao === "WHATSAPP_PAYMENT_REJECTED" && item.pedidoId === pedido.id
     );
