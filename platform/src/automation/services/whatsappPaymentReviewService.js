@@ -52,7 +52,34 @@ function validarPagamentoAssociado(groupId, pedido) {
  * do Tenant autenticado. OCR apenas associa o comprovativo; não aprova dinheiro.
  */
 function sincronizarEstadoPagamento(groupId, pedido, estado, review) {
-    const atualizado = salesService.updatePendingPayment(
+    let existente = salesService.getPendingPayment(
+        groupId,
+        pedido.sender,
+        pedido.paymentReference
+    );
+
+    // Comprovativos com método/valor divergente são registados no pedido,
+    // mas podem não ter entrada no livro de pagamentos. Ao rejeitá-los,
+    // reconstruímos apenas o registo de evidência como recebido e fechamo-lo
+    // imediatamente como rejeitado. Nunca criamos operação nem aprovamos
+    // um valor divergente.
+    if (!existente && estado === "rejeitado" &&
+        Number.isSafeInteger(pedido.proofReceivedAtMs)) {
+        existente = salesService.savePendingPayment(groupId, {
+            reference: pedido.paymentReference,
+            sender: pedido.sender,
+            operator: pedido.paymentOperator || null,
+            amount: pedido.detectedAmount ?? pedido.expectedAmount ?? null,
+            dateTime: new Date(pedido.proofReceivedAtMs).toISOString(),
+            recipientNumber: pedido.recipientNumber,
+            preflightOrderId: pedido.id,
+            expectedMegas: pedido.megas,
+            expectedAmount: pedido.expectedAmount,
+            status: "numero_recebido"
+        });
+    }
+
+    const atualizado = existente && salesService.updatePendingPayment(
         groupId,
         pedido.sender,
         pedido.paymentReference,
