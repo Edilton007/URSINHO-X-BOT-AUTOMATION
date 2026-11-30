@@ -365,7 +365,7 @@ b67b9d25aa73ec669ec714b14207e6a33c2e06d06ffebc83303a94999f53b9df  ./platform/tes
 dc8669bb7ee54883de9c62ab68aa90e7fa8fb8fec81e50255d170ca412b20581  ./platform/test/master-mobile-cards.test.js
 362ca5b82c67dfc21b45321b9c0be49bea4a0444babbb1e127aa205162e22578  ./platform/test/order-orphan-flows.test.js
 54210dc0d864df134b9c4e6e9f249b083f6d67c67a06f79b923bfaec2bed036c  ./platform/test/order-orphan-parts.test.js
-2f0c131c15f5a8132a47e30da8da3c151f339db13368fe234a61feb9b329e838  ./platform/test/payment-fulfillment.test.js
+e4e1b473ea5ce7e4ebf7e655b0c3b4fbf035de573834a9a0ec017e749eee7d1d  ./platform/test/payment-fulfillment.test.js
 b30158d376ab9078998a70d6e32ebe03ce9e629e4dcc2b120079add2af8e223c  ./platform/test/post-payment-device-recheck.test.js
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
 0f22333922d3ae352a474734840d7b29de45af3e562ecfbc39c16881f2a417d6  ./platform/test/receipt-automation-enabled.test.js

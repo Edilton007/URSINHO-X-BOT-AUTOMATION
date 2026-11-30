@@ -15,6 +15,7 @@ const db = require("../src/automation/database/automationDb");
 const tenantService = require("../src/automation/services/tenantService");
 const storefrontService = require("../src/automation/services/storefrontService");
 const fulfillmentService = require("../src/automation/services/orderFulfillmentService");
+const operationService = require("../src/automation/services/operationService");
 
 test.after(() => {
     fs.rmSync(temp, { recursive: true, force: true });
@@ -270,6 +271,64 @@ test("operação ausente impede que suboperações restantes sejam reportadas co
     assert.equal(listed.fulfillmentStatus, "REVISAO_NECESSARIA");
     assert.match(listed.fulfillmentError, /suboperações associadas/);
     assert.notEqual(listed.fulfillmentStatus, "CONCLUIDO");
+});
+
+
+test("pedido grande é idempotente por externalOrderId e recusa snapshot comercial diferente", () => {
+    const { tenant, order } = criarPedidoDeTeste({
+        quantidadeMB: 15000,
+        categoria: "MENSAL",
+        validadeDias: 30
+    });
+    storefrontService.resolverPagamento(
+        order.id,
+        "CONFIRMADO",
+        "Comprovativo verificado",
+        "TX-TEST-LARGE-IDEMPOTENCY",
+        "admin"
+    );
+
+    const created = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+    assert.equal(created.ok, true);
+    const operationsBefore = Object.keys(db.operations).length;
+    const tasksBefore = Object.keys(db.pendingTasks).length;
+    const deviceId = db.tenants[tenant.id].deviceId;
+    const metadata = {
+        externalOrderId: order.id,
+        paymentReference: "TX-TEST-LARGE-IDEMPOTENCY",
+        paymentOperator: "MPESA",
+        origem: "STOREFRONT",
+        pacotesSnapshot: order.fulfillmentPacotesSnapshot
+    };
+
+    const repeated = operationService.criarPedido(
+        tenant.id,
+        deviceId,
+        15000,
+        "841234567",
+        metadata
+    );
+    assert.equal(repeated.idempotente, true);
+    assert.equal(repeated.pedido.id, created.pedido.id);
+    assert.deepEqual(repeated.pedido.pacotesSnapshot, order.fulfillmentPacotesSnapshot);
+    assert.equal(Object.keys(db.operations).length, operationsBefore);
+    assert.equal(Object.keys(db.pendingTasks).length, tasksBefore);
+
+    const changedSnapshot = [{
+        ...order.fulfillmentPacotesSnapshot[0],
+        categoria: "SEMANAL",
+        validadeDias: 7
+    }];
+    const conflict = operationService.criarPedido(
+        tenant.id,
+        deviceId,
+        15000,
+        "841234567",
+        { ...metadata, pacotesSnapshot: changedSnapshot }
+    );
+    assert.equal(conflict.code, "EXTERNAL_ORDER_CONFLICT");
+    assert.equal(Object.keys(db.operations).length, operationsBefore);
+    assert.equal(Object.keys(db.pendingTasks).length, tasksBefore);
 });
 
 test("destino fora do padrão Vodacom 84/85 não é convertido em operação", () => {
