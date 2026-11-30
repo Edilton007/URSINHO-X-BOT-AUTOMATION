@@ -3,7 +3,7 @@
 42660c75d4acb5cccae20987bbbcbc09a375ac96ef7667ea3dda4eafe2b9fc1b  ./android/agent/app/build.gradle.kts
 0f3d04fe4a1c42469579e969bd811485194daa9d54475444447a02e5a2586881  ./android/agent/app/proguard-rules.pro
 9aff61bd66a603516dc1013f5b5172dad5a422f1a12568892a78f2ca33e837ef  ./android/agent/app/src/main/AndroidManifest.xml
-7fceba5ca80a91a7561347e2098b53fa46f8d348c92769a5c2e7cbd402919320  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/AutomationForegroundService.kt
+85b0da66eafd4ab222dbf4d331454ac442f6986029e6c5cd8929d9d781f4ae9c  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/AutomationForegroundService.kt
 3a524d1034c9f3b50674b3b311bef4320245ad1a839d27416dc50669c629e07c  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/BackendClient.kt
 1d4140ea17edd516232439c8265479c67fa97d94850ec631df23803ea4767ce9  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/ConfigStore.kt
 14135ba79767542379aa222e80153d60ceab5f08696f00733de0f042e07e1a5b  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/MainActivity.kt
