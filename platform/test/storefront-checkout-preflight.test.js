@@ -38,6 +38,86 @@ test.before(async () => {
     baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 
+test("pedido grande fixa o SIM de cada parte e não faz fallback quando o SIM planeado fica indisponível", () => {
+    const fixture = prepararLoja({ quotaMB: 15000, quantidadeMB: 15000, segundoSimMB: 7500 });
+    const criado = operations.criarPedido(
+        fixture.tenant.id,
+        fixture.device.id,
+        15000,
+        "841234567"
+    );
+    assert.equal(criado.error, undefined);
+
+    const pedido = Object.values(db.pedidos).find(item => item.tenantId === fixture.tenant.id);
+    assert.ok(pedido);
+    const primeira = db.operations[pedido.subOps[0]];
+    const segunda = db.operations[pedido.subOps[1]];
+
+    assert.equal(primeira.simSlot, 0);
+    assert.equal(primeira.simId, `${fixture.device.id}-SLOT0`);
+    assert.equal(segunda.simSlot, 1);
+    assert.equal(segunda.simId, `${fixture.device.id}-SLOT1`);
+    assert.equal(segunda.estado, "PENDENTE");
+
+    const tarefa = Object.values(db.pendingTasks).find(item => item.opId === primeira.id);
+    assert.ok(tarefa);
+    const claim = operations.iniciarTarefa(fixture.device.id, tarefa.id);
+    assert.equal(claim.ok, true);
+
+    // O SIM2 do pedido fica sem telemetria antes de a segunda parte avançar.
+    const sim1 = db.sims[`${fixture.device.id}-SLOT1`];
+    sim1.atualizadoEmMs = Date.now() - 31 * 60 * 1000;
+    sim1.internetTransferivelAtualizadoEmMs = Date.now() - 31 * 60 * 1000;
+
+    const resultado = operations.registrarResultado(tarefa.id, {
+        deviceId: fixture.device.id,
+        claimToken: claim.claimToken,
+        simId: tarefa.simId,
+        simSlot: tarefa.simSlot,
+        subscriptionId: tarefa.subscriptionId,
+        saldoAntesMB: 15000,
+        saldoDepoisMB: 7500,
+        sucessoRedeReportado: true,
+        logBruto: "Transferência confirmada no SIM1."
+    });
+    assert.equal(resultado.estado, "CONCLUIDA");
+
+    // O SIM1 ainda tem 7.500 MB livres; a parte não pode migrar para ele.
+    const sim0 = telemetry.obterSimOperacional(fixture.device.id, 0);
+    assert.equal(sim0.internetTransferivelMB, 7500);
+    assert.equal(telemetry.escolherSimElegivel(fixture.tenant.id, fixture.device.id, 7500, 10).slot, 0);
+
+    assert.equal(segunda.estado, "PENDENTE");
+    assert.equal(segunda.simSlot, 1);
+    assert.equal(segunda.simId, `${fixture.device.id}-SLOT1`);
+    assert.equal(
+        Object.values(db.pendingTasks).some(item => item.opId === segunda.id),
+        false
+    );
+});
+
+test("quotas das partes pendentes com SIM fixado ficam reservadas contra outros pedidos", () => {
+    const fixture = prepararLoja({ quotaMB: 15000, quantidadeMB: 15000 });
+    const criado = operations.criarPedido(
+        fixture.tenant.id,
+        fixture.device.id,
+        15000,
+        "841234567"
+    );
+    assert.equal(criado.error, undefined);
+
+    const pedido = Object.values(db.pedidos).find(item => item.tenantId === fixture.tenant.id);
+    const segunda = db.operations[pedido.subOps[1]];
+    assert.equal(segunda.simSlot, 0);
+    assert.equal(segunda.simId, `${fixture.device.id}-SLOT0`);
+
+    // A primeira parte tem uma tarefa e a segunda já reserva o saldo restante.
+    assert.equal(
+        telemetry.escolherSimElegivel(fixture.tenant.id, fixture.device.id, 100, 10),
+        null
+    );
+});
+
 test.after(async () => {
     if (server) await new Promise(resolve => server.close(resolve));
     fs.rmSync(temp, { recursive: true, force: true });

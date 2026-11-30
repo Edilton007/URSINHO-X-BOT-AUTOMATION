@@ -725,6 +725,121 @@ function cancelarSubopsOrfas(tenantId = null) {
 }
 
 /**
+ * Fixa SIM/subscrição para cada parte de um pedido grande antes de criar a
+ * primeira tarefa. Uma parte planeada nunca muda para outro SIM automaticamente.
+ * Se a telemetria ou a capacidade não cobrir o plano completo, nenhuma parte
+ * desse pedido é alocada; o Backend volta a avaliar quando receber telemetria.
+ */
+function fixarPlanoSimSuboperacoes(tenantId = null, agora = Date.now()) {
+    let alterou = false;
+    const pedidos = Object.values(db.pedidos || {})
+        .filter(pedido => pedido && pedido.id && pedido.tenantId &&
+            (!tenantId || pedido.tenantId === tenantId))
+        .sort((a, b) => (a.criadoEmMs || 0) - (b.criadoEmMs || 0));
+
+    for (const pedido of pedidos) {
+        const subOps = (pedido.subOps || [])
+            .map(id => db.operations[id])
+            .filter(Boolean);
+        const pendentesSemSim = subOps.filter(op =>
+            op.estado === "PENDENTE" &&
+            !op.taskId &&
+            op.simId == null &&
+            op.simSlot == null &&
+            op.subscriptionId == null
+        );
+        if (!pendentesSemSim.length) continue;
+
+        const deviceAtual = tenantService.getDeviceDoTenant(pedido.tenantId);
+        if (!deviceAtual || deviceAtual.id !== pedido.deviceId ||
+            deviceAtual.autorizado !== true || deviceAtual.online !== true ||
+            !destinoPermitido(pedido.destino)) {
+            continue;
+        }
+
+        const primeira = pendentesSemSim[0];
+        const erro = validarPedido(
+            pedido.tenantId,
+            pedido.deviceId,
+            primeira.megas,
+            pedido.destino
+        );
+        if (erro) continue;
+
+        const capacidade = simTelemetryService.preverPlanoTransferencias(
+            pedido.tenantId,
+            pedido.deviceId,
+            pendentesSemSim.map(op => op.megas),
+            LIMITE_DIARIO_PADRAO
+        );
+
+        if (!capacidade.disponivel ||
+            !Array.isArray(capacidade.plano) ||
+            capacidade.plano.length !== pendentesSemSim.length) {
+            const motivo = `Plano de SIM indisponível: ${capacidade.motivo || "capacidade não confirmada"}. Nenhuma parte será atribuída a outro SIM.`;
+            for (const op of pendentesSemSim) {
+                if (op.motivoPendente !== motivo) {
+                    op.motivoPendente = motivo;
+                    alterou = true;
+                }
+            }
+            continue;
+        }
+
+        const atribuicoes = [];
+        let planoValido = true;
+        for (let indice = 0; indice < pendentesSemSim.length; indice += 1) {
+            const item = capacidade.plano[indice];
+            const simEscolhido = item && Number.isInteger(item.slot)
+                ? simTelemetryService.obterSimOperacional(pedido.deviceId, item.slot)
+                : null;
+            if (!simEscolhido ||
+                simEscolhido.tenantId !== pedido.tenantId ||
+                simEscolhido.deviceId !== pedido.deviceId ||
+                simEscolhido.slot !== item.slot ||
+                simEscolhido.simId !== `${pedido.deviceId}-SLOT${item.slot}` ||
+                !Number.isInteger(simEscolhido.subscriptionId)) {
+                planoValido = false;
+                break;
+            }
+            atribuicoes.push({ op: pendentesSemSim[indice], sim: simEscolhido });
+        }
+
+        if (!planoValido || atribuicoes.length !== pendentesSemSim.length) {
+            const motivo = "O plano de SIM devolveu uma identidade de SIM incompleta. Aguardando revisão, sem fallback.";
+            for (const op of pendentesSemSim) {
+                if (op.motivoPendente !== motivo) {
+                    op.motivoPendente = motivo;
+                    alterou = true;
+                }
+            }
+            continue;
+        }
+
+        for (const { op, sim: simEscolhido } of atribuicoes) {
+            op.simId = simEscolhido.simId;
+            op.simSlot = simEscolhido.slot;
+            op.subscriptionId = simEscolhido.subscriptionId;
+            op.simPlaneadoEmMs = agora;
+            op.motivoPendente = `SIM ${simEscolhido.slot + 1} fixado para esta parte; não haverá troca automática.`;
+            db.auditar?.({
+                tenantId: pedido.tenantId,
+                acao: "SIM_PLANO_FIXADO",
+                pedidoId: pedido.id,
+                operacaoId: op.id,
+                simId: simEscolhido.simId,
+                simSlot: simEscolhido.slot,
+                subscriptionId: simEscolhido.subscriptionId
+            });
+            alterou = true;
+        }
+    }
+
+    if (alterou) db.save();
+    return alterou;
+}
+
+/**
  * Tenta dar SIM e tarefa às operações PENDENTE (as mais antigas primeiro).
  * Corre quando chega telemetria, quando uma operação termina, quando uma
  * revisão é resolvida e a cada minuto. Devolve quantas foram alocadas.
@@ -738,6 +853,7 @@ function reprocessarPendentes(tenantId = null) {
     reconciliarLeasesExpirados();
 
     const agora = Date.now();
+    fixarPlanoSimSuboperacoes(tenantId, agora);
 
     const pendentes = Object.values(db.operations)
         .filter((op) =>
@@ -786,16 +902,56 @@ function reprocessarPendentes(tenantId = null) {
             continue;
         }
 
-        const sim = simTelemetryService.escolherSimElegivel(
+        const temVinculoSim = op.simId != null || op.simSlot != null || op.subscriptionId != null;
+        if (op.pedidoId && !temVinculoSim) {
+            const motivo = op.motivoPendente ||
+                "Aguarda plano de SIM completo. Não será seleccionado outro SIM automaticamente.";
+            if (op.motivoPendente !== motivo) {
+                op.motivoPendente = motivo;
+                alterou = true;
+            }
+            continue;
+        }
+        if (temVinculoSim &&
+            (!op.simId || !Number.isInteger(op.simSlot) ||
+                !Number.isInteger(op.subscriptionId) ||
+                op.simId !== `${op.deviceId}-SLOT${op.simSlot}`)) {
+            op.estado = "PENDENTE_REVISAO";
+            op.motivoPendenteRevisao = "SIM_PLAN_INCOMPLETE";
+            op.atualizadaEmMs = agora;
+            adicionarHistorico(op, "PENDENTE_REVISAO", agora, "A identidade do SIM planeado está incompleta; não será escolhido um SIM alternativo.");
+            db.auditar?.({
+                tenantId: op.tenantId,
+                acao: "SIM_PLANO_INVALIDO",
+                operacaoId: op.id,
+                pedidoId: op.pedidoId || null
+            });
+            alterou = true;
+            continue;
+        }
+
+        const simEscolhido = simTelemetryService.escolherSimElegivel(
             op.tenantId,
             op.deviceId,
             op.megas,
-            LIMITE_DIARIO_PADRAO
+            LIMITE_DIARIO_PADRAO,
+            op.simId || null,
+            op.simId ? op.subscriptionId : null,
+            op.id
         );
 
-        if (!sim) continue;
+        if (!simEscolhido || (op.simId && simEscolhido.slot !== op.simSlot)) {
+            if (op.simId) {
+                const motivo = `SIM ${op.simSlot + 1} planeado indisponível ou com telemetria/quota insuficiente. A operação permanece pendente; não haverá troca automática de SIM.`;
+                if (op.motivoPendente !== motivo) {
+                    op.motivoPendente = motivo;
+                    alterou = true;
+                }
+            }
+            continue;
+        }
 
-        alocarTarefa(op, sim, agora);
+        alocarTarefa(op, simEscolhido, agora);
         alocadas++;
         alterou = true;
     }

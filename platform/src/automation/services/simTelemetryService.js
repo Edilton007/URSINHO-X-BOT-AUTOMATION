@@ -99,7 +99,7 @@ function colocarTarefasAntigasEmRevisao(simIdAntigo, motivo, agora) {
  * Isto impede que dois pedidos reservem simultaneamente a mesma internet
  * ou ultrapassem o limite diário usando a mesma leitura de telemetria.
  */
-function reservasDoSim(simId, hojeStr) {
+function reservasDoSim(simId, hojeStr, excluirOperationId = null) {
     let megasReservados = 0;
     let transferenciasReservadas = 0;
     const simAtual = db.sims[simId];
@@ -111,6 +111,7 @@ function reservasDoSim(simId, hojeStr) {
         subscriptionId === simAtual.subscriptionId;
 
     for (const task of Object.values(db.pendingTasks || {})) {
+        if (excluirOperationId && task.opId === excluirOperationId) continue;
         if (task.simId && task.simId !== simId) continue;
         if (!task.simId && `${task.deviceId}-SLOT${task.simSlot}` !== simId) continue;
         if (!mesmaSubscricao(task.subscriptionId)) continue;
@@ -126,11 +127,13 @@ function reservasDoSim(simId, hojeStr) {
         }
     }
 
-    // Uma operação em revisão sem tarefa pendente também reserva o recurso:
-    // pode ter sido executada, mas ainda não há evidência para a confirmar.
+    // Operações em revisão ou partes de pedidos grandes com SIM já fixado
+    // reservam quota mesmo antes de receberem a tarefa. A operação que está
+    // a consultar elegibilidade pode ser excluída para não reservar contra si própria.
     for (const op of Object.values(db.operations || {})) {
-        if (operacoesComTarefa.has(op.id)) continue;
-        if (op.simId !== simId || op.estado !== "PENDENTE_REVISAO") continue;
+        if (op.id === excluirOperationId || operacoesComTarefa.has(op.id)) continue;
+        if (op.simId !== simId) continue;
+        if (!["PENDENTE", "PENDENTE_REVISAO"].includes(op.estado) || op.taskId) continue;
         if (!mesmaSubscricao(op.subscriptionId)) continue;
 
         megasReservados += Number(op.megas) || 0;
@@ -345,15 +348,27 @@ function transferenciasDoDia(sim, hojeStr) {
 }
 
 /** Seleciona um SIM Vodacom do Tenant E do Device que executará a tarefa. */
-function escolherSimElegivel(tenantId, deviceId, megas, limiteDiario) {
+function escolherSimElegivel(
+    tenantId,
+    deviceId,
+    megas,
+    limiteDiario,
+    simIdObrigatorio = null,
+    subscriptionIdObrigatoria = null,
+    excluirOperationId = null
+) {
     const agora = Date.now();
     const hojeStr = diaOperacional(agora);
     const sims = listarSimsDoTenant(tenantId)
-        .filter((sim) => sim.deviceId === deviceId)
+        .filter((sim) =>
+            sim.deviceId === deviceId &&
+            (!simIdObrigatorio || sim.simId === simIdObrigatorio) &&
+            (!Number.isInteger(subscriptionIdObrigatoria) || sim.subscriptionId === subscriptionIdObrigatoria)
+        )
         .sort((a, b) => {
             // Prioriza menor carga diária; desempata pelo menor consumo reservado.
-            const ra = reservasDoSim(a.simId, hojeStr);
-            const rb = reservasDoSim(b.simId, hojeStr);
+            const ra = reservasDoSim(a.simId, hojeStr, excluirOperationId);
+            const rb = reservasDoSim(b.simId, hojeStr, excluirOperationId);
             const ca = transferenciasDoDia(a, hojeStr) + ra.transferenciasReservadas;
             const cb = transferenciasDoDia(b, hojeStr) + rb.transferenciasReservadas;
             return ca - cb || ra.megasReservados - rb.megasReservados || a.slot - b.slot;
@@ -363,7 +378,7 @@ function escolherSimElegivel(tenantId, deviceId, megas, limiteDiario) {
         if (!sim.online) continue;
         if (!subscriptionIdValido(sim.subscriptionId)) continue;
 
-        const reservas = reservasDoSim(sim.simId, hojeStr);
+        const reservas = reservasDoSim(sim.simId, hojeStr, excluirOperationId);
         const transferenciasContabilizadas = transferenciasDoDia(sim, hojeStr) + reservas.transferenciasReservadas;
         // Transferências da Vodacom usam megas mensais. Saldo geral de Internet
         // (*100#) não prova que os dados são transferíveis.
