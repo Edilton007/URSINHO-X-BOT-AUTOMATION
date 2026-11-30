@@ -313,6 +313,16 @@ function resolverPagamento(orderId, decision, note, reference, actor = "admin") 
     ensureCollections();
     const order = db.storeOrders[orderId];
     if (!order) return { error: "Pedido não encontrado.", status: 404 };
+    // A regra de decisão única pertence ao serviço central, não apenas às rotas.
+    // Assim, qualquer chamador interno também fica impedido de substituir uma
+    // decisão final de pagamento já registada.
+    if (order.pagamentoEstado !== "PENDENTE_VERIFICACAO") {
+        return {
+            error: "Este pedido já recebeu uma decisão de pagamento. A decisão não pode ser substituída.",
+            code: "ORDER_ALREADY_REVIEWED",
+            status: 409
+        };
+    }
     if (!['CONFIRMADO', 'REJEITADO'].includes(decision)) return { error: "Decisão inválida." };
     if (String(note || "").trim().length < 5) return { error: "Informe o motivo da verificação (mínimo 5 caracteres)." };
     order.pagamentoEstado = decision === "CONFIRMADO" ? "CONFIRMADO_MANUALMENTE" : "REJEITADO_MANUALMENTE";

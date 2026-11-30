@@ -143,6 +143,63 @@ test("um pagamento rejeitado não pode ser posteriormente confirmado pela mesma 
     assert.equal(Object.keys(db.operations).length, operationCount);
 });
 
+
+test("o serviço central impede substituir uma decisão final sem passar pelas rotas HTTP", () => {
+    const confirmedFixture = criarPedido();
+    const confirmed = storefrontService.resolverPagamento(
+        confirmedFixture.order.id,
+        "CONFIRMADO",
+        "Pagamento validado no serviço externo.",
+        "TX-SERVICE-CONFIRM",
+        "test"
+    );
+    assert.equal(confirmed.error, undefined);
+    const confirmedState = {
+        pagamentoEstado: confirmed.pedido.pagamentoEstado,
+        estado: confirmed.pedido.estado,
+        revisaoPagamento: { ...confirmed.pedido.revisaoPagamento }
+    };
+
+    const replaceConfirmed = storefrontService.resolverPagamento(
+        confirmedFixture.order.id,
+        "REJEITADO",
+        "Tentativa de substituir confirmação.",
+        "TX-SERVICE-REPLACE",
+        "test"
+    );
+    assert.equal(replaceConfirmed.code, "ORDER_ALREADY_REVIEWED");
+    assert.equal(replaceConfirmed.status, 409);
+
+    const storedConfirmed = storefrontService.todosPedidos().find(item => item.id === confirmedFixture.order.id);
+    assert.equal(storedConfirmed.pagamentoEstado, confirmedState.pagamentoEstado);
+    assert.equal(storedConfirmed.estado, confirmedState.estado);
+    assert.deepEqual(storedConfirmed.revisaoPagamento, confirmedState.revisaoPagamento);
+
+    const rejectedFixture = criarPedido();
+    const rejected = storefrontService.resolverPagamento(
+        rejectedFixture.order.id,
+        "REJEITADO",
+        "Pagamento não confirmado pelo serviço externo.",
+        "TX-SERVICE-REJECT",
+        "test"
+    );
+    assert.equal(rejected.error, undefined);
+
+    const replaceRejected = storefrontService.resolverPagamento(
+        rejectedFixture.order.id,
+        "CONFIRMADO",
+        "Tentativa de substituir rejeição.",
+        "TX-SERVICE-REPLACE-2",
+        "test"
+    );
+    assert.equal(replaceRejected.code, "ORDER_ALREADY_REVIEWED");
+    assert.equal(replaceRejected.status, 409);
+
+    const storedRejected = storefrontService.todosPedidos().find(item => item.id === rejectedFixture.order.id);
+    assert.equal(storedRejected.pagamentoEstado, "REJEITADO_MANUALMENTE");
+    assert.equal(storedRejected.revisaoPagamento.decisao, "REJEITADO");
+});
+
 test("decisões inválidas são recusadas sem alterar o pedido", async () => {
     const { order } = criarPedido();
 
