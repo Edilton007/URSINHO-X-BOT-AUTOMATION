@@ -160,6 +160,16 @@ function reverPedidoWhatsApp(tenantId, orderId, decisaoInput, motivoInput) {
         paymentOperator: pedido.paymentOperator,
         megas: pedido.megas,
         pacote: pedido.productName || (pedido.megas + " MB"),
+        pacotesSnapshot: [{
+            productId: pedido.productId || null,
+            nome: pedido.productName || (pedido.megas + " MB"),
+            quantidadeMB: pedido.megas,
+            categoria: pedido.productCategory || "NAO_DEFINIDA",
+            validadeDias: pedido.validityDays ?? null,
+            quantity: 1,
+            precoUnitarioMT: pedido.expectedAmount ?? null,
+            totalMT: pedido.expectedAmount ?? null
+        }],
         approvedBy: reviewer
     });
 

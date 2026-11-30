@@ -254,6 +254,72 @@ function obterCheckoutGrupo({ groupId, megas }) {
     };
 }
 
+function normalizarSnapshotPacotes(pacotes, megasSolicitados) {
+    if (!Array.isArray(pacotes) || pacotes.length !== 1) {
+        return { error: "O pedido WhatsApp precisa de exactamente um pacote comercial validado." };
+    }
+
+    const item = pacotes[0] || {};
+    const quantidadeMB = Number(item.quantidadeMB);
+    const quantity = Number(item.quantity);
+    const categoria = String(item.categoria || "NAO_DEFINIDA").trim().toUpperCase();
+    const validadeInput = item.validadeDias == null || item.validadeDias === ""
+        ? null
+        : Number(item.validadeDias);
+    const validadeFixa = { DIARIO: 1, SEMANAL: 7, MENSAL: 30 };
+
+    if (!Number.isSafeInteger(quantidadeMB) || quantidadeMB < 100 ||
+        !Number.isSafeInteger(quantity) || quantity !== 1 ||
+        quantidadeMB !== megasSolicitados) {
+        return { error: "Quantidade do snapshot comercial não corresponde à transferência solicitada." };
+    }
+    if (Object.prototype.hasOwnProperty.call(validadeFixa, categoria)) {
+        if (validadeInput !== validadeFixa[categoria]) {
+            return { error: `A categoria ${categoria} exige validade de ${validadeFixa[categoria]} dia(s).` };
+        }
+    } else if (categoria === "PERSONALIZADO") {
+        if (!Number.isSafeInteger(validadeInput) || validadeInput < 1 || validadeInput > 365) {
+            return { error: "Pacote PERSONALIZADO sem validade explícita entre 1 e 365 dias." };
+        }
+    } else if (categoria === "NAO_DEFINIDA") {
+        if (validadeInput !== null) {
+            return { error: "Pacote NAO_DEFINIDA não pode ter validade implícita." };
+        }
+    } else {
+        return { error: "Categoria comercial do pacote não reconhecida." };
+    }
+
+    const precoUnitarioMT = item.precoUnitarioMT == null || item.precoUnitarioMT === ""
+        ? null
+        : Number(item.precoUnitarioMT);
+    const totalMT = item.totalMT == null || item.totalMT === ""
+        ? null
+        : Number(item.totalMT);
+    if (precoUnitarioMT !== null && (!Number.isFinite(precoUnitarioMT) || precoUnitarioMT <= 0)) {
+        return { error: "Preço do snapshot comercial inválido." };
+    }
+    if (totalMT !== null && (!Number.isFinite(totalMT) || totalMT <= 0)) {
+        return { error: "Total do snapshot comercial inválido." };
+    }
+
+    return {
+        pacotesSnapshot: [{
+            productId: item.productId ? String(item.productId).slice(0, 100) : null,
+            nome: String(item.nome || pacoteLabelFallback(item, quantidadeMB)).slice(0, 100),
+            quantidadeMB,
+            categoria,
+            validadeDias: validadeInput,
+            quantity,
+            precoUnitarioMT,
+            totalMT
+        }]
+    };
+}
+
+function pacoteLabelFallback(item, quantidadeMB) {
+    return item.nome || `Pacote ${quantidadeMB} MB`;
+}
+
 /**
  * Só é chamado por .compra, que exige um administrador real.
  * Assim, o OCR do comprovativo nunca dispara uma transferência sozinho.
@@ -266,6 +332,7 @@ function criarTransferenciaAprovada({
     paymentOperator,
     megas,
     pacote,
+    pacotesSnapshot,
     approvedBy
 }) {
     if (!groupId || !String(groupId).endsWith("@g.us")) return { error: "Grupo WhatsApp inválido." };
@@ -281,6 +348,9 @@ function criarTransferenciaAprovada({
     if (!Number.isInteger(quantidade) || quantidade < 100 || quantidade > 10240) {
         return { error: "A automação aceita transferências inteiras entre 100 MB e 10.240 MB." };
     }
+
+    const snapshot = normalizarSnapshotPacotes(pacotesSnapshot, quantidade);
+    if (snapshot.error) return { error: snapshot.error, code: "PACKAGE_SNAPSHOT_INVALID" };
 
     const tenantId = mapping.tenantId;
     const device = tenantService.getDeviceDoTenant(tenantId);
@@ -309,7 +379,9 @@ function criarTransferenciaAprovada({
             String(itemRegistado.recipientNumber) === destino &&
             Number(itemRegistado.megas) === quantidade &&
             String(itemRegistado.paymentOperator || "") === String(paymentOperator || "") &&
-            String(itemRegistado.customerJid || "") === String(customerJid || "");
+            String(itemRegistado.customerJid || "") === String(customerJid || "") &&
+            (!Array.isArray(itemRegistado.pacotesSnapshot) ||
+                JSON.stringify(itemRegistado.pacotesSnapshot) === JSON.stringify(snapshot.pacotesSnapshot));
         if (!correspondenciaValida) {
             return { error: "Existe um registo anterior desta referência, mas os dados não coincidem entre o Backend e o acompanhamento. A transferência foi bloqueada para evitar duplicação; exige revisão administrativa." };
         }
@@ -328,7 +400,8 @@ function criarTransferenciaAprovada({
             origem: "URSINHO_X_BOT_V2",
             grupoWhatsApp: groupId,
             clienteWhatsApp: customerJid || null,
-            autorizadoPor: approvedBy || null
+            autorizadoPor: approvedBy || null,
+            pacotesSnapshot: snapshot.pacotesSnapshot
         }
     );
 
@@ -347,6 +420,7 @@ function criarTransferenciaAprovada({
             paymentOperator: paymentOperator || null,
             megas: quantidade,
             packageLabel: pacote || `${quantidade} MB`,
+            pacotesSnapshot: snapshot.pacotesSnapshot,
             createdAtMs: Date.now(),
             lastState: operation.estado,
             notifiedAtMs: null,

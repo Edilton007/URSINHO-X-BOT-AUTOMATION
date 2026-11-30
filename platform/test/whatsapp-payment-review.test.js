@@ -140,6 +140,16 @@ test("Tenant pode confirmar manualmente comprovativo e cria uma única operaçã
     assert.equal(operationList[0].paymentReference, pedido.paymentReference);
     assert.equal(operationList[0].destino, "841234567");
     assert.equal(operationList[0].megas, 500);
+    assert.deepEqual(operationList[0].pacotesSnapshot, [{
+        productId: pedido.productId,
+        nome: pedido.productName,
+        quantidadeMB: 500,
+        categoria: "MENSAL",
+        validadeDias: 30,
+        quantity: 1,
+        precoUnitarioMT: 25,
+        totalMT: 25
+    }]);
 
     const audit = db.auditoria.find(item =>
         item.acao === "WHATSAPP_PAYMENT_CONFIRMED" && item.pedidoId === pedido.id

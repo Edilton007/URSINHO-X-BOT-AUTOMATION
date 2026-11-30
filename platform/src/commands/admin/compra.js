@@ -564,6 +564,16 @@ A compra não foi registada nem será anunciada como entregue. Verifica o compro
                     paymentOperator: pendingPayment.operator,
                     megas: quantidadeMB,
                     pacote: pacoteInfo.original,
+                    pacotesSnapshot: [{
+                        productId: pedidoAutomation.productId || null,
+                        nome: pedidoAutomation.productName || pacoteInfo.original,
+                        quantidadeMB: pedidoAutomation.megas,
+                        categoria: pedidoAutomation.productCategory || "NAO_DEFINIDA",
+                        validadeDias: pedidoAutomation.validityDays ?? null,
+                        quantity: 1,
+                        precoUnitarioMT: pedidoAutomation.expectedAmount ?? null,
+                        totalMT: pedidoAutomation.expectedAmount ?? null
+                    }],
                     approvedBy: ctx.sender
                 });
 
