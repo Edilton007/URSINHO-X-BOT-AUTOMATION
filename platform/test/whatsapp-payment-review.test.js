@@ -28,7 +28,7 @@ test.after(() => {
 
 let groupCounter = 0;
 
-function prepararTenantComPedido(nome) {
+function prepararTenantComPedido(nome, { proofAmount = 25 } = {}) {
     groupCounter += 1;
     const tenant = tenantService.criarTenant({ nome });
     assert.ok(tenant.id);
@@ -82,29 +82,32 @@ function prepararTenantComPedido(nome) {
     const proof = sales.associarComprovativoAoPedidoAutomation(groupId, sender, {
         reference: `TX-REVIEW-${groupCounter}`,
         operator: "mpesa",
-        amount: 25,
+        amount: proofAmount,
         destination: "841222222",
         destinationName: "Titular M-Pesa"
     });
-    assert.equal(proof.ok, true);
-    assert.equal(proof.pedido.estado, "COMPROVATIVO_RECEBIDO");
+    if (proof.ok) {
+        assert.equal(proof.pedido.estado, "COMPROVATIVO_RECEBIDO");
 
-    const pending = sales.savePendingPayment(groupId, {
-        reference: proof.pedido.paymentReference,
-        sender,
-        pushName: "Cliente de teste",
-        operator: "mpesa",
-        amount: 25,
-        dateTime: new Date().toISOString(),
-        destination: "841222222",
-        destinationName: "Titular M-Pesa",
-        recipientNumber: proof.pedido.recipientNumber,
-        preflightOrderId: proof.pedido.id,
-        expectedMegas: proof.pedido.megas,
-        expectedAmount: proof.pedido.expectedAmount,
-        status: "numero_recebido"
-    });
-    assert.equal(pending.status, "numero_recebido");
+        const pending = sales.savePendingPayment(groupId, {
+            reference: proof.pedido.paymentReference,
+            sender,
+            pushName: "Cliente de teste",
+            operator: "mpesa",
+            amount: proofAmount,
+            dateTime: new Date().toISOString(),
+            destination: "841222222",
+            destinationName: "Titular M-Pesa",
+            recipientNumber: proof.pedido.recipientNumber,
+            preflightOrderId: proof.pedido.id,
+            expectedMegas: proof.pedido.megas,
+            expectedAmount: proof.pedido.expectedAmount,
+            status: "numero_recebido"
+        });
+        assert.equal(pending.status, "numero_recebido");
+    } else {
+        assert.equal(proof.pedido.estado, "VALOR_DIVERGENTE");
+    }
 
     return { tenant, device, groupId, sender, pedido: proof.pedido };
 }
@@ -256,20 +259,11 @@ test("Tenant pode rejeitar comprovativo sem criar operação e a decisão fica i
 });
 
 test("permite rejeitar comprovativo com valor divergente, mas bloqueia a sua confirmação", () => {
-    const { tenant, pedido, groupId, sender } = prepararTenantComPedido("Tenant comprovativo divergente");
-
-    sales.removePendingPayment(groupId, sender, pedido.paymentReference);
-    sales.atualizarEstadoPedidoAutomation(
-        groupId,
-        pedido.id,
-        "VALOR_DIVERGENTE",
-        {
-            paymentReference: "TX-DIVERGENTE-VALOR",
-            paymentOperator: "mpesa",
-            detectedAmount: 20,
-            proofReceivedAtMs: Date.now()
-        }
+    const { tenant, pedido, groupId } = prepararTenantComPedido(
+        "Tenant comprovativo divergente",
+        { proofAmount: 20 }
     );
+    assert.equal(pedido.estado, "VALOR_DIVERGENTE");
 
     const confirmation = reviewService.reverPedidoWhatsApp(
         tenant.id,
