@@ -75,7 +75,7 @@ function normalizarValidadePacote(categoriaInput, diasInput, atual = {}) {
 
     if (categoria === "PERSONALIZADO") {
         if (diasInput === undefined || diasInput === null || diasInput === "") {
-            return { categoria, validadeDias: null };
+            return { error: "A validade personalizada deve ser indicada entre 1 e 365 dias." };
         }
         const dias = Number(diasInput);
         if (!Number.isSafeInteger(dias) || dias < 1 || dias > 365) {
@@ -255,12 +255,14 @@ function criarPedidoPublico(slug, input = {}, idempotencyKey = null) {
         const product = db.storeProducts[productId];
         if (!product || product.tenantId !== loja.tenantId || product.ativo !== true) return { error: "Um produto do carrinho já não está disponível." };
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) return { error: "Quantidade inválida." };
+        const validade = normalizarValidadePacote(product.categoria, product.validadeDias, product);
+        if (validade.error) return { error: `O pacote "${product.nome}" não pode ser vendido: ${validade.error}` };
         const lineTotal = Math.round(product.precoMT * quantity * 100) / 100;
         totalMT = Math.round((totalMT + lineTotal) * 100) / 100;
         items.push({
             productId, nome: product.nome, quantidadeMB: product.quantidadeMB ?? null,
-            categoria: product.categoria || "NAO_DEFINIDA",
-            validadeDias: product.validadeDias ?? null,
+            categoria: validade.categoria,
+            validadeDias: validade.validadeDias,
             precoUnitarioMT: product.precoMT, quantity, totalMT: lineTotal
         });
     }

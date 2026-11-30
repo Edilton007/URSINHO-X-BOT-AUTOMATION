@@ -11,6 +11,7 @@ process.env.AUTOMATION_DB_FILE = path.join(temp, "automation.json");
 
 const tenantService = require("../src/automation/services/tenantService");
 const storefrontService = require("../src/automation/services/storefrontService");
+const db = require("../src/automation/database/automationDb");
 
 test.after(() => {
     fs.rmSync(temp, { recursive: true, force: true });
@@ -101,6 +102,50 @@ test("alterar categoria diária recalcula validade e o catálogo público conser
     const product = catalog.produtos.find(item => item.id === created.produto.id);
     assert.equal(product.categoria, "DIARIO");
     assert.equal(product.validadeDias, 1);
+});
+
+
+test("rejeita pacote personalizado quando a validade não foi definida", () => {
+    const { tenant } = prepararLoja();
+    const result = storefrontService.criarProduto(tenant.id, {
+        nome: "Pacote personalizado sem validade",
+        precoMT: 40,
+        quantidadeMB: 2048,
+        categoria: "PERSONALIZADO"
+    });
+
+    assert.match(result.error, /validade personalizada deve ser indicada/);
+    assert.equal(storefrontService.listarProdutos(tenant.id).length, 0);
+});
+
+test("checkout bloqueia um pacote antigo personalizado sem validade antes de criar pedido", () => {
+    const { tenant, slug } = prepararLoja();
+    const created = storefrontService.criarProduto(tenant.id, {
+        nome: "Pacote mensal convertido em registo legado",
+        precoMT: 40,
+        quantidadeMB: 2048,
+        categoria: "MENSAL"
+    });
+    assert.equal(created.error, undefined);
+
+    // Simula um produto persistido por uma versão antiga que aceitava
+    // PERSONALIZADO sem validade; o checkout deve voltar a validar.
+    db.storeProducts[created.produto.id].categoria = "PERSONALIZADO";
+    db.storeProducts[created.produto.id].validadeDias = null;
+    db.save();
+
+    const result = storefrontService.criarPedidoPublico(
+        slug,
+        {
+            nome: "Cliente Teste",
+            telefone: "841234567",
+            items: [{ productId: created.produto.id, quantity: 1 }]
+        },
+        "legacy-custom-validity-order-01"
+    );
+
+    assert.match(result.error, /validade personalizada deve ser indicada/);
+    assert.equal(storefrontService.listarPedidos(tenant.id).length, 0);
 });
 
 test("actualização inválida não deixa alterações parciais no pacote", () => {
