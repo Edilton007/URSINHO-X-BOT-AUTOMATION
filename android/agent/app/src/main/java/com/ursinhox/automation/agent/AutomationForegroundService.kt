@@ -424,10 +424,7 @@ class AutomationForegroundService : Service() {
                             )
 
                             executarTarefaCompleta(
-                                sim =
-                                    simAtualConfirmado,
-
-                                servidor =
+                                                                servidor =
                                     servidor,
 
                                 apiKey =
@@ -468,7 +465,6 @@ class AutomationForegroundService : Service() {
     ============================================================ */
 
     private fun executarTarefaCompleta(
-        sim: SimInfo,
         servidor: String,
         apiKey: String,
         deviceId: String,
@@ -542,12 +538,12 @@ class AutomationForegroundService : Service() {
             preservarHistorico = true
         ) { saldoAntes ->
 
-            handler.postDelayed({
+            handler.postDelayed(aposLeituraSaldo@{
 
                 if (!servicoAtivo) {
 
                     aoTerminarTudo()
-                    return@postDelayed
+                    return@aposLeituraSaldo
                 }
 
                 if (saldoAntes == null) {
@@ -585,7 +581,7 @@ class AutomationForegroundService : Service() {
                             aoTerminarTudo()
                         }
                     }
-                    return@postDelayed
+                    return@aposLeituraSaldo
                 }
 
                 atualizarNotificacao(
@@ -603,12 +599,12 @@ class AutomationForegroundService : Service() {
                     tarefa.destino
                 ) {
 
-                    handler.postDelayed({
+                    handler.postDelayed(aposTransferencia@{
 
                         if (!servicoAtivo) {
 
                             aoTerminarTudo()
-                            return@postDelayed
+                            return@aposTransferencia
                         }
 
                         /*
@@ -644,8 +640,7 @@ class AutomationForegroundService : Service() {
 
                             atualizarNotificacao(
                                 when {
-                                    saldoAntes != null &&
-                                        saldoDepois != null -> {
+                                    saldoDepois != null -> {
 
                                         val diferenca =
                                             saldoAntes -
