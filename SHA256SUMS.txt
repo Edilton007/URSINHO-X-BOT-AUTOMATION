@@ -128,7 +128,7 @@ e1137d426aa43e6207b1703b154810bff863d25a8f2d729632220ab28e63c6f6  ./platform/src
 af2c7acbf09c46a8f9f1bce6533c9535d6891097a1db09afc578412f8ee339a3  ./platform/src/automation/services/simTelemetryService.js
 d072ea2d77544f3ac77651b35b8adf0c5538bbfb531f1b210312a09be33413b2  ./platform/src/automation/services/storefrontService.js
 13bdb5c63f5617a1ac0e195d6d88da448a066a6be1221a81ddb63451d8e34677  ./platform/src/automation/services/tenantService.js
-78a36f695a8d6c089787f1543d28384e75117d660f890c4a197ded5fa19f066c  ./platform/src/automation/services/whatsappPaymentReviewService.js
+f387aaa8c317cb996759a9a48690b5c298b2ebd028c0e25e91d24c3736f1b456  ./platform/src/automation/services/whatsappPaymentReviewService.js
 a424ceddb8a69bb9189471dd1503e1af08a09608e82b44ad1cbbb54298ef0d95  ./platform/src/commands/admin/abrir.js
 66650a9c80b7e20d339667d82beb8c01fefb239c8e95c39762d454fb4ee62737  ./platform/src/commands/admin/abrirhorario.js
 d73f4fa9080a9be32377a4df5f563f76e33bd02bc77a163eee10f8776be2f2a6  ./platform/src/commands/admin/addauto.js
@@ -381,7 +381,7 @@ f253e412935333c4300d4dcef0b44d8b7986d5b59632f0c92a7ecc4903fded52  ./platform/tes
 730659b5131f9d68d28bcd9d40fc2abb65a9cd0b34e9cb8191601512675d78b4  ./platform/test/tenant-store-orders-ui.test.js
 f84829eb4120991a4142c33f033b44562992f0eec4b299e3afce055603593c6a  ./platform/test/tenant-whatsapp-payment-review-route.test.js
 43e1ffed0c7e1dbc7f1005493e31c1aedf69d5d086bc4b997b6c4a5515a9d5a0  ./platform/test/whatsapp-order-binding.test.js
-0e2938ec9f390a3fe2668c939947c83418514daa9482b200f7b149e0da594d6c  ./platform/test/whatsapp-payment-review.test.js
+4cbcb0b257edbadb53b457592076e3dece74a1bc91c0b23d65ed00efc624beba  ./platform/test/whatsapp-payment-review.test.js
 6924697c2f230a28207965f09f9593bee2aadd5c3060b0902e6f628b094c617d  ./platform/test/whatsapp-preflight-command.test.js
 67879b6350674d5ff05d901f19f53cce2776a91f90a30ddd0d1152ca2324bac7  ./platform/test/whatsapp-preflight.test.js
 2e106c6ad544bc93d41d9c5b0fcc59e5fc1be1b0debf5be9a22efdedc0763d74  ./README.md
