@@ -33,6 +33,11 @@ const salesStore = criarArmazem({
     validar: validarSalesData
 });
 
+// Decisões financeiras são terminais: nenhum evento tardio do detector
+// pode reabrir um pagamento já confirmado ou rejeitado.
+const ESTADOS_PAGAMENTO_FINAL = new Set(["confirmado", "rejeitado"]);
+
+
 /* ============================================================
    ESTRUTURA PADRÃO
 ============================================================ */
@@ -999,17 +1004,57 @@ function savePendingPayment(
     };
 
     if (existingIndex >= 0) {
+        const existente = group.pendingPayments[existingIndex];
+
+        // Uma leitura repetida ou tardia do OCR nunca pode desfazer a
+        // confirmação/rejeição já registada pelo Tenant.
+        if (ESTADOS_PAGAMENTO_FINAL.has(String(existente.status || "").toLowerCase())) {
+            return existente;
+        }
+
+        // A mesma referência não pode ser reaproveitada para outro pedido,
+        // destino ou valor. Dados incompletos do evento novo não apagam os
+        // campos de associação já persistidos.
+        const conflitoDeVinculo =
+            (existente.preflightOrderId && pending.preflightOrderId &&
+                String(existente.preflightOrderId) !== String(pending.preflightOrderId)) ||
+            (existente.recipientNumber && pending.recipientNumber &&
+                String(existente.recipientNumber).replace(/\D/g, "") !== String(pending.recipientNumber).replace(/\D/g, "")) ||
+            (Number.isSafeInteger(existente.expectedMegas) && Number.isSafeInteger(pending.expectedMegas) &&
+                existente.expectedMegas !== pending.expectedMegas) ||
+            (Number.isFinite(Number(existente.expectedAmount)) && existente.expectedAmount != null &&
+                Number.isFinite(Number(pending.expectedAmount)) && pending.expectedAmount != null &&
+                Math.round(Number(existente.expectedAmount) * 100) !== Math.round(Number(pending.expectedAmount) * 100)) ||
+            (Number.isFinite(Number(existente.amount)) && existente.amount != null &&
+                Number.isFinite(Number(pending.amount)) && pending.amount != null &&
+                Math.round(Number(existente.amount) * 100) !== Math.round(Number(pending.amount) * 100)) ||
+            (existente.operator && pending.operator &&
+                String(existente.operator).toLowerCase() !== String(pending.operator).toLowerCase()) ||
+            (existente.destination && pending.destination &&
+                String(existente.destination).replace(/\D/g, "") !== String(pending.destination).replace(/\D/g, ""));
+
+        if (conflitoDeVinculo) return existente;
+
+        // O estado numero_recebido é posterior a aguardando_numero. Não
+        // permitir downgrade por um evento legado/tardio.
+        if (existente.status === "numero_recebido" && pending.status === "aguardando_numero") {
+            return existente;
+        }
+
         group.pendingPayments[existingIndex] = {
-            ...group.pendingPayments[existingIndex],
+            ...existente,
             ...pending,
+            preflightOrderId: existente.preflightOrderId || pending.preflightOrderId,
+            recipientNumber: existente.recipientNumber || pending.recipientNumber,
+            expectedMegas: existente.expectedMegas ?? pending.expectedMegas,
+            expectedAmount: existente.expectedAmount ?? pending.expectedAmount,
+            createdAt: existente.createdAt || pending.createdAt,
             updatedAt: now
         };
 
         saveSales(db);
 
-        return group.pendingPayments[
-            existingIndex
-        ];
+        return group.pendingPayments[existingIndex];
     }
 
     group.pendingPayments.push(pending);
@@ -1262,8 +1307,25 @@ function updatePendingPayment(
         return null;
     }
 
+    const existente = group.pendingPayments[index];
+    const estadoAtual = String(existente.status || "").toLowerCase();
+    const estadoPedido = updates.status == null ? estadoAtual : String(updates.status).toLowerCase();
+
+    if (ESTADOS_PAGAMENTO_FINAL.has(estadoAtual)) {
+        // Repetição do mesmo desfecho é idempotente; a decisão contrária ou
+        // uma alteração parcial posterior é recusada.
+        return estadoPedido === estadoAtual ? existente : null;
+    }
+
+    if (ESTADOS_PAGAMENTO_FINAL.has(estadoPedido) && estadoAtual !== "numero_recebido") {
+        return null;
+    }
+    if (estadoAtual === "numero_recebido" && estadoPedido === "aguardando_numero") {
+        return null;
+    }
+
     group.pendingPayments[index] = {
-        ...group.pendingPayments[index],
+        ...existente,
         ...updates,
         updatedAt: Date.now()
     };

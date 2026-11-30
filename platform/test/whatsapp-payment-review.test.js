@@ -141,6 +141,27 @@ test("Tenant pode confirmar manualmente comprovativo e cria uma única operaçã
     const pending = sales.getPendingPayment(groupId, sender, pedido.paymentReference);
     assert.equal(pending.status, "confirmado");
 
+    const lateReceipt = sales.savePendingPayment(groupId, {
+        reference: pedido.paymentReference,
+        sender,
+        operator: "mpesa",
+        amount: 25,
+        recipientNumber: pedido.recipientNumber,
+        preflightOrderId: pedido.id,
+        expectedMegas: pedido.megas,
+        expectedAmount: pedido.expectedAmount,
+        status: "numero_recebido"
+    });
+    assert.equal(lateReceipt.status, "confirmado");
+    assert.equal(lateReceipt.paymentReview.decisao, "CONFIRMAR");
+
+    const reversal = sales.updatePendingPayment(groupId, sender, pedido.paymentReference, {
+        status: "rejeitado",
+        paymentReview: { decisao: "REJEITAR", motivo: "Substituição tardia." }
+    });
+    assert.equal(reversal, null);
+    assert.equal(sales.getPendingPayment(groupId, sender, pedido.paymentReference).status, "confirmado");
+
     const repeated = reviewService.reverPedidoWhatsApp(
         tenant.id,
         pedido.id,
@@ -170,6 +191,27 @@ test("Tenant pode rejeitar comprovativo sem criar operação e a decisão fica i
 
     const pending = sales.getPendingPayment(groupId, sender, pedido.paymentReference);
     assert.equal(pending.status, "rejeitado");
+
+    const lateReceipt = sales.savePendingPayment(groupId, {
+        reference: pedido.paymentReference,
+        sender,
+        operator: "mpesa",
+        amount: 25,
+        recipientNumber: pedido.recipientNumber,
+        preflightOrderId: pedido.id,
+        expectedMegas: pedido.megas,
+        expectedAmount: pedido.expectedAmount,
+        status: "numero_recebido"
+    });
+    assert.equal(lateReceipt.status, "rejeitado");
+    assert.equal(lateReceipt.paymentReview.decisao, "REJEITAR");
+
+    const reversal = sales.updatePendingPayment(groupId, sender, pedido.paymentReference, {
+        status: "confirmado",
+        paymentReview: { decisao: "CONFIRMAR", motivo: "Substituição tardia." }
+    });
+    assert.equal(reversal, null);
+    assert.equal(sales.getPendingPayment(groupId, sender, pedido.paymentReference).status, "rejeitado");
 
     const repeated = reviewService.reverPedidoWhatsApp(
         tenant.id,
