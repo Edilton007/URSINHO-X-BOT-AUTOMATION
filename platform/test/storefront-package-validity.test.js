@@ -103,6 +103,38 @@ test("alterar categoria diária recalcula validade e o catálogo público conser
     assert.equal(product.validadeDias, 1);
 });
 
+test("actualização inválida não deixa alterações parciais no pacote", () => {
+    const { tenant } = prepararLoja();
+    const created = storefrontService.criarProduto(tenant.id, {
+        nome: "Pacote mensal original",
+        precoMT: 40,
+        quantidadeMB: 2048,
+        categoria: "MENSAL"
+    });
+    assert.equal(created.error, undefined);
+
+    const before = { ...created.produto };
+    const rejected = storefrontService.atualizarProduto(
+        tenant.id,
+        created.produto.id,
+        {
+            nome: "Nome que não deve ser gravado",
+            precoMT: 999,
+            quantidadeMB: 4096,
+            categoria: "CATEGORIA_INVALIDA"
+        }
+    );
+
+    assert.match(rejected.error, /Categoria inválida/);
+    const stored = storefrontService.listarProdutos(tenant.id).find(item => item.id === created.produto.id);
+    assert.equal(stored.nome, before.nome);
+    assert.equal(stored.precoMT, before.precoMT);
+    assert.equal(stored.quantidadeMB, before.quantidadeMB);
+    assert.equal(stored.categoria, before.categoria);
+    assert.equal(stored.validadeDias, before.validadeDias);
+    assert.equal(stored.atualizadoEmMs, before.atualizadoEmMs);
+});
+
 test("o pedido guarda uma cópia da categoria e validade do pacote escolhido", () => {
     const { tenant, slug } = prepararLoja();
     const product = storefrontService.criarProduto(tenant.id, {

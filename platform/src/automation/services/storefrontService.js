@@ -172,38 +172,44 @@ function atualizarProduto(tenantId, productId, input = {}) {
     const product = db.storeProducts[productId];
     if (!product || product.tenantId !== tenantId) return { error: "Produto não encontrado." };
 
+    // Valida todas as alterações numa cópia. Um erro nunca pode deixar
+    // campos anteriores parcialmente modificados no objecto persistido.
+    const updated = { ...product };
+
     if (input.nome !== undefined) {
         const nome = cleanText(input.nome, 100);
         if (nome.length < 2) return { error: "Nome de produto inválido." };
-        product.nome = nome;
+        updated.nome = nome;
     }
-    if (input.descricao !== undefined) product.descricao = cleanText(input.descricao, 500);
+    if (input.descricao !== undefined) updated.descricao = cleanText(input.descricao, 500);
     if (input.precoMT !== undefined) {
         const price = Number(input.precoMT);
         if (!Number.isFinite(price) || price <= 0 || price > 100000000) return { error: "Preço inválido." };
-        product.precoMT = Math.round(price * 100) / 100;
+        updated.precoMT = Math.round(price * 100) / 100;
     }
     if (input.quantidadeMB !== undefined) {
         const quantidadeMB = input.quantidadeMB == null || input.quantidadeMB === "" ? null : Number(input.quantidadeMB);
         if (quantidadeMB !== null && (!Number.isSafeInteger(quantidadeMB) || quantidadeMB < 1 || quantidadeMB > 10485760)) return { error: "Quantidade em MB inválida." };
-        product.quantidadeMB = quantidadeMB;
+        updated.quantidadeMB = quantidadeMB;
     }
     if (input.categoria !== undefined || input.validadeDias !== undefined) {
         const validadeDiasInput = input.validadeDias !== undefined
             ? input.validadeDias
-            : (input.categoria !== undefined ? null : product.validadeDias);
+            : (input.categoria !== undefined ? null : updated.validadeDias);
         const validade = normalizarValidadePacote(
-            input.categoria !== undefined ? input.categoria : product.categoria,
+            input.categoria !== undefined ? input.categoria : updated.categoria,
             validadeDiasInput,
-            product
+            updated
         );
         if (validade.error) return { error: validade.error };
-        product.categoria = validade.categoria;
-        product.validadeDias = validade.validadeDias;
+        updated.categoria = validade.categoria;
+        updated.validadeDias = validade.validadeDias;
     }
-    if (input.ativo !== undefined) product.ativo = input.ativo === true;
-    if (input.sku !== undefined) product.sku = cleanText(input.sku, 50) || null;
-    product.atualizadoEmMs = Date.now();
+    if (input.ativo !== undefined) updated.ativo = input.ativo === true;
+    if (input.sku !== undefined) updated.sku = cleanText(input.sku, 50) || null;
+    updated.atualizadoEmMs = Date.now();
+
+    Object.assign(product, updated);
     db.save();
     return { ok: true, produto: product };
 }
