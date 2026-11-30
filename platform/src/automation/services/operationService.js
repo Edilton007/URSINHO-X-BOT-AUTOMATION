@@ -623,10 +623,16 @@ function copiarPacotesSnapshot(pacotes) {
         nome: item?.nome ? String(item.nome).slice(0, 100) : "Pacote sem nome",
         quantidadeMB: Number.isSafeInteger(Number(item?.quantidadeMB)) ? Number(item.quantidadeMB) : null,
         categoria: String(item?.categoria || "NAO_DEFINIDA").trim().toUpperCase().slice(0, 24),
-        validadeDias: Number.isSafeInteger(Number(item?.validadeDias)) ? Number(item.validadeDias) : null,
+        validadeDias: item?.validadeDias == null || item.validadeDias === ""
+            ? null
+            : (Number.isSafeInteger(Number(item.validadeDias)) ? Number(item.validadeDias) : null),
         quantity: Number.isSafeInteger(Number(item?.quantity)) ? Number(item.quantity) : null,
-        precoUnitarioMT: Number.isFinite(Number(item?.precoUnitarioMT)) ? Number(item.precoUnitarioMT) : null,
-        totalMT: Number.isFinite(Number(item?.totalMT)) ? Number(item.totalMT) : null
+        precoUnitarioMT: item?.precoUnitarioMT == null || item.precoUnitarioMT === ""
+            ? null
+            : (Number.isFinite(Number(item.precoUnitarioMT)) ? Number(item.precoUnitarioMT) : null),
+        totalMT: item?.totalMT == null || item.totalMT === ""
+            ? null
+            : (Number.isFinite(Number(item.totalMT)) ? Number(item.totalMT) : null)
     }));
 }
 
