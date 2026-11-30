@@ -226,6 +226,27 @@ test("PROCESSANDO sem operação persistida passa para revisão sem repetir", ()
     assert.equal(Object.keys(db.operations).length, operationsBefore);
 });
 
+
+test("operação ausente impede que suboperações restantes sejam reportadas como concluídas", () => {
+    const { tenant, order } = criarPedidoDeTeste({ quantidadeMB: 15000, categoria: "MENSAL", validadeDias: 30 });
+    storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-MISSING-PART", "admin");
+    const created = fulfillmentService.cumprirPedidoPago(order.id, tenant.id);
+    const parent = Object.values(db.pedidos).find(item => item.externalOrderId === order.id);
+    assert.ok(parent);
+    assert.equal(parent.subOps.length, 2);
+
+    for (const operationId of parent.subOps) {
+        db.operations[operationId].estado = "CONCLUIDA";
+    }
+    delete db.operations[parent.subOps[1]];
+    db.save();
+
+    const listed = storefrontService.listarPedidos(tenant.id)[0];
+    assert.equal(listed.fulfillmentStatus, "REVISAO_NECESSARIA");
+    assert.match(listed.fulfillmentError, /suboperações associadas/);
+    assert.notEqual(listed.fulfillmentStatus, "CONCLUIDO");
+});
+
 test("destino fora do padrão Vodacom 84/85 não é convertido em operação", () => {
     const { tenant, order } = criarPedidoDeTeste();
     storefrontService.resolverPagamento(order.id, "CONFIRMADO", "Comprovativo verificado", "TX-TEST-002", "admin");

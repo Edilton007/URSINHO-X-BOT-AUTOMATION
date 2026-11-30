@@ -46,6 +46,9 @@ function operacoesVinculadasAoPedido(order) {
     const linked = unique.map(id => db.operations[id]).filter(operation =>
         operation && operation.tenantId === tenantId
     );
+    // Se o pedido conhece IDs explícitos, todos têm de existir. Nunca
+    // classificar como concluído usando apenas as suboperações sobreviventes.
+    if (unique.length && linked.length !== unique.length) return null;
     if (linked.length) return linked;
 
     return Object.values(db.operations || {}).filter(operation =>
@@ -60,6 +63,24 @@ function operacoesVinculadasAoPedido(order) {
  */
 function sincronizarEstadoPedido(order) {
     const operacoes = operacoesVinculadasAoPedido(order);
+    if (operacoes === null) {
+        if (order.fulfillmentStatus === "REVISAO_NECESSARIA" &&
+            order.fulfillmentError === "Uma ou mais suboperações associadas ao pedido não existem na base operacional.") {
+            return false;
+        }
+        const anterior = order.fulfillmentStatus || null;
+        order.fulfillmentStatus = "REVISAO_NECESSARIA";
+        order.fulfillmentError = "Uma ou mais suboperações associadas ao pedido não existem na base operacional.";
+        order.fulfillmentUpdatedAtMs = Date.now();
+        order.atualizadoEmMs = Date.now();
+        db.auditar?.({
+            tenantId: order.tenantId,
+            acao: "ORDER_FULFILLMENT_INCOMPLETE_OPERATIONS",
+            orderId: order.id,
+            estadoAnterior: anterior
+        });
+        return true;
+    }
     if (!operacoes.length) return false;
 
     const ids = operacoes.map(operation => operation.id);
@@ -193,6 +214,13 @@ function cumprirPedidoPago(orderId, tenantId) {
         // ID ao pedido comercial, recuperamos a ligação sem criar outra tarefa.
         if (sincronizarEstadoPedido(order)) {
             db.save();
+            if (order.fulfillmentStatus === "REVISAO_NECESSARIA") {
+                return {
+                    error: order.fulfillmentError || "Não foi possível reconciliar as operações do pedido.",
+                    code: "FULFILLMENT_RECOVERY_REQUIRED",
+                    status: 409
+                };
+            }
             return {
                 ok: true,
                 idempotente: true,
