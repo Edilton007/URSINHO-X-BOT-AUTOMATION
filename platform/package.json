@@ -15,7 +15,8 @@
     "verify:release": "node scripts/check-release-hygiene.js",
     "preflight": "node scripts/preflight.js",
     "setup:media": "node scripts/setup-ytdlp.js",
-    "backup:portable": "node scripts/backup-portable.js"
+    "backup:portable": "node scripts/backup-portable.js",
+    "verify:checksums": "node scripts/verify-sha256-manifest.js"
   },
   "keywords": [
     "whatsapp",
