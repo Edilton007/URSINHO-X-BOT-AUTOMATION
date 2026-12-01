@@ -79,6 +79,44 @@ test("OCR valida contra conta do Tenant e ignora conta legada diferente", () => 
     assert.equal(international.verified, true);
 });
 
+test("valida todos os métodos activos M-Pesa e eMola configurados pelo Tenant", () => {
+    const tenant = tenants.criarTenant({ nome: "Tenant Vários Pagamentos" });
+    const license = tenants.gerarCodigoLicenca(30);
+    assert.equal(tenants.ativarLicenca(tenant.id, license.codigo).ok, true);
+
+    const groupId = "123456789-1234567892@g.us";
+    const pairing = identity.criarCodigoAssociacaoGrupo(tenant.id);
+    assert.equal(identity.associarGrupoPorCodigo(groupId, "Grupo Vários Pagamentos", pairing.codigo).ok, true);
+
+    storefront.configurarLoja(tenant.id, {
+        slug: "tenant-varios-pagamentos",
+        publicado: true,
+        metodosPagamento: [
+            { id: "mpesa-principal", tipo: "MPESA", conta: "841111111", titular: "Titular Um", ativo: true },
+            { id: "mpesa-secundario", tipo: "MPESA", conta: "852222222", titular: "Titular Dois", ativo: true },
+            { id: "emola-principal", tipo: "EMOLA", conta: "861333333", titular: "Titular eMola", ativo: true },
+            { id: "mpesa-inactivo", tipo: "MPESA", conta: "843333333", titular: "Conta Inactiva", ativo: false }
+        ]
+    });
+
+    const secondMpesa = receipts.verifyDestination(
+        groupId, "mpesa", "Transferência para 852222222", "852222222", "Titular Dois"
+    );
+    assert.equal(secondMpesa.verified, true);
+    assert.equal(secondMpesa.configuredNumber, "852222222");
+
+    const emola = receipts.verifyDestination(
+        groupId, "emola", "Transferência para 861333333", "861333333", "Titular eMola"
+    );
+    assert.equal(emola.verified, true);
+    assert.equal(emola.configuredNumber, "861333333");
+
+    const inactive = receipts.verifyDestination(
+        groupId, "mpesa", "Transferência para 843333333", "843333333", "Conta Inactiva"
+    );
+    assert.equal(inactive.verified, false);
+});
+
 test("bloqueia reutilização da mesma referência entre grupos da plataforma", () => {
     receipts.saveUsedReceipt("grupo-original@g.us", "TX-GLOBAL-001", {
         reference: "TX-GLOBAL-001",
