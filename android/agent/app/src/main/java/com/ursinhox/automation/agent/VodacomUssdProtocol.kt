@@ -1,18 +1,22 @@
 package com.ursinhox.automation.agent
 
 /**
- * Sequência USSD de transferência de megabytes confirmada pelo responsável
- * operacional do projecto: *162# → 7 → 2 → quantidade → destino.
- * Cada resposta exige correspondência com a opção/pergunta visível.
+ * Protocolo USSD Vodacom informado pelo responsável operacional.
+ * Consulta de saldos: *100# (megas, SMS, bónus e Jackpot).
+ * Transferência de Internet: *162# → 7 → 2 → quantidade → destino.
  *
- * O último "1" só é enviado se a rede apresentar explicitamente a opção
- * de confirmar e repetir a quantidade e o número de destino desta tarefa.
+ * A confirmação final só é enviada quando a rede apresenta explicitamente
+ * a quantidade e o número de destino desta tarefa.
  */
 internal object VodacomUssdProtocol {
-    // *131# é reportado por referência externa como consulta de dados.
-    // A resposta e a quota mensal só ficam validadas após teste real da SIM.
-    const val CODIGO_CONSULTA_SALDO = "*131#"
+    const val CODIGO_CONSULTA_SALDO = "*100#"
     const val CODIGO_TRANSFERENCIA_MEGAS = "*162#"
+
+    // Transferência de saldo monetário é um fluxo separado, não usado
+    // pela operação de transferência de Internet deste produto.
+    const val CODIGO_TRANSFERENCIA_SALDO = "*111#"
+    const val OPCAO_TRANSFERENCIA_SALDO_PRINCIPAL = "11"
+    const val OPCAO_TRANSFERENCIA_SALDO_SECUNDARIA = "4"
 
     fun roteiroTransferencia(megas: Int, destino: String): List<UssdRoteiro.Passo> {
         require(megas in 100..10240) {
@@ -71,8 +75,6 @@ internal object VodacomUssdProtocol {
                     setOf("$quantidade mb", "${quantidade}mb"),
                     setOf("transferir", "transferencia", "transfer")
                 ),
-                // A tarefa não transporta uma autorização de preço/taxa USSD.
-                // Qualquer referência a cobrança exige revisão humana.
                 termosProibidos = setOf(
                     "taxa", "taxas", "custo", "custos", "fee", "fees",
                     "charge", "charged", "cobrar", "cobrado", "cobrada",
