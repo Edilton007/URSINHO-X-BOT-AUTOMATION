@@ -110,6 +110,7 @@ const {
 } = require("./services/salesService");
 
 const automationBridge = require("./services/automationBridgeService");
+const customerIdentityService = require("./automation/services/customerIdentityService");
 
 /* ============================================================
    NÚMERO DO CLIENTE — PAGAMENTO PENDENTE
@@ -923,6 +924,23 @@ ${targetJid}
                 extractText(
                     m.message
                 );
+
+            // Monitorização de grupos Automation: guarda apenas timestamp e tipo
+            // do evento. O conteúdo da conversa e a identidade do remetente não
+            // são copiados para o registo de actividade do Tenant.
+            if (isGroup) {
+                try {
+                    const messageType = m.message?.imageMessage ? "IMAGEM" :
+                        m.message?.videoMessage ? "VIDEO" :
+                        (m.message?.audioMessage || m.message?.pttMessage) ? "AUDIO" :
+                        m.message?.documentMessage ? "DOCUMENTO" :
+                        m.message?.stickerMessage ? "STICKER" :
+                        text.trim() ? "TEXTO" : "OUTRO";
+                    customerIdentityService.registarAtividadeGrupo(chat, messageType);
+                } catch (error) {
+                    console.error("[TENANT GROUP ACTIVITY] Falha ao registar actividade:", error?.message || error);
+                }
+            }
 
             // Conversas privadas associadas a lojas são encaminhadas
             // pelo contexto comercial do Tenant, sem misturar históricos.
