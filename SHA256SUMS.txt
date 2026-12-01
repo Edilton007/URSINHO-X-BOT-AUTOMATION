@@ -384,4 +384,4 @@ f84829eb4120991a4142c33f033b44562992f0eec4b299e3afce055603593c6a  ./platform/tes
 4cbcb0b257edbadb53b457592076e3dece74a1bc91c0b23d65ed00efc624beba  ./platform/test/whatsapp-payment-review.test.js
 6924697c2f230a28207965f09f9593bee2aadd5c3060b0902e6f628b094c617d  ./platform/test/whatsapp-preflight-command.test.js
 67879b6350674d5ff05d901f19f53cce2776a91f90a30ddd0d1152ca2324bac7  ./platform/test/whatsapp-preflight.test.js
-2e106c6ad544bc93d41d9c5b0fcc59e5fc1be1b0debf5be9a22efdedc0763d74  ./README.md
+d47fdad016d4d3de6f77c7fef19c5443428ed202ad0e1c6fb784c4aa4416a95a  ./README.md
