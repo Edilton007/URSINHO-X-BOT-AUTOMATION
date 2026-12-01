@@ -19,6 +19,7 @@ const {
 } = require("./messageService");
 
 const fs = require("fs");
+const crypto = require("crypto");
 const path = require("path");
 
 /* ============================================================
@@ -903,6 +904,24 @@ async function runOCR(buffer) {
    VERIFICAR REFERÊNCIA JÁ UTILIZADA
    ============================================================ */
 
+function getUsedReceiptByHash(contentHash) {
+    if (!contentHash || !/^[a-f0-9]{64}$/i.test(String(contentHash))) return null;
+    const expected = String(contentHash).toLowerCase();
+    const db = loadUsedReceipts();
+    for (const [groupId, records] of Object.entries(db.groups || {})) {
+        if (!records || typeof records !== "object") continue;
+        const previous = Object.values(records).find(item =>
+            String(item?.contentHash || "").toLowerCase() === expected
+        );
+        if (previous) return { ...previous, groupId };
+    }
+    return null;
+}
+
+/* ============================================================
+   VERIFICAR REFERÊNCIA JÁ UTILIZADA
+============================================================ */
+
 function getUsedReceipt(
     groupId,
     reference,
@@ -1005,6 +1024,10 @@ function saveUsedReceipt(
 
         destinationName:
             data.destinationName ||
+            null,
+
+        contentHash:
+            data.contentHash ||
             null
     };
 
@@ -1090,6 +1113,7 @@ async function analyzeReceipt(
     }
 
     let text = "";
+    let contentHash = null;
 
     /* ========================================================
        IDENTIFICAR ORIGEM DO COMPROVATIVO
@@ -1153,6 +1177,8 @@ async function analyzeReceipt(
             return null;
         }
 
+        contentHash = crypto.createHash("sha256").update(buffer).digest("hex");
+
         /* ====================================================
            OCR
            ==================================================== */
@@ -1204,6 +1230,14 @@ async function analyzeReceipt(
         normalizeText(
             text
         );
+
+    // Para comprovativos enviados como texto, a impressão digital usa
+    // conteúdo normalizado; para imagens, usa os bytes originais.
+    if (!contentHash) {
+        contentHash = crypto.createHash("sha256")
+            .update(normalizeCompare(text), "utf8")
+            .digest("hex");
+    }
 
     /* ========================================================
        OPERADORA
@@ -1280,12 +1314,9 @@ async function analyzeReceipt(
        DUPLICADO
        ======================================================== */
 
-    const previous =
-        getUsedReceipt(
-            groupId,
-            reference,
-            operator
-        );
+    const previousByReference = getUsedReceipt(groupId, reference, operator);
+    const previousByContent = getUsedReceiptByHash(contentHash);
+    const previous = previousByReference || previousByContent;
 
     const sender =
         getMessageSender(
@@ -1371,7 +1402,9 @@ async function analyzeReceipt(
 
             destination,
 
-            destinationName
+            destinationName,
+
+            contentHash
         }
     );
 
@@ -1675,6 +1708,8 @@ module.exports = {
     saveUsedReceipts,
 
     getUsedReceipt,
+
+    getUsedReceiptByHash,
 
     saveUsedReceipt
 };
