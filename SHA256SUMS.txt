@@ -330,7 +330,7 @@ bd247c606fe2b00dda4a9b1ab81bdaa2cda45dec7b84e18175b616af4b942f7c  ./platform/src
 4b0cb7de8ec18511a384865bc69c2c9d1f61229aa3be44b96b87c189d48a579b  ./platform/src/services/protectionMiddlewareService.js
 a10198e988e1d9b19e022bd02866936a6468c05f114269f425ecd0cd770e98d0  ./platform/src/services/protectionService.js
 7a26a2fda8c6a3fea9f78f88f22bbdb260781170f5396c07236f7b853b8fcac3  ./platform/src/services/publicSiteConfigService.js
-43243e3f1ab079346b894582822f226f091704a3fd24200709c5820f21d198a8  ./platform/src/services/receiptDetectorService.js
+60306a717b90fadf350c4df82a354c2c35fc9af1c797ca3eabacf0b73b98103a  ./platform/src/services/receiptDetectorService.js
 ebf1c40aa484729688442d9e7638750b302e18cf16506bcdf11a917315f7769f  ./platform/src/services/rentalGuardService.js
 583e036423edc22c931692d3c05602bcba7e4e66bc12441e15a47adec4eb4c78  ./platform/src/services/rentalMiddlewareService.js
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
@@ -370,7 +370,7 @@ b30158d376ab9078998a70d6e32ebe03ce9e629e4dcc2b120079add2af8e223c  ./platform/tes
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
 0f22333922d3ae352a474734840d7b29de45af3e562ecfbc39c16881f2a417d6  ./platform/test/receipt-automation-enabled.test.js
 add5e4ab5ba1a06eb442f42ff04c2359f76ae152a6f31b3d439ad2ae345594c4  ./platform/test/receipt-detector-safety.test.js
-1d44d75b1a7b5c1550c0f2aaa74a8dd96526cc2e87289886cea894ed16b8ae5a  ./platform/test/receipt-tenant-account.test.js
+23b5764edfee11d8684521d4b7e364e6b8888326218f66a8abf9cd6b038678c4  ./platform/test/receipt-tenant-account.test.js
 b306a35246c2f6a623993b8b6b01142af57d685e2b2f188a17d5e879a062d8da  ./platform/test/session-path.test.js
 634ba29e28d724fdd157d8ee0a8c4d6d2724488f91ba72899d445cde90e3dc27  ./platform/test/sim-operational-day.test.js
 588e968d16aeeaec06c77d0da6c6ca3db7cb7461d04fbe3bceb2c8c2f62cc320  ./platform/test/storefront-checkout-preflight.test.js
