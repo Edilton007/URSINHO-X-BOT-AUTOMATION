@@ -139,11 +139,12 @@ object UssdOperacoes {
         // pós-transferência pode preservar o histórico anterior para enviar ao
         // Backend a sequência completa: saldo antes → transferência → saldo depois.
         if (!preservarHistorico) UssdRoteiro.limparHistorico()
-        // *100# está documentado pela Vodacom para consulta de bónus, não
-        // constitui evidência segura da quota mensal transferível. A consulta
-        // de dados usa *131# (referência externa a validar no teste físico) e
-        // só é aceite quando a resposta identifica explicitamente uma quota
-        // mensal. Sem esse rótulo, o resultado é null e o Backend bloqueia.
+        // *100# é o código operacional confirmado para consultar megas,
+        // SMS, bónus e Jackpot. Como a resposta contém várias categorias,
+        // só aceitamos uma quota de Internet explicitamente identificada como
+        // mensal e transferível. Não confundimos SMS, bónus ou Jackpot com MB.
+        // Se o texto não permitir identificar essa quota sem ambiguidade,
+        // devolvemos null e o Backend mantém a operação bloqueada/revisão.
         val iniciado = UssdRoteiro.iniciar(emptyList())
         if (!iniciado) {
             callback(null)
