@@ -94,3 +94,17 @@ test("Tenant sem licença não pode gerar código de associação", () => {
     assert.equal(result.code, "LICENSE_REQUIRED");
     assert.equal(result.ok, undefined);
 });
+
+test("Tenant tem área dedicada de grupos WhatsApp e apresenta a quota da licença", () => {
+    const panel = fs.readFileSync(path.join(__dirname, "..", "automation", "painel", "index.html"), "utf8");
+    assert.match(panel, /<section id="pageWhatsApp" class="page">/);
+    assert.match(panel, /data-page="WhatsApp"/);
+    assert.match(panel, /WhatsApp:'pageWhatsApp'/);
+    assert.match(panel, /const limit=Object\.prototype\.hasOwnProperty\.call\(limites,'gruposWhatsApp'\)\?limites\.gruposWhatsApp:3/);
+    assert.match(panel, /const licenseActive=state\.license\?\.estado==='ATIVA'/);
+    assert.match(panel, /pageWhatsApp/);
+    const settingsStart = panel.indexOf('<section id="pageSettings"');
+    const whatsappPageStart = panel.indexOf('<section id="pageWhatsApp"');
+    const settings = panel.slice(settingsStart, whatsappPageStart);
+    assert.doesNotMatch(settings, /whatsappGroupsList/);
+});
