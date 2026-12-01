@@ -943,9 +943,8 @@ function getUsedReceipt(
         if (local) return { ...local, groupId };
     }
 
-    // Referências de transação são verificadas em toda a plataforma para
-    // impedir que o mesmo comprovativo seja reutilizado noutro grupo/Tenant.
-    // A operadora também tem de corresponder quando existe no registo antigo.
+    // Referências de transacção são verificadas em toda a plataforma para
+    // impedir reutilização entre grupos e Tenants, independentemente do OCR.
     for (const [otherGroupId, records] of Object.entries(db.groups || {})) {
         if (otherGroupId === groupId || !records || typeof records !== "object") continue;
 
