@@ -101,6 +101,21 @@ class VodacomUssdProtocolTest {
     }
 
     @Test
+    fun reconheceTextoRealDaVodacomAoPedirQuantidadeDeMegas() {
+        val passo = VodacomUssdProtocol.roteiroTransferencia(500, "841234567")[2]
+        assertTrue(UssdRoteiro.iniciarRoteiro(listOf(passo)))
+
+        assertEquals(
+            "500",
+            UssdRoteiro.proximoPasso(
+                "Podes transferir megas entre 100mb e 10240mb, até 10X/dia. " +
+                    "Os megas transferido são válido por 24h quantos megas pretendes transferir?"
+            )
+        )
+        UssdRoteiro.parar()
+    }
+
+    @Test
     fun aceitaLimitesMinimoEMaximoDeUmaTransferencia() {
         assertEquals("100", VodacomUssdProtocol.roteiroTransferencia(100, "841234567")[2].resposta)
         assertEquals("10240", VodacomUssdProtocol.roteiroTransferencia(10240, "851234567")[2].resposta)
