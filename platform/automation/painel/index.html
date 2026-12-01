@@ -362,7 +362,12 @@ html,body{overscroll-behavior-y:contain}
       </div>
       <div class="sectionHead"><h2>Sessão</h2></div>
       <div class="card" id="sessionPanel"></div>
-      <div class="sectionHead" style="margin-top:24px">
+      
+    </section>
+
+
+    <section id="pageWhatsApp" class="page">
+<div class="sectionHead" style="margin-top:24px">
         <div><div class="eyebrow">CANAL DE ATENDIMENTO</div><h2>WhatsApp</h2><span>Associação segura de grupos por Tenant</span></div>
         <button id="refreshGroupsBtn" class="btn">ATUALIZAR</button>
       </div>
@@ -387,7 +392,6 @@ html,body{overscroll-behavior-y:contain}
       </div>
     </section>
 
-
   </main>
 </div>
 
@@ -397,6 +401,7 @@ html,body{overscroll-behavior-y:contain}
   <button class="nav" data-page="Packages"><span>▤</span>Pacotes</button>
   <button class="nav" data-page="Payments"><span>◈</span>Pagamentos</button>
   <button class="nav" data-page="Sims"><span>▣</span>SIMs / Agent</button>
+  <button class="nav" data-page="WhatsApp"><span>▦</span>Grupos</button>
   <button class="nav" data-page="Settings"><span>⚙</span>Definições</button>
 </nav>
 
@@ -720,7 +725,7 @@ function backendState(ok){$('backendDot').className='dot '+(ok?'on':'err');$('ba
 async function refresh(){
   if(refreshInProgress)return;
   refreshInProgress=true;
-  try{await loadPanel();if($('pageSettings').classList.contains('active'))await loadWhatsAppGroups();showToast('Dados atualizados')}
+  try{await loadPanel();if($('pageWhatsApp').classList.contains('active'))await loadWhatsAppGroups();showToast('Dados atualizados')}
   catch(e){backendState(false);showToast(`Atualização falhou: ${e.message}`)}
   finally{refreshInProgress=false}
 }
@@ -1131,10 +1136,10 @@ function renderSystem(){
 }
 
 function navigate(name){
-  const map={Dashboard:'pageDashboard',Operations:'pageOperations',Packages:'pagePackages',Payments:'pagePayments',Sims:'pageSims',Settings:'pageSettings'};
+  const map={Dashboard:'pageDashboard',Operations:'pageOperations',Packages:'pagePackages',Payments:'pagePayments',Sims:'pageSims',WhatsApp:'pageWhatsApp',Settings:'pageSettings'};
   Object.entries(map).forEach(([key,id])=>$(id).classList.toggle('active',key===name));
   document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===name));
-  if(name==='Settings'&&session)loadWhatsAppGroups().catch(error=>showToast(`WhatsApp indisponível: ${error.message}`));
+  if(name==='WhatsApp'&&session)loadWhatsAppGroups().catch(error=>showToast(`WhatsApp indisponível: ${error.message}`));
 }
 
 function openModal(){resetOpMsg();$('newDestination').value='';$('newAmount').value='';$('newUnit').value='MB';updatePreview();$('modal').classList.add('open')}
