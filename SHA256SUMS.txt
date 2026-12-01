@@ -118,7 +118,7 @@ ced30324c7be308e9ad54e5827d5afc4ea274a3e9de1bbc26cec80ded20cd4ea  ./platform/src
 9f8ab0827c2018d8948fb8f7cc080c72e6aa84dd0cd067b5f5ce9f7b5c1bdb5a  ./platform/src/automation/database/automationDb.js
 f1d64d88481afe85c4e4f948c31894f5caf1dbeaeaf4161be550357a9075719a  ./platform/src/automation/middleware/auth.js
 bcfca6eeba1c0336287dde2e06e1b25c4fffc34d3f439a97e681a7d3f67e1bce  ./platform/src/automation/middleware/rateLimit.js
-65a9cc8a28704348e9b48004ff02600fef9dfbecca4004707dce39ffbfb2ab76  ./platform/src/automation/routes/adminRoutes.js
+0c024bcda3d4a491ad0ec82582ca4ca4d30e480b3bbca1ccd960b1351c71b43b  ./platform/src/automation/routes/adminRoutes.js
 4e88c2182a42deec9f9618441ad806b7c185146699a82f1b9ec13957654c94eb  ./platform/src/automation/routes/deviceRoutes.js
 2ba4fdab7e5f0933083bd344124ca5585fde58c557e5e1dadcdf0a722e90ff18  ./platform/src/automation/routes/storefrontRoutes.js
 d5f2b3df8158705afcc65905e5f59a2dc4065400f1343edfb5e45cab74aa18ae  ./platform/src/automation/routes/tenantRoutes.js
@@ -358,7 +358,7 @@ ba591d92cd57833de1adad6741b201764158df97d35866b99e38e2aa2ebab6a2  ./platform/src
 4b96644e6ea0a5be14758db4d2abfc2b9b8380881176ad5a60f04f5b26f2d32e  ./platform/storefront/index.html
 0e2663d50d4eda119103af7467ae4095e83a3f53249bcbce8a777484a4c89a72  ./platform/test/admin-payment-review-idempotency.test.js
 85f5ed8e5c23109b9757fa3052aeed6940b088e2edce71f7a17fe810b8b9856d  ./platform/test/agent-native-navigation.test.js
-56cfa6765ea48e9cf4a5bde66d85931b6f388bc667cc24135f467d8d89e8deca  ./platform/test/automation-platform.test.js
+9d8a590e111f474bb5ffadbd776cd91e25f1648b9b466b617b7361321dcc2090  ./platform/test/automation-platform.test.js
 44f68d2e6992193a456c600213955f5e20783a28a10a93ed86dbf2d1b8dfda2a  ./platform/test/bot-database.test.js
 be7d634ecf2a634da9c3a3a92302555f237eb5b049004bc08969d4a8726c670b  ./platform/test/execution-allowlist.test.js
 b67b9d25aa73ec669ec714b14207e6a33c2e06d06ffebc83303a94999f53b9df  ./platform/test/health-backup.test.js
@@ -368,7 +368,7 @@ dc8669bb7ee54883de9c62ab68aa90e7fa8fb8fec81e50255d170ca412b20581  ./platform/tes
 e4e1b473ea5ce7e4ebf7e655b0c3b4fbf035de573834a9a0ec017e749eee7d1d  ./platform/test/payment-fulfillment.test.js
 b30158d376ab9078998a70d6e32ebe03ce9e629e4dcc2b120079add2af8e223c  ./platform/test/post-payment-device-recheck.test.js
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
-0f22333922d3ae352a474734840d7b29de45af3e562ecfbc39c16881f2a417d6  ./platform/test/receipt-automation-enabled.test.js
+8fd7a32c9145ffee3564cc9c65096aa20fd1441feb80ae158163ff3d87f721a0  ./platform/test/receipt-automation-enabled.test.js
 1f617fa419bfc8ffbaa48b2b12b7d57b08aaecb23a92e737008ab8083960e252  ./platform/test/receipt-detector-safety.test.js
 e7936542e0fa0e49158300afb2a0993f5565e95936d9f89db971155a8e8b003e  ./platform/test/receipt-tenant-account.test.js
 b306a35246c2f6a623993b8b6b01142af57d685e2b2f188a17d5e879a062d8da  ./platform/test/session-path.test.js
