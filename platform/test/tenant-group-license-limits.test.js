@@ -108,3 +108,19 @@ test("Tenant tem área dedicada de grupos WhatsApp e apresenta a quota da licen�
     const settings = panel.slice(settingsStart, whatsappPageStart);
     assert.doesNotMatch(settings, /whatsappGroupsList/);
 });
+
+test("monitorização do grupo guarda apenas timestamp e tipo do evento", () => {
+    const { tenant } = prepararTenant(2);
+    const pairing = identity.criarCodigoAssociacaoGrupo(tenant.id);
+    const groupId = "258840000099-12345678999@g.us";
+    assert.equal(identity.associarGrupoPorCodigo(groupId, "Grupo Monitorizado", pairing.codigo).ok, true);
+
+    assert.equal(identity.registarAtividadeGrupo(groupId, "IMAGEM"), true);
+    const listed = identity.listarGruposDoTenant(tenant.id)[0];
+    assert.equal(listed.ultimaAtividadeTipo, "IMAGEM");
+    assert.ok(Number.isSafeInteger(listed.ultimaAtividadeEmMs));
+    assert.equal(Object.hasOwn(listed, "atividadePersistidaEmMs"), false);
+    assert.equal(Object.hasOwn(listed, "texto"), false);
+    assert.equal(Object.hasOwn(listed, "conteudo"), false);
+    assert.equal(identity.registarAtividadeGrupo("258840000098-12345678998@g.us", "TEXTO"), false);
+});
