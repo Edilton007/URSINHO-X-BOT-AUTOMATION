@@ -977,7 +977,6 @@ function getUsedReceipt(
 
     const db = loadUsedReceipts();
     const referenceKey = String(reference).trim().toUpperCase();
-    const operatorKey = String(operator || "").trim().toLowerCase();
 
     // Dentro do próprio grupo, qualquer repetição da mesma referência é
     // bloqueada, independentemente do método indicado na nova imagem.
