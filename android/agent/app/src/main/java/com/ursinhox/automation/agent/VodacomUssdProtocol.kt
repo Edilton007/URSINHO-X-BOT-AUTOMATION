@@ -2,7 +2,7 @@ package com.ursinhox.automation.agent
 
 /**
  * Sequência USSD de transferência de megabytes confirmada pelo responsável
- * operacional do projecto: *162# → 8 → 2 → quantidade → destino.
+ * operacional do projecto: *162# → 7 → 2 → quantidade → destino.
  * Cada resposta exige correspondência com a opção/pergunta visível.
  *
  * O último "1" só é enviado se a rede apresentar explicitamente a opção
@@ -28,11 +28,11 @@ internal object VodacomUssdProtocol {
 
         return listOf(
             UssdRoteiro.Passo(
-                resposta = "8",
+                resposta = "7",
                 gruposTermosAlternativos = listOf(
                     setOf("internet", "dados", "megas", "transferir", "transferencia")
                 ),
-                opcaoEsperada = "8"
+                opcaoEsperada = "7"
             ),
             UssdRoteiro.Passo(
                 resposta = "2",
