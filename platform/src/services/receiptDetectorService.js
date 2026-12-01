@@ -734,11 +734,12 @@ function verifyDestination(
      * Nunca usamos configuração global.
      */
 
-    let account = null;
+    const accounts = [];
     let tenantStoreExists = false;
 
-    // Para grupos associados, o comprovativo deve ser comparado com a mesma
-    // conta do Tenant que o bot apresentou ao cliente no checkout.
+    // Para grupos associados, o comprovativo é comparado exclusivamente
+    // com as contas activas configuradas pelo Tenant no checkout. Todos os
+    // métodos activos da operadora são elegíveis, não apenas o primeiro.
     const association = customerIdentityService.resolverTenantGrupo(groupId);
     if (association?.ok) {
         const store = storefrontService.getStoreByTenant(association.tenantId);
@@ -750,121 +751,55 @@ function verifyDestination(
                 bim: new Set(["BANCO", "TRANSFERENCIA", "MANUAL"])
             };
             const allowed = acceptedTypes[operator] || new Set();
-            const method = (Array.isArray(store.metodosPagamento) ? store.metodosPagamento : [])
-                .find(item => item && item.ativo !== false && allowed.has(String(item.tipo || "").trim().toUpperCase()));
-            if (method) {
-                account = {
+            for (const method of (Array.isArray(store.metodosPagamento) ? store.metodosPagamento : [])) {
+                if (!method || method.ativo === false ||
+                    !allowed.has(String(method.tipo || "").trim().toUpperCase())) continue;
+                accounts.push({
                     number: method.conta || method.numero || "",
                     name: method.titular || ""
-                };
+                });
             }
         }
     }
 
-    // Não recorrer à conta antiga do grupo quando já existe uma loja Tenant.
+    // Não recorrer às contas legadas do grupo quando já existe uma loja Tenant.
     if (!tenantStoreExists) {
-        const payments = getPayments(groupId);
-        account = payments?.[operator] || null;
+        const legacy = getPayments(groupId)?.[operator] || null;
+        if (legacy) accounts.push(legacy);
     }
 
-    if (
-        !account ||
-        !account.number
-    ) {
-        return {
-            verified: false,
+    const foundNumbers = extractPhoneNumbers(text);
+    const candidates = accounts.filter(account => account?.number).map(account => {
+        const configuredNumber = normalizeMozPaymentNumber(account.number);
+        const configuredName = String(account.name || "").trim();
+        const numberMatch = destination
+            ? normalizeMozPaymentNumber(destination) === configuredNumber
+            : foundNumbers.some(number => normalizeMozPaymentNumber(number) === configuredNumber);
+        const nameMatch = !!configuredName && !!destinationName &&
+            normalizeCompare(destinationName) === normalizeCompare(configuredName);
+        return { numberMatch, nameMatch, configuredNumber, configuredName };
+    });
 
+    // Número e titular têm de corresponder à mesma conta. Nunca combinamos
+    // o número de um método com o titular de outro método.
+    const best = candidates.find(item => item.numberMatch && item.nameMatch) ||
+        candidates.find(item => item.numberMatch) ||
+        candidates.find(item => item.nameMatch) ||
+        candidates[0] || {
             numberMatch: false,
-
             nameMatch: false,
-
             configuredNumber: null,
-
-            configuredName: null,
-
-            destination:
-                destination || null,
-
-            destinationName:
-                destinationName || null
+            configuredName: null
         };
-    }
-
-    const configuredNumber =
-        normalizeMozPaymentNumber(
-            account.number
-        );
-
-    const configuredName =
-        String(
-            account.name || ""
-        ).trim();
-
-    const foundNumbers =
-        extractPhoneNumbers(text);
-
-    /* ========================================================
-       VERIFICAR NÚMERO
-       ======================================================== */
-
-    let numberMatch = false;
-
-    if (destination) {
-        numberMatch =
-            normalizeMozPaymentNumber(destination) ===
-            configuredNumber;
-    } else {
-        numberMatch =
-            foundNumbers.some(
-                number =>
-                    normalizeMozPaymentNumber(number) === configuredNumber
-            );
-    }
-
-    /* ========================================================
-       VERIFICAR NOME
-       ======================================================== */
-
-    let nameMatch = false;
-
-    if (
-        configuredName &&
-        destinationName
-    ) {
-        nameMatch =
-            normalizeCompare(
-                destinationName
-            ) ===
-            normalizeCompare(
-                configuredName
-            );
-    }
-
-    /*
-     * Só consideramos verificado quando
-     * número E nome correspondem.
-     */
-
-    const verified =
-        numberMatch &&
-        nameMatch;
 
     return {
-        verified,
-
-        numberMatch,
-
-        nameMatch,
-
-        configuredNumber,
-
-        configuredName,
-
-        destination:
-            destination || null,
-
-        destinationName:
-            destinationName || null
+        verified: best.numberMatch === true && best.nameMatch === true,
+        numberMatch: best.numberMatch,
+        nameMatch: best.nameMatch,
+        configuredNumber: best.configuredNumber,
+        configuredName: best.configuredName,
+        destination: destination || null,
+        destinationName: destinationName || null
     };
 }
 
