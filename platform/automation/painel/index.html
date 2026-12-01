@@ -640,6 +640,8 @@ function renderWhatsApp(){
       <b style="display:block;margin:7px 0">${esc(group.nome||'Grupo WhatsApp')}</b>
       <small class="muted" style="display:block;overflow-wrap:anywhere">${esc(group.groupId)}</small>
       <small class="muted" style="display:block;margin-top:8px">Associado em ${esc(fmtDate(group.associadoEmMs))}</small>
+      <small class="muted" style="display:block;margin-top:5px">Última actividade: ${group.ultimaAtividadeEmMs?esc(fmtDate(group.ultimaAtividadeEmMs)):"Aguardando primeira mensagem"}</small>
+      <small class="muted" style="display:block;margin-top:5px">Tipo de evento: ${esc(group.ultimaAtividadeTipo||"Sem actividade registada")}</small>
       <button class="btn" data-remove-group="${esc(group.groupId)}" style="margin-top:12px">DESASSOCIAR</button>
     </article>
   `).join(''):'<div class="empty"><b>Nenhum grupo associado</b>Gera um código para começar a integração com o WhatsApp.</div>';
