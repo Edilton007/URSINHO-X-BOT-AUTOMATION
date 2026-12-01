@@ -358,7 +358,7 @@ ba591d92cd57833de1adad6741b201764158df97d35866b99e38e2aa2ebab6a2  ./platform/src
 4b96644e6ea0a5be14758db4d2abfc2b9b8380881176ad5a60f04f5b26f2d32e  ./platform/storefront/index.html
 0e2663d50d4eda119103af7467ae4095e83a3f53249bcbce8a777484a4c89a72  ./platform/test/admin-payment-review-idempotency.test.js
 85f5ed8e5c23109b9757fa3052aeed6940b088e2edce71f7a17fe810b8b9856d  ./platform/test/agent-native-navigation.test.js
-9d8a590e111f474bb5ffadbd776cd91e25f1648b9b466b617b7361321dcc2090  ./platform/test/automation-platform.test.js
+4591608933fe9168d26020fae5e51747aed2d413865ef2fb35a13dcd24d4d719  ./platform/test/automation-platform.test.js
 44f68d2e6992193a456c600213955f5e20783a28a10a93ed86dbf2d1b8dfda2a  ./platform/test/bot-database.test.js
 be7d634ecf2a634da9c3a3a92302555f237eb5b049004bc08969d4a8726c670b  ./platform/test/execution-allowlist.test.js
 b67b9d25aa73ec669ec714b14207e6a33c2e06d06ffebc83303a94999f53b9df  ./platform/test/health-backup.test.js
