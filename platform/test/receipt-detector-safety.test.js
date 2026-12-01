@@ -45,6 +45,21 @@ test("histórico corrompido bloqueia a validação em vez de parecer vazio", () 
     );
 });
 
+test("impressão digital da imagem bloqueia o mesmo comprovativo mesmo com referência OCR diferente", () => {
+    const hash = "a".repeat(64);
+    receipts.saveUsedReceipt("grupo-a@g.us", "TX-IMAGE-001", {
+        sender: "258841111111@s.whatsapp.net",
+        operator: "mpesa",
+        contentHash: hash
+    });
+
+    const previous = receipts.getUsedReceiptByHash(hash);
+    assert.ok(previous);
+    assert.equal(previous.groupId, "grupo-a@g.us");
+    assert.equal(previous.reference, "TX-IMAGE-001");
+    assert.equal(receipts.getUsedReceiptByHash("b".repeat(64)), null);
+});
+
 test("mensagem do OCR não afirma que o dinheiro entrou", () => {
     const text = receipts.formatReceiptResult({
         detected: true,
