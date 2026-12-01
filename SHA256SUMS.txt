@@ -369,7 +369,7 @@ e4e1b473ea5ce7e4ebf7e655b0c3b4fbf035de573834a9a0ec017e749eee7d1d  ./platform/tes
 b30158d376ab9078998a70d6e32ebe03ce9e629e4dcc2b120079add2af8e223c  ./platform/test/post-payment-device-recheck.test.js
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
 0f22333922d3ae352a474734840d7b29de45af3e562ecfbc39c16881f2a417d6  ./platform/test/receipt-automation-enabled.test.js
-decbad0b002a6a21f8490775ac01a0cf7d4498b79736f3f14a772e844c35856e  ./platform/test/receipt-detector-safety.test.js
+1f617fa419bfc8ffbaa48b2b12b7d57b08aaecb23a92e737008ab8083960e252  ./platform/test/receipt-detector-safety.test.js
 e7936542e0fa0e49158300afb2a0993f5565e95936d9f89db971155a8e8b003e  ./platform/test/receipt-tenant-account.test.js
 b306a35246c2f6a623993b8b6b01142af57d685e2b2f188a17d5e879a062d8da  ./platform/test/session-path.test.js
 634ba29e28d724fdd157d8ee0a8c4d6d2724488f91ba72899d445cde90e3dc27  ./platform/test/sim-operational-day.test.js
