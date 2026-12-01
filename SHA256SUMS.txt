@@ -16,7 +16,7 @@ a739775ce661e8561797573edf2c377098268df56bca464a3fb5c2bfada7ef5f  ./android/agen
 afb317bf0ce4acb15910f778a67f4fd563247f522945055b589847e40448a13e  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdResultadoClassifier.kt
 2cbf650422d8a3a23efbb7f09846f8cc220906b4de87233f6d417bd380e63cb7  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdRoteiro.kt
 6d30ab4f6062830d24f914b42528d28697d20be8422667376b6af9f7330dd3d9  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdSender.kt
-7c863660f3294a075d253b1196b364d34541408b8cf3289346fec80b99b57de9  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/VodacomUssdProtocol.kt
+69ff883ad6170f87f590a20843abb90841790dbf23486e5dd4add33025465e4f  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/VodacomUssdProtocol.kt
 9f9f786648959dd21b820e53e48a329ec7f36fb50c2eef452b364ca05f9d094a  ./android/agent/app/src/main/res/drawable/bg_aurora_strip.xml
 895fc36e37c2cd93dd2cf4d16872c3f675ab7cd88599700fb41bf2baad74ad7d  ./android/agent/app/src/main/res/drawable/bg_badge_hero.xml
 aa662619b303d9458a6b8c51491f4f5cc80bea064b1bdbf4d1903bf04531872e  ./android/agent/app/src/main/res/drawable/bg_badge_safe.xml
@@ -38,7 +38,7 @@ d2746c7f69088ec679745c4a88f631fb22a51958da8ab5ae47c13d23f7f717b5  ./android/agen
 fd922aad4c66a6e7268384ec8b531f4743e3f56a08ea322d1599e2846d4973e2  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 384c36630d1609a06ace55ae0dabad626d5ffcbb7f782d271c0cdf0f347f9efc  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdResultadoClassifierTest.kt
 8477a89f6c04e7c9b496be21b5bc27b0630cdb2ea7a74e4506150b4a9cca6bfe  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdRoteiroTest.kt
-24cffcbfbbda5d29b1b424d3dd6506047a0064205da185a281ee0c05426558d7  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
+937c908a01f6883a5cceb65e53ea3edaff6f33ec0c15a01d01919f64406a9a8d  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
 cd9a771cb2ca6bf46798b93491ae548f46b17736be28e57be2ec313bc64b871e  ./android/agent/build.gradle.kts
 5ff4359bb22b9436ec644207f9240f4e47b9a733fe03ba402c77944a05283574  ./android/agent/gradle.properties
 efa4245a68c56c8bb873611ade567981727262d994b419f77d1be873ad6ffd02  ./android/agent/gradle/wrapper/gradle-wrapper.properties
