@@ -101,3 +101,13 @@ O Agent usa foreground service `dataSync`. Em apps target API 35+, Android 15 li
 - Evidência incerta fica `PENDENTE_REVISAO`; não repetir automaticamente USSD.
 - Pagamentos M-Pesa/e-Mola continuam fora da custódia URSINHO; revisão manual, sem fingir integração API.
 - JSON atual pressupõe um único processo escritor e volume persistente; não executar múltiplas réplicas.
+## Protocolo USSD Vodacom confirmado pelo responsável operacional
+
+- Consulta de saldos de megas, SMS, bónus e Jackpot: `*100#`. O parser só aceita a quota de Internet quando a resposta a identifica inequivocamente; SMS, bónus e Jackpot nunca são convertidos em MB.
+- Transferência de Internet: `*162#` → opção `7` → opção `2` → quantidade em MB → número de destino.
+- Transferência de saldo monetário: `*111#` → opção `11` → opção `4`. É um fluxo separado e não é usado para transferir Internet.
+- Limites operacionais informados: 100 MB a 10.240 MB por transferência, até 10 transferências por dia e validade de 24 horas para os megas transferidos.
+- `*131#` não faz parte do protocolo autorizado.
+- A confirmação da operação continua dependente de evidência inequívoca da rede e validação do Backend. Qualquer resposta inesperada fica em `PENDENTE_REVISAO`; não repetir automaticamente.
+
+A sequência foi registada no Agent e nos testes unitários. A consulta real de `*100#`, a estrutura dos menus `*162#` e a validade na rede ainda precisam de ensaio supervisionado com SIM Vodacom; até lá, a execução automática permanece desativada.
