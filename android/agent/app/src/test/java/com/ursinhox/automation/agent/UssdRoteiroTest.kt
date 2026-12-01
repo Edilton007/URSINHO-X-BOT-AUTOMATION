@@ -21,7 +21,7 @@ class UssdRoteiroTest {
         UssdRoteiro.parar()
 
         val primeiraGeracao = UssdRoteiro.geracaoSessao
-        assertTrue(UssdRoteiro.iniciar(listOf("8", "2", "100", "841234567")))
+        assertTrue(UssdRoteiro.iniciar(listOf("7", "2", "100", "841234567")))
         assertTrue(UssdRoteiro.geracaoSessao > primeiraGeracao)
         UssdRoteiro.registrar("TRANSFERENCIA: efetuada com sucesso")
         UssdRoteiro.parar()
