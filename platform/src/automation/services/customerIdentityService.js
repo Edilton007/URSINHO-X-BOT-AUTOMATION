@@ -107,7 +107,7 @@ function associarGrupo(tenantId, groupIdInput, groupName = "", pairingCode) {
     const activeGroupCount = Object.values(db.whatsappTenantGroups)
         .filter(group => group.tenantId === tenantId && group.ativo !== false).length;
     if (!alreadyActiveForTenant && permissoes.limite !== null && activeGroupCount >= permissoes.limite) {
-        return { error: \`Este Tenant já atingiu o limite de \${permissoes.limite} grupos WhatsApp definido pela licença.\`, code: "GROUP_LIMIT_REACHED" };
+        return { error: "Este Tenant já atingiu o limite de " + permissoes.limite + " grupos WhatsApp definido pela licença.", code: "GROUP_LIMIT_REACHED" };
     }
 
     const agora = Date.now();
