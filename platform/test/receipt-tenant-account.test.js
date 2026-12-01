@@ -95,12 +95,15 @@ test("bloqueia reutilização da mesma referência entre grupos da plataforma", 
     assert.ok(sameOperator);
     assert.equal(sameOperator.groupId, "grupo-original@g.us");
 
+    // A mesma referência é bloqueada mesmo se o OCR classificar
+    // a segunda imagem como outra operadora: evita reutilização cruzada.
     const otherOperator = receipts.getUsedReceipt(
         "outro-grupo@g.us",
         "TX-GLOBAL-001",
         "emola"
     );
-    assert.equal(otherOperator, null);
+    assert.ok(otherOperator);
+    assert.equal(otherOperator.groupId, "grupo-original@g.us");
 });
 
 test("loja Tenant activa não permite fallback para método legado não configurado", () => {
