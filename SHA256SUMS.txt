@@ -80,7 +80,7 @@ b4c958b8dbe1fc3568aa86318b881197fe3cb1cd102263ea8832351342fc4edb  ./docs/RELATOR
 8f397b15da565b3c73e367b221ae0be2ee74bcb5de19a106128bbb75d0af2450  ./platform/.dockerignore
 3ea323b192b4e89ace2748642f0c30881f31debb8fed76a7b8d64ac3897d09e5  ./platform/.env.example
 c9524f5e5ef3cbeb1e0c0124ce808b2917b6341f0cb5dcbf9e29a431362cd2f4  ./platform/.gitignore
-e79c128bb7bf0d4092e80f5c1e38f47ac595d11cb08a4719b4066d983ced8abd  ./platform/automation/painel/index.html
+e4bfc718330d70341c5d64e288d423a2d3ca64e957a1899ed80ea4cd759c7388  ./platform/automation/painel/index.html
 abab85833f0376a013fd7d1652ed6ddc5ae11a8a852b97622d2eaded6f3324c3  ./platform/automation/painel/loja.html
 57705f097103addd10f4a64576b345aedbae26c9fef5625a6aaafd2615e4042f  ./platform/compose.yaml
 982d5d0b203c1f9a36b13d0be16059dba4a50b96cc4ee75e42f0acbfa948ee45  ./platform/Dockerfile
@@ -258,7 +258,7 @@ d922a9547137fe75336353c41ac4fbe3c2a7b2fa35c6908cded802e44dbf3b5d  ./platform/src
 1690a4b9c6d0051bba4545d5c50c18ef89a61fbab5322f43b14efa9db305a136  ./platform/src/database/competitorDb.js
 c294b13178617f0346c134c76378751d12c3e3ce69f04aae8a08a9ae97a569aa  ./platform/src/database/database.js
 776152c3a8c78d4e093263e9ca7606239d34740e39c2175b0a5d14b86f66af7f  ./platform/src/database/schedulerDb.js
-14c124e457ea319973ecf286ad30b3c3bfebc0ce41170bf33d4bc47d5f30f2fe  ./platform/src/handler.js
+100a83743c0fe838ba244af39d718ca838802aeece1e5d0adb0410aec7f51633  ./platform/src/handler.js
 df5b22dd903e9e9b5afb0dd075677178aabf035f4cc744f5d370009c477bd37d  ./platform/src/index.js
 f0cef11bb5fa9aacf2129322b0f516fb77f57d8ec18f6cdc25a06b07de981609  ./platform/src/lib/adminMenuBuilder.js
 65b79ff773fc633f006f5b8e50899ef1a2d857c8ab89f0086ebf1756d4ee1ac3  ./platform/src/lib/adminSubmenuBuilder.js
