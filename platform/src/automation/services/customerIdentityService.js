@@ -2,8 +2,8 @@
 
 const crypto = require("crypto");
 
-const MAX_GROUPS_PER_TENANT = 3;
 const db = require("../database/automationDb");
+const tenantService = require("./tenantService");
 
 function ensureCollections() {
     db.customers ||= {};
@@ -37,6 +37,22 @@ function tenantExiste(tenantId) {
     return !!db.tenants?.[tenantId] && db.tenants[tenantId].ativo !== false;
 }
 
+function obterPermissoesGrupos(tenantId) {
+    const licenca = tenantService.getLicenca(tenantId);
+    if (!licenca) return { ativa: false, codigo: "LICENSE_REQUIRED", limite: 0, utilizados: 0 };
+    if (licenca.estado !== "ATIVA" || !Number.isSafeInteger(licenca.expiraEmMs) || licenca.expiraEmMs <= Date.now()) {
+        return { ativa: false, codigo: "LICENSE_EXPIRED", limite: 0, utilizados: 0, expiraEmMs: licenca.expiraEmMs || null };
+    }
+    // Licenças antigas mantêm o limite histórico de três grupos; novas licenças
+    // podem definir um número explícito ou null para capacidade ilimitada.
+    const configurado = licenca.limites?.gruposWhatsApp;
+    const limite = configurado === null ? null :
+        (Number.isSafeInteger(configurado) && configurado >= 1 && configurado <= 1000 ? configurado : 3);
+    const utilizados = Object.values(db.whatsappTenantGroups)
+        .filter(group => group.tenantId === tenantId && group.ativo !== false).length;
+    return { ativa: true, codigo: "LICENSE_ACTIVE", limite, utilizados, expiraEmMs: licenca.expiraEmMs };
+}
+
 function registarContacto(jidInput, nome = "", persist = true) {
     ensureCollections();
     const jid = normalizarJid(jidInput);
@@ -67,6 +83,9 @@ function associarGrupo(tenantId, groupIdInput, groupName = "", pairingCode) {
     ensureCollections();
     if (!tenantExiste(tenantId)) return { error: "Tenant inexistente ou desativado." };
 
+    const permissoes = obterPermissoesGrupos(tenantId);
+    if (!permissoes.ativa) return { error: "É necessária uma licença activa para associar grupos WhatsApp.", code: permissoes.codigo };
+
     const groupId = clean(groupIdInput, 180).toLowerCase();
     if (!/^\d{5,25}-\d{5,25}@g\.us$/.test(groupId)) {
         return { error: "Identificador de grupo WhatsApp inválido." };
@@ -87,8 +106,8 @@ function associarGrupo(tenantId, groupIdInput, groupName = "", pairingCode) {
     const alreadyActiveForTenant = existing && existing.tenantId === tenantId && existing.ativo !== false;
     const activeGroupCount = Object.values(db.whatsappTenantGroups)
         .filter(group => group.tenantId === tenantId && group.ativo !== false).length;
-    if (!alreadyActiveForTenant && activeGroupCount >= MAX_GROUPS_PER_TENANT) {
-        return { error: "Este Tenant já atingiu o limite de 3 grupos WhatsApp." };
+    if (!alreadyActiveForTenant && permissoes.limite !== null && activeGroupCount >= permissoes.limite) {
+        return { error: \`Este Tenant já atingiu o limite de \${permissoes.limite} grupos WhatsApp definido pela licença.\`, code: "GROUP_LIMIT_REACHED" };
     }
 
     const agora = Date.now();
@@ -106,10 +125,11 @@ function associarGrupo(tenantId, groupIdInput, groupName = "", pairingCode) {
 function criarCodigoAssociacaoGrupo(tenantId, ttlMs = 10 * 60 * 1000) {
     ensureCollections();
     if (!tenantExiste(tenantId)) return { error: "Tenant inexistente ou desativado." };
-    const activeGroupCount = Object.values(db.whatsappTenantGroups)
-        .filter(group => group.tenantId === tenantId && group.ativo !== false).length;
-    if (activeGroupCount >= MAX_GROUPS_PER_TENANT) {
-        return { error: "Este Tenant já atingiu o limite de 3 grupos WhatsApp." };
+    const permissoes = obterPermissoesGrupos(tenantId);
+    if (!permissoes.ativa) return { error: "É necessária uma licença activa para associar grupos WhatsApp.", code: permissoes.codigo };
+    const activeGroupCount = permissoes.utilizados;
+    if (permissoes.limite !== null && activeGroupCount >= permissoes.limite) {
+        return { error: `Este Tenant já atingiu o limite de ${permissoes.limite} grupos WhatsApp definido pela licença.`, code: "GROUP_LIMIT_REACHED" };
     }
     const ttl = Number(ttlMs);
     if (!Number.isSafeInteger(ttl) || ttl < 60_000 || ttl > 15 * 60 * 1000) {
@@ -269,6 +289,7 @@ module.exports = {
     associarGrupo,
     associarGrupoPorCodigo,
     listarGruposDoTenant,
+    obterPermissoesGrupos,
     resolverTenantGrupo,
     removerGrupo,
     atualizarMembroGrupo,
