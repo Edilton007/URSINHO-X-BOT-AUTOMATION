@@ -369,7 +369,7 @@ html,body{overscroll-behavior-y:contain}
       <div class="grid two">
         <div class="card">
           <div class="sectionHead"><h3>Associar um grupo</h3><span id="groupsCount">0/3 grupos</span></div>
-          <p class="muted">Gera um código temporário e envia o comando no grupo WhatsApp que pretendes associar.</p>
+          <p class="muted">Gera um código temporário e envia-o no grupo WhatsApp. O limite de associações é definido pela licença do Tenant.</p>
           <div class="notice">O bot precisa estar no grupo. Apenas um administrador do grupo pode enviar o comando. O código expira em 10 minutos.</div>
           <button id="createPairingBtn" class="btn primary" style="margin-top:14px">＋ GERAR CÓDIGO</button>
           <div id="pairingResult" class="card hidden" style="margin-top:14px">
@@ -381,7 +381,7 @@ html,body{overscroll-behavior-y:contain}
           <div class="muted" style="margin-top:12px">No grupo, envia exatamente: <b>!ursinho conectar CÓDIGO</b></div>
         </div>
         <div class="card">
-          <div class="sectionHead"><h3>Grupos associados</h3><span>Máximo de 3</span></div>
+          <div class="sectionHead"><h3>Grupos associados</h3><span id="groupsLimitLabel">Limite da licença</span></div>
           <div id="whatsappGroupsList" class="grid"></div>
         </div>
       </div>
@@ -620,9 +620,15 @@ async function loadPanel(){
 
 function renderWhatsApp(){
   const groups=whatsappGroups.filter(group=>group.ativo!==false);
-  $('groupsCount').textContent=`${groups.length}/3 grupos`;
-  $('createPairingBtn').disabled=groups.length>=3;
-  $('createPairingBtn').textContent=groups.length>=3?'LIMITE ATINGIDO':'＋ GERAR CÓDIGO';
+  const limites=state.license?.limites||{};
+  const limit=Object.prototype.hasOwnProperty.call(limites,'gruposWhatsApp')?limites.gruposWhatsApp:3;
+  const unlimited=limit===null;
+  const licenseActive=state.license?.estado==='ATIVA'&&Number(state.license.expiraEmMs)>Date.now();
+  const quotaReached=!unlimited&&groups.length>=Number(limit);
+  $('groupsCount').textContent=`${groups.length}/${unlimited?'∞':limit} grupos`;
+  $('groupsLimitLabel').textContent=unlimited?'Ilimitado pela licença':`Limite: ${limit}`;
+  $('createPairingBtn').disabled=!licenseActive||quotaReached;
+  $('createPairingBtn').textContent=!licenseActive?'LICENÇA INACTIVA':quotaReached?'LIMITE ATINGIDO':'＋ GERAR CÓDIGO';
   $('whatsappGroupsList').innerHTML=groups.length?groups.map(group=>`
     <article class="card">
       <div class="eyebrow">GRUPO AUTORIZADO</div>
