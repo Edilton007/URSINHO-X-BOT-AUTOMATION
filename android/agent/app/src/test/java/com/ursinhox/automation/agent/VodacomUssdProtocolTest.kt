@@ -14,12 +14,12 @@ class VodacomUssdProtocolTest {
     }
 
     @Test
-    fun usaMenuDeTransferencia162ComOpcoes8E2() {
+    fun usaMenuDeTransferencia162ComOpcoes7E2() {
         assertEquals("*162#", VodacomUssdProtocol.CODIGO_TRANSFERENCIA_MEGAS)
         val roteiro = VodacomUssdProtocol.roteiroTransferencia(2048, "258841234567")
 
         assertEquals(5, roteiro.size)
-        assertEquals("8", roteiro[0].resposta)
+        assertEquals("7", roteiro[0].resposta)
         assertEquals("2", roteiro[1].resposta)
         assertEquals("2048", roteiro[2].resposta)
         assertEquals("841234567", roteiro[3].resposta)
@@ -29,14 +29,14 @@ class VodacomUssdProtocolTest {
     }
 
     @Test
-    fun percorreSequenciaCompleta1628QuantidadeDestinoNaOrdemConfirmada() {
+    fun percorreSequenciaCompleta1627QuantidadeDestinoNaOrdemConfirmada() {
         assertEquals("*162#", VodacomUssdProtocol.CODIGO_TRANSFERENCIA_MEGAS)
         val roteiro = VodacomUssdProtocol.roteiroTransferencia(10240, "258841234567")
         assertTrue(UssdRoteiro.iniciarRoteiro(roteiro))
 
         assertEquals(
-            "8",
-            UssdRoteiro.proximoPasso("1. Consultar saldo  8. Internet  9. Outros serviços")
+            "7",
+            UssdRoteiro.proximoPasso("1. Consultar saldo  7. Internet  9. Outros serviços")
         )
         assertEquals(
             "2",
@@ -62,26 +62,26 @@ class VodacomUssdProtocolTest {
     }
 
     @Test
-    fun selecionaOpcao8ApenasQuandoExisteNoMenuComContextoDeInternet() {
+    fun selecionaOpcao7ApenasQuandoExisteNoMenuComContextoDeInternet() {
         val passo = VodacomUssdProtocol.roteiroTransferencia(500, "841234567").first()
         assertTrue(UssdRoteiro.iniciarRoteiro(listOf(passo)))
 
         val resposta = UssdRoteiro.proximoPasso(
-            "1. Consultar saldo  8. Internet  9. Outros serviços"
+            "1. Consultar saldo  7. Internet  9. Outros serviços"
         )
 
-        assertEquals("8", resposta)
+        assertEquals("7", resposta)
         UssdRoteiro.parar()
     }
 
     @Test
-    fun naoSelecionaOpcao8QuandoOTextoEDeOutroMenu() {
+    fun naoSelecionaOpcao7QuandoOTextoEDeOutroMenu() {
         val passo = VodacomUssdProtocol.roteiroTransferencia(500, "841234567").first()
         assertTrue(UssdRoteiro.iniciarRoteiro(listOf(passo)))
 
         assertEquals(
             null,
-            UssdRoteiro.proximoPasso("1. Consultar saldo  8. Saldo  9. Outros serviços")
+            UssdRoteiro.proximoPasso("1. Consultar saldo  7. Saldo  9. Outros serviços")
         )
         assertTrue(UssdRoteiro.temProximoPasso())
         UssdRoteiro.parar()
