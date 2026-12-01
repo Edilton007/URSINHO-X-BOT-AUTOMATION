@@ -22,6 +22,8 @@ test.after(() => {
 test("grupo associado ao Automation ativa análise de comprovativos sem comando legado", () => {
     const tenant = tenantService.criarTenant({ nome: "Tenant Receipt Automation" });
     assert.equal(tenant.error, undefined);
+    const license = tenantService.gerarCodigoLicenca(30);
+    assert.equal(tenantService.ativarLicenca(tenant.id, license.codigo).ok, true);
 
     const pairing = identityService.criarCodigoAssociacaoGrupo(tenant.id);
     assert.equal(pairing.ok, true);
