@@ -194,7 +194,7 @@ object UssdOperacoes {
 
     /**
      * Executa o fluxo de transferência informado pelo responsável operacional:
-     * *162# → 8 → 2 → quantidade (100 a 10.240 MB) → número de destino.
+     * *162# → 7 → 2 → quantidade (100 a 10.240 MB) → número de destino.
      * As opções são enviadas apenas quando o texto USSD visível corresponde
      * ao passo esperado; a chamada usa o PhoneAccount do subscriptionId exacto.
      */
