@@ -43,7 +43,7 @@ internal object VodacomUssdProtocol {
             ),
             UssdRoteiro.Passo(
                 quantidade,
-                setOf("quantidade de megabytes", "quantidade em mb", "quantos mb", "amount in mb")
+                setOf("quantidade de megabytes", "quantidade em mb", "quantos mb", "quantos megas", "quantos megabytes", "pretendes transferir", "amount in mb")
             ),
             UssdRoteiro.Passo(
                 destinoLocal,
