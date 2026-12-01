@@ -1002,9 +1002,12 @@ function getUsedReceipt(
             );
         if (!previous) continue;
 
-        const previousOperator = String(previous.operator || "").trim().toLowerCase();
-        const sameOperator = !operatorKey || !previousOperator || previousOperator === operatorKey;
-        if (sameOperator) return { ...previous, groupId: otherGroupId };
+        // A referência é um identificador de transacção, não uma chave
+        // isolada por operadora. Se a mesma referência reaparecer noutro
+        // Tenant/grupo, bloqueamos mesmo que o OCR tenha classificado a
+        // operadora de forma diferente. Em caso de colisão legítima, a
+        // revisão humana deve consultar a transacção original.
+        return { ...previous, groupId: otherGroupId };
     }
 
     return null;
