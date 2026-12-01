@@ -158,7 +158,38 @@ function listarGruposDoTenant(tenantId) {
     ensureCollections();
     return Object.values(db.whatsappTenantGroups)
         .filter(g => g.tenantId === tenantId && g.ativo !== false)
-        .map(g => ({ ...g }));
+        .map(g => {
+            const { atividadePersistidaEmMs, ...publicGroup } = g;
+            return {
+                ...publicGroup,
+                ultimaAtividadeEmMs: Number.isSafeInteger(g.ultimaAtividadeEmMs) ? g.ultimaAtividadeEmMs : null,
+                ultimaAtividadeTipo: g.ultimaAtividadeTipo || null
+            };
+        });
+}
+
+/**
+ * Regista apenas metadados de actividade de grupos associados. Nunca guarda
+ * texto, conteúdo de multimédia, remetente ou identificadores da mensagem.
+ * A persistência é limitada a uma gravação por grupo a cada 10 segundos.
+ */
+function registarAtividadeGrupo(groupIdInput, tipoInput = "OUTRO") {
+    ensureCollections();
+    const groupId = clean(groupIdInput, 180).toLowerCase();
+    const group = db.whatsappTenantGroups[groupId];
+    if (!group || group.ativo === false || !tenantExiste(group.tenantId)) return false;
+
+    const tiposPermitidos = new Set(["TEXTO", "IMAGEM", "VIDEO", "AUDIO", "DOCUMENTO", "STICKER", "OUTRO"]);
+    const tipo = String(tipoInput || "OUTRO").trim().toUpperCase();
+    group.ultimaAtividadeEmMs = Date.now();
+    group.ultimaAtividadeTipo = tiposPermitidos.has(tipo) ? tipo : "OUTRO";
+
+    const ultimaPersistencia = Number(group.atividadePersistidaEmMs || 0);
+    if (group.ultimaAtividadeEmMs - ultimaPersistencia >= 10_000) {
+        group.atividadePersistidaEmMs = group.ultimaAtividadeEmMs;
+        db.save();
+    }
+    return true;
 }
 
 /**
@@ -289,6 +320,7 @@ module.exports = {
     associarGrupo,
     associarGrupoPorCodigo,
     listarGruposDoTenant,
+    registarAtividadeGrupo,
     obterPermissoesGrupos,
     resolverTenantGrupo,
     removerGrupo,
