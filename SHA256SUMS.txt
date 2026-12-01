@@ -80,7 +80,7 @@ b4c958b8dbe1fc3568aa86318b881197fe3cb1cd102263ea8832351342fc4edb  ./docs/RELATOR
 8f397b15da565b3c73e367b221ae0be2ee74bcb5de19a106128bbb75d0af2450  ./platform/.dockerignore
 3ea323b192b4e89ace2748642f0c30881f31debb8fed76a7b8d64ac3897d09e5  ./platform/.env.example
 c9524f5e5ef3cbeb1e0c0124ce808b2917b6341f0cb5dcbf9e29a431362cd2f4  ./platform/.gitignore
-be080a26fc332717bdf697e0bf984280b9f621d0bf2ed4eea12a3505b19e096e  ./platform/automation/painel/index.html
+2e881d1229da321cb18c027790104da4ac0de1a5493e95315a34404fda78e094  ./platform/automation/painel/index.html
 abab85833f0376a013fd7d1652ed6ddc5ae11a8a852b97622d2eaded6f3324c3  ./platform/automation/painel/loja.html
 57705f097103addd10f4a64576b345aedbae26c9fef5625a6aaafd2615e4042f  ./platform/compose.yaml
 982d5d0b203c1f9a36b13d0be16059dba4a50b96cc4ee75e42f0acbfa948ee45  ./platform/Dockerfile
