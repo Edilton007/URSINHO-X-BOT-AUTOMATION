@@ -22,6 +22,16 @@ router.post("/tenants", (req, res) => {
 
 router.post("/licencas", (req, res) => {
     const { dias } = req.body || {};
+    const limites = req.body?.limites && typeof req.body.limites === "object" ? req.body.limites : {};
+    const temLimite = Object.prototype.hasOwnProperty.call(limites, "gruposWhatsApp") ||
+        Object.prototype.hasOwnProperty.call(req.body || {}, "limiteGrupos");
+    const limiteGrupos = Object.prototype.hasOwnProperty.call(limites, "gruposWhatsApp")
+        ? limites.gruposWhatsApp
+        : (Object.prototype.hasOwnProperty.call(req.body || {}, "limiteGrupos") ? req.body.limiteGrupos : 3);
+    if (!(limiteGrupos === null || (Number.isSafeInteger(limiteGrupos) && limiteGrupos >= 1 && limiteGrupos <= 1000))) {
+        return res.status(400).json({ ok: false, error: "limites.gruposWhatsApp deve ser um inteiro entre 1 e 1000, ou null para ilimitado." });
+    }
+    const plano = String(req.body?.plano || (temLimite ? "PERSONALIZADA" : "LEGACY-3-GRUPOS")).trim().slice(0, 40);
     const quantidade = req.body?.quantidade === undefined ? 1 : Number(req.body.quantidade);
     if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 100) {
         return res.status(400).json({ ok: false, error: "A quantidade deve estar entre 1 e 100." });
@@ -30,6 +40,10 @@ router.post("/licencas", (req, res) => {
     for (let i = 0; i < quantidade; i++) {
         const licenca = tenantService.gerarCodigoLicenca(dias);
         if (licenca.error) return res.status(400).json({ ok: false, error: licenca.error });
+        licenca.plano = plano;
+        licenca.limites = { ...(licenca.limites || {}), gruposWhatsApp: limiteGrupos };
+        db.auditar?.({ acao: "LICENCA_PERMISSOES_DEFINIDAS", codigo: licenca.codigo, plano, limites: licenca.limites });
+        db.save();
         licencas.push(licenca);
     }
     res.status(201).json({ ok: true, total: licencas.length, licencas, licenca: licencas[0] });
