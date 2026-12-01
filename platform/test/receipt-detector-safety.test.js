@@ -46,6 +46,9 @@ test("histórico corrompido bloqueia a validação em vez de parecer vazio", () 
 });
 
 test("impressão digital da imagem bloqueia o mesmo comprovativo mesmo com referência OCR diferente", () => {
+    // O teste anterior deixa deliberadamente o ficheiro corrompido; cada
+    // cenário seguinte começa com um histórico limpo e isolado.
+    fs.writeFileSync(receiptDbPath, JSON.stringify({ groups: {} }), "utf8");
     const hash = "a".repeat(64);
     receipts.saveUsedReceipt("grupo-a@g.us", "TX-IMAGE-001", {
         sender: "258841111111@s.whatsapp.net",
