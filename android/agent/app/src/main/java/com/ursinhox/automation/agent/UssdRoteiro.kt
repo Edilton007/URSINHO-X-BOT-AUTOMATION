@@ -34,6 +34,29 @@ object UssdRoteiro {
 
     var aoTerminar: (() -> Unit)? = null
 
+    @Volatile
+    var consultaSaldoAtiva: Boolean = false
+        private set
+
+    @Volatile
+    var aguardaOkAposCancelarPromocao: Boolean = false
+        private set
+
+    /** Inicia uma consulta *100# e habilita apenas o tratamento específico da promoção. */
+    fun iniciarConsultaSaldo(): Boolean {
+        val iniciado = iniciarRoteiro(emptyList())
+        if (iniciado) consultaSaldoAtiva = true
+        return iniciado
+    }
+
+    fun marcarPromocaoCanceladaAguardandoOk() {
+        if (consultaSaldoAtiva) aguardaOkAposCancelarPromocao = true
+    }
+
+    fun consumirOkAposCancelarPromocao() {
+        aguardaOkAposCancelarPromocao = false
+    }
+
     /**
      * Compatibilidade para roteiros internos de diagnóstico antigos.
      * Transferências comerciais devem usar iniciarRoteiro com frases esperadas.
@@ -51,6 +74,8 @@ object UssdRoteiro {
         }
         fila.clear()
         fila.addAll(passos)
+        consultaSaldoAtiva = false
+        aguardaOkAposCancelarPromocao = false
         geracaoSessao += 1L
         ativo = true
         return true
@@ -102,6 +127,8 @@ object UssdRoteiro {
     fun parar() {
         fila.clear()
         ativo = false
+        consultaSaldoAtiva = false
+        aguardaOkAposCancelarPromocao = false
         val callback = aoTerminar
         aoTerminar = null
         callback?.invoke()
