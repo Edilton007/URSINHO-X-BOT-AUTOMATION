@@ -11,21 +11,24 @@ const {
     isDetectorEnabled
 } = require("./salesService");
 
+const customerIdentityService = require("../automation/services/customerIdentityService");
+const storefrontService = require("../automation/services/storefrontService");
+
 const {
     unwrapMessage
 } = require("./messageService");
 
 const fs = require("fs");
+const crypto = require("crypto");
 const path = require("path");
 
 /* ============================================================
    DATABASE DE COMPROVATIVOS UTILIZADOS
    ============================================================ */
 
-const RECEIPTS_DB_PATH = path.join(
-    __dirname,
-    "../database/usedReceipts.json"
-);
+const RECEIPTS_DB_PATH = process.env.URSINHO_USED_RECEIPTS_DB
+    ? path.resolve(process.env.URSINHO_USED_RECEIPTS_DB)
+    : path.join(__dirname, "../database/usedReceipts.json");
 
 function loadUsedReceipts() {
     if (!fs.existsSync(RECEIPTS_DB_PATH)) {
@@ -49,29 +52,44 @@ function loadUsedReceipts() {
             )
         );
 
-        if (!db.groups) {
-            db.groups = {};
+        if (
+            !db ||
+            typeof db !== "object" ||
+            Array.isArray(db) ||
+            !db.groups ||
+            typeof db.groups !== "object" ||
+            Array.isArray(db.groups)
+        ) {
+            throw new Error("Estrutura inválida em usedReceipts.json.");
         }
 
         return db;
 
     } catch (error) {
+        // Não devolver uma base vazia: isso permitiria aceitar referências já
+        // usadas se o ficheiro estivesse corrompido. Bloquear até restauração.
         console.error(
-            "usedReceipts load erro:",
+            "usedReceipts load erro — validação bloqueada:",
             error.message
         );
-
-        return {
-            groups: {}
-        };
+        throw new Error("Histórico de comprovativos ilegível. Validação bloqueada para evitar reutilização.");
     }
 }
 
 function saveUsedReceipts(db) {
-    fs.writeFileSync(
-        RECEIPTS_DB_PATH,
-        JSON.stringify(db, null, 2)
-    );
+    const temporary = `${RECEIPTS_DB_PATH}.tmp-${process.pid}`;
+    const payload = JSON.stringify(db, null, 2);
+    try {
+        fs.writeFileSync(temporary, payload, { encoding: "utf8", mode: 0o600, flag: "wx" });
+        fs.renameSync(temporary, RECEIPTS_DB_PATH);
+    } catch (error) {
+        try {
+            if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
+        } catch (_) {
+            // Preservar o erro original; limpeza é best-effort.
+        }
+        throw error;
+    }
 }
 
 /* ============================================================
@@ -105,6 +123,13 @@ function normalizeCompare(text) {
 function cleanNumber(value) {
     return String(value || "")
         .replace(/[^\d]/g, "");
+}
+
+function normalizeMozPaymentNumber(value) {
+    const number = cleanNumber(value);
+    return number.startsWith("258") && number.length === 12
+        ? number.slice(3)
+        : number;
 }
 
 /* ============================================================
@@ -687,7 +712,7 @@ function extractPhoneNumbers(text) {
             /(?:\+?258[\s-]?)?(?:8[2-7]\d{7})\b/g
         ) || [];
 
-    return matches.map(cleanNumber);
+    return matches.map(normalizeMozPaymentNumber);
 }
 
 /* ============================================================
@@ -710,113 +735,72 @@ function verifyDestination(
      * Nunca usamos configuração global.
      */
 
-    const payments = getPayments(
-        groupId
-    );
+    const accounts = [];
+    let tenantStoreExists = false;
 
-    const account =
-        payments?.[operator];
+    // Para grupos associados, o comprovativo é comparado exclusivamente
+    // com as contas activas configuradas pelo Tenant no checkout. Todos os
+    // métodos activos da operadora são elegíveis, não apenas o primeiro.
+    const association = customerIdentityService.resolverTenantGrupo(groupId);
+    if (association?.ok) {
+        const store = storefrontService.getStoreByTenant(association.tenantId);
+        if (store) {
+            tenantStoreExists = true;
+            const acceptedTypes = {
+                mpesa: new Set(["MPESA"]),
+                emola: new Set(["EMOLA"]),
+                bim: new Set(["BANCO", "TRANSFERENCIA", "MANUAL"])
+            };
+            const allowed = acceptedTypes[operator] || new Set();
+            for (const method of (Array.isArray(store.metodosPagamento) ? store.metodosPagamento : [])) {
+                if (!method || method.ativo === false ||
+                    !allowed.has(String(method.tipo || "").trim().toUpperCase())) continue;
+                accounts.push({
+                    number: method.conta || method.numero || "",
+                    name: method.titular || ""
+                });
+            }
+        }
+    }
 
-    if (
-        !account ||
-        !account.number
-    ) {
-        return {
-            verified: false,
+    // Não recorrer às contas legadas do grupo quando já existe uma loja Tenant.
+    if (!tenantStoreExists) {
+        const legacy = getPayments(groupId)?.[operator] || null;
+        if (legacy) accounts.push(legacy);
+    }
 
+    const foundNumbers = extractPhoneNumbers(text);
+    const candidates = accounts.filter(account => account?.number).map(account => {
+        const configuredNumber = normalizeMozPaymentNumber(account.number);
+        const configuredName = String(account.name || "").trim();
+        const numberMatch = destination
+            ? normalizeMozPaymentNumber(destination) === configuredNumber
+            : foundNumbers.some(number => normalizeMozPaymentNumber(number) === configuredNumber);
+        const nameMatch = !!configuredName && !!destinationName &&
+            normalizeCompare(destinationName) === normalizeCompare(configuredName);
+        return { numberMatch, nameMatch, configuredNumber, configuredName };
+    });
+
+    // Número e titular têm de corresponder à mesma conta. Nunca combinamos
+    // o número de um método com o titular de outro método.
+    const best = candidates.find(item => item.numberMatch && item.nameMatch) ||
+        candidates.find(item => item.numberMatch) ||
+        candidates.find(item => item.nameMatch) ||
+        candidates[0] || {
             numberMatch: false,
-
             nameMatch: false,
-
             configuredNumber: null,
-
-            configuredName: null,
-
-            destination:
-                destination || null,
-
-            destinationName:
-                destinationName || null
+            configuredName: null
         };
-    }
-
-    const configuredNumber =
-        cleanNumber(
-            account.number
-        );
-
-    const configuredName =
-        String(
-            account.name || ""
-        ).trim();
-
-    const foundNumbers =
-        extractPhoneNumbers(text);
-
-    /* ========================================================
-       VERIFICAR NÚMERO
-       ======================================================== */
-
-    let numberMatch = false;
-
-    if (destination) {
-        numberMatch =
-            cleanNumber(destination) ===
-            configuredNumber;
-    } else {
-        numberMatch =
-            foundNumbers.some(
-                number =>
-                    number === configuredNumber ||
-                    number.endsWith(configuredNumber) ||
-                    configuredNumber.endsWith(number)
-            );
-    }
-
-    /* ========================================================
-       VERIFICAR NOME
-       ======================================================== */
-
-    let nameMatch = false;
-
-    if (
-        configuredName &&
-        destinationName
-    ) {
-        nameMatch =
-            normalizeCompare(
-                destinationName
-            ) ===
-            normalizeCompare(
-                configuredName
-            );
-    }
-
-    /*
-     * Só consideramos verificado quando
-     * número E nome correspondem.
-     */
-
-    const verified =
-        numberMatch &&
-        nameMatch;
 
     return {
-        verified,
-
-        numberMatch,
-
-        nameMatch,
-
-        configuredNumber,
-
-        configuredName,
-
-        destination:
-            destination || null,
-
-        destinationName:
-            destinationName || null
+        verified: best.numberMatch === true && best.nameMatch === true,
+        numberMatch: best.numberMatch,
+        nameMatch: best.nameMatch,
+        configuredNumber: best.configuredNumber,
+        configuredName: best.configuredName,
+        destination: destination || null,
+        destinationName: destinationName || null
     };
 }
 
@@ -920,31 +904,65 @@ async function runOCR(buffer) {
    VERIFICAR REFERÊNCIA JÁ UTILIZADA
    ============================================================ */
 
+function getUsedReceiptByHash(contentHash) {
+    if (!contentHash || !/^[a-f0-9]{64}$/i.test(String(contentHash))) return null;
+    const expected = String(contentHash).toLowerCase();
+    const db = loadUsedReceipts();
+    for (const [groupId, records] of Object.entries(db.groups || {})) {
+        if (!records || typeof records !== "object") continue;
+        const previous = Object.values(records).find(item =>
+            String(item?.contentHash || "").toLowerCase() === expected
+        );
+        if (previous) return { ...previous, groupId };
+    }
+    return null;
+}
+
+/* ============================================================
+   VERIFICAR REFERÊNCIA JÁ UTILIZADA
+============================================================ */
+
 function getUsedReceipt(
     groupId,
-    reference
+    reference,
+    operator = null
 ) {
-    if (
-        !groupId ||
-        !reference
-    ) {
-        return null;
+    if (!groupId || !reference) return null;
+
+    const db = loadUsedReceipts();
+    const referenceKey = String(reference).trim().toUpperCase();
+
+    // Dentro do próprio grupo, qualquer repetição da mesma referência é
+    // bloqueada, independentemente do método indicado na nova imagem.
+    const localGroup = db.groups?.[groupId];
+    if (localGroup) {
+        const local = localGroup[reference] ||
+            Object.values(localGroup).find(item =>
+                String(item?.reference || "").trim().toUpperCase() === referenceKey
+            );
+        if (local) return { ...local, groupId };
     }
 
-    const db =
-        loadUsedReceipts();
+    // Referências de transacção são verificadas em toda a plataforma para
+    // impedir reutilização entre grupos e Tenants, independentemente do OCR.
+    for (const [otherGroupId, records] of Object.entries(db.groups || {})) {
+        if (otherGroupId === groupId || !records || typeof records !== "object") continue;
 
-    const group =
-        db.groups?.[groupId];
+        const previous = records[reference] ||
+            Object.values(records).find(item =>
+                String(item?.reference || "").trim().toUpperCase() === referenceKey
+            );
+        if (!previous) continue;
 
-    if (!group) {
-        return null;
+        // A referência é um identificador de transacção, não uma chave
+        // isolada por operadora. Se a mesma referência reaparecer noutro
+        // Tenant/grupo, bloqueamos mesmo que o OCR tenha classificado a
+        // operadora de forma diferente. Em caso de colisão legítima, a
+        // revisão humana deve consultar a transacção original.
+        return { ...previous, groupId: otherGroupId };
     }
 
-    return (
-        group[reference] ||
-        null
-    );
+    return null;
 }
 
 /* ============================================================
@@ -1005,6 +1023,10 @@ function saveUsedReceipt(
 
         destinationName:
             data.destinationName ||
+            null,
+
+        contentHash:
+            data.contentHash ||
             null
     };
 
@@ -1040,6 +1062,23 @@ function getMessagePushName(m) {
 }
 
 /* ============================================================
+   DETECTOR DISPONÍVEL PARA O GRUPO
+   ============================================================ */
+
+/**
+ * Grupos associados ao URSINHO Automation precisam sempre de analisar
+ * comprovativos: a pré-verificação e o pedido de pagamento são iniciados
+ * pelo próprio fluxo de Automation. O interruptor legado continua a
+ * controlar apenas grupos que não estão associados a um Tenant.
+ */
+function isReceiptDetectionEnabledForGroup(groupId) {
+    if (!groupId || !String(groupId).endsWith("@g.us")) return false;
+    if (isDetectorEnabled(groupId)) return true;
+    const association = customerIdentityService.resolverTenantGrupo(groupId);
+    return association?.ok === true;
+}
+
+/* ============================================================
    ANALISAR COMPROVATIVO
    ============================================================ */
 
@@ -1054,9 +1093,12 @@ async function analyzeReceipt(
 
     /* ========================================================
        DETECTOR DESLIGADO
+       --------------------------------------------------------
+       O fluxo Automation ativa a análise por associação do grupo.
+       Grupos sem Automation continuam a respeitar o comando legado.
        ======================================================== */
 
-    if (!isDetectorEnabled(groupId)) {
+    if (!isReceiptDetectionEnabledForGroup(groupId)) {
         return null;
     }
 
@@ -1070,6 +1112,7 @@ async function analyzeReceipt(
     }
 
     let text = "";
+    let contentHash = null;
 
     /* ========================================================
        IDENTIFICAR ORIGEM DO COMPROVATIVO
@@ -1133,6 +1176,8 @@ async function analyzeReceipt(
             return null;
         }
 
+        contentHash = crypto.createHash("sha256").update(buffer).digest("hex");
+
         /* ====================================================
            OCR
            ==================================================== */
@@ -1184,6 +1229,14 @@ async function analyzeReceipt(
         normalizeText(
             text
         );
+
+    // Para comprovativos enviados como texto, a impressão digital usa
+    // conteúdo normalizado; para imagens, usa os bytes originais.
+    if (!contentHash) {
+        contentHash = crypto.createHash("sha256")
+            .update(normalizeCompare(text), "utf8")
+            .digest("hex");
+    }
 
     /* ========================================================
        OPERADORA
@@ -1260,11 +1313,9 @@ async function analyzeReceipt(
        DUPLICADO
        ======================================================== */
 
-    const previous =
-        getUsedReceipt(
-            groupId,
-            reference
-        );
+    const previousByReference = getUsedReceipt(groupId, reference, operator);
+    const previousByContent = getUsedReceiptByHash(contentHash);
+    const previous = previousByReference || previousByContent;
 
     const sender =
         getMessageSender(
@@ -1350,7 +1401,9 @@ async function analyzeReceipt(
 
             destination,
 
-            destinationName
+            destinationName,
+
+            contentHash
         }
     );
 
@@ -1529,7 +1582,7 @@ function formatReceiptResult(
     if (data.verified) {
         return `╭━━━〔 🐻 URSINHO X BOT 〕━━━╮
 ┃
-┃ ✅ PAGAMENTO DETECTADO
+┃ ✅ COMPROVATIVO RECONHECIDO
 ┃
 ┃ 👤 CLIENTE
 ┃ ┗ ${clientMention}
@@ -1549,7 +1602,10 @@ function formatReceiptResult(
 ┃ 👤 NOME
 ┃ ┗ ${destinationName}
 ┃
-┃ 🟢 DESTINO VERIFICADO
+┃ 🟢 CONTA DE DESTINO CORRESPONDENTE
+┃
+┃ ⏳ AGUARDE A CONFIRMAÇÃO
+┃ DO ADMINISTRADOR
 ┃
 ╰━━━〔 💎 URSINHO X BOT 〕━━━╯`;
     }
@@ -1628,6 +1684,7 @@ ${mismatch}
 
 module.exports = {
     analyzeReceipt,
+    isReceiptDetectionEnabledForGroup,
 
     formatReceiptResult,
 
@@ -1650,6 +1707,8 @@ module.exports = {
     saveUsedReceipts,
 
     getUsedReceipt,
+
+    getUsedReceiptByHash,
 
     saveUsedReceipt
 };

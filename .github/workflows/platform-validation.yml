@@ -5,6 +5,9 @@ on:
     paths:
       - "platform/**"
       - "android/**"
+      - "docs/**"
+      - "README.md"
+      - "SHA256SUMS.txt"
       - ".github/workflows/platform-validation.yml"
   push:
     branches:
@@ -12,6 +15,10 @@ on:
       - "feat/**"
     paths:
       - "platform/**"
+      - "android/**"
+      - "docs/**"
+      - "README.md"
+      - "SHA256SUMS.txt"
       - ".github/workflows/platform-validation.yml"
 
 permissions:
@@ -25,19 +32,25 @@ jobs:
         working-directory: platform
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: platform/package-lock.json
-      - name: Install locked dependencies
+      - name: Install locked dependencies (without optional yt-dlp download)
+        env:
+          YOUTUBE_DL_SKIP_DOWNLOAD: "true"
         run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --audit-level=moderate
       - name: Run platform tests
         run: npm test
       - name: Check source
         run: npm run check
+      - name: Verify SHA-256 manifest
+        run: npm run verify:checksums
 
   android-build:
     name: Testar e compilar Agent e Tenant
@@ -45,20 +58,20 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Configurar Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
       - name: Instalar SDK e Build Tools 35
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
       - name: Configurar Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.7"
       - name: Testar Kotlin e compilar APK do Agent
@@ -68,7 +81,7 @@ jobs:
         working-directory: android/tenant-app
         run: gradle assembleDebug
       - name: Publicar APKs de teste
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: URSINHO-X-APKs-DEBUG-TESTE
           path: |

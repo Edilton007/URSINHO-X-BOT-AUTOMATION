@@ -6,6 +6,7 @@ const { autenticarAdmin } = require("../middleware/auth");
 const tenantService = require("../services/tenantService");
 const operationService = require("../services/operationService");
 const storefrontService = require("../services/storefrontService");
+const orderFulfillmentService = require("../services/orderFulfillmentService");
 const db = require("../database/automationDb");
 
 router.use(autenticarAdmin);
@@ -21,6 +22,16 @@ router.post("/tenants", (req, res) => {
 
 router.post("/licencas", (req, res) => {
     const { dias } = req.body || {};
+    const limites = req.body?.limites && typeof req.body.limites === "object" ? req.body.limites : {};
+    const temLimite = Object.prototype.hasOwnProperty.call(limites, "gruposWhatsApp") ||
+        Object.prototype.hasOwnProperty.call(req.body || {}, "limiteGrupos");
+    const limiteGrupos = Object.prototype.hasOwnProperty.call(limites, "gruposWhatsApp")
+        ? limites.gruposWhatsApp
+        : (Object.prototype.hasOwnProperty.call(req.body || {}, "limiteGrupos") ? req.body.limiteGrupos : 3);
+    if (!(limiteGrupos === null || (Number.isSafeInteger(limiteGrupos) && limiteGrupos >= 1 && limiteGrupos <= 1000))) {
+        return res.status(400).json({ ok: false, error: "limites.gruposWhatsApp deve ser um inteiro entre 1 e 1000, ou null para ilimitado." });
+    }
+    const plano = String(req.body?.plano || (temLimite ? "PERSONALIZADA" : "LEGACY-3-GRUPOS")).trim().slice(0, 40);
     const quantidade = req.body?.quantidade === undefined ? 1 : Number(req.body.quantidade);
     if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 100) {
         return res.status(400).json({ ok: false, error: "A quantidade deve estar entre 1 e 100." });
@@ -29,6 +40,10 @@ router.post("/licencas", (req, res) => {
     for (let i = 0; i < quantidade; i++) {
         const licenca = tenantService.gerarCodigoLicenca(dias);
         if (licenca.error) return res.status(400).json({ ok: false, error: licenca.error });
+        licenca.plano = plano;
+        licenca.limites = { ...(licenca.limites || {}), gruposWhatsApp: limiteGrupos };
+        db.auditar?.({ acao: "LICENCA_PERMISSOES_DEFINIDAS", codigo: licenca.codigo, plano, limites: licenca.limites });
+        db.save();
         licencas.push(licenca);
     }
     res.status(201).json({ ok: true, total: licencas.length, licencas, licenca: licencas[0] });
@@ -142,9 +157,38 @@ router.get("/store-orders", (req, res) => {
 
 router.post("/store-orders/:orderId/payment-review", (req, res) => {
     const { decisao, motivo, referencia } = req.body || {};
-    const result = storefrontService.resolverPagamento(req.params.orderId, decisao, motivo, referencia, "admin");
+    const orderId = String(req.params.orderId || "");
+    const order = storefrontService.todosPedidos().find(item => item.id === orderId);
+
+    if (!order) {
+        return res.status(404).json({ ok: false, code: "ORDER_NOT_FOUND", error: "Pedido não encontrado." });
+    }
+    if (order.pagamentoEstado !== "PENDENTE_VERIFICACAO") {
+        return res.status(409).json({
+            ok: false,
+            code: "ORDER_ALREADY_REVIEWED",
+            error: "Este pedido já recebeu uma decisão de pagamento. A decisão não pode ser substituída."
+        });
+    }
+    if (!["CONFIRMADO", "REJEITADO"].includes(String(decisao || "").toUpperCase())) {
+        return res.status(400).json({
+            ok: false,
+            code: "INVALID_PAYMENT_DECISION",
+            error: "A decisão deve ser CONFIRMADO ou REJEITADO."
+        });
+    }
+
+    const decisaoNormalizada = String(decisao).toUpperCase();
+    const result = storefrontService.resolverPagamento(orderId, decisaoNormalizada, motivo, referencia, "admin");
     if (result.error) return res.status(result.status || 400).json({ ok: false, error: result.error });
-    res.json(result);
+
+    // Só uma confirmação registada pelo serviço de pagamentos pode iniciar
+    // o fulfillment telecom. Rejeições nunca criam tarefas USSD.
+    const fulfillment = decisaoNormalizada === "CONFIRMADO"
+        ? orderFulfillmentService.cumprirPedidoPago(orderId, result.pedido.tenantId)
+        : null;
+
+    res.json({ ...result, fulfillment });
 });
 
 router.post("/tenants/:tenantId/operacoes/:opId/revisao", (req, res) => {

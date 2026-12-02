@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const db = require("../database/automationDb");
 const simTelemetryService = require("./simTelemetryService");
+const tenantService = require("./tenantService");
 
 const LIMITE_DIARIO_PADRAO = 10;
 const MEGAS_MIN = 100;
@@ -36,6 +37,9 @@ function validarPedido(tenantId, deviceId, megas, destino, opcoes = {}) {
     if (!device || device.tenantId !== tenantId || device.autorizado === false) {
         return "Nenhum Device autorizado está associado a este Tenant.";
     }
+    if (tenant.deviceId !== deviceId) {
+        return "O Device indicado já não é o dispositivo actualmente associado a este Tenant.";
+    }
 
     const licenca = tenant.licencaId ? db.licenseCodes[tenant.licencaId] : null;
     if (!licenca || licenca.estado !== "ATIVA") return "Licença do tenant não está ativa.";
@@ -49,8 +53,137 @@ function validarPedido(tenantId, deviceId, megas, destino, opcoes = {}) {
         return `Quantidade inválida. Use um valor inteiro entre ${MEGAS_MIN} e ${maxMegas} MB.`;
     }
 
-    if (typeof destino !== "string" || !/^\d{9,12}$/.test(destino)) return "Número de destino inválido.";
+    const destinoNumerico = String(destino || "").replace(/\D/g, "");
+    const destinoLocal = destinoNumerico.startsWith("258") && destinoNumerico.length === 12
+        ? destinoNumerico.slice(3)
+        : destinoNumerico;
+    // A transferência de megabytes publicada pela Vodacom é destinada
+    // a números 84/85. Validar isto no preflight evita pedir pagamento para
+    // números que o menu da operadora não aceita.
+    if (!/^(84|85)\d{7}$/.test(destinoLocal)) {
+        return "Número de destino inválido. A transferência Vodacom requer um número 84/85 com 9 dígitos.";
+    }
     return null;
+}
+
+/**
+ * Pré-verificação sem criar operação, reservar dados ou iniciar USSD.
+ * É usada antes de apresentar as instruções de pagamento ao cliente.
+ * A elegibilidade é novamente verificada após o pagamento confirmado.
+ */
+function preverDisponibilidade(tenantId, deviceId, megas, destino) {
+    const erroValidacao = validarPedido(tenantId, deviceId, megas, destino);
+    if (erroValidacao) {
+        return { disponivel: false, codigo: "PEDIDO_INVALIDO", motivo: erroValidacao };
+    }
+
+    if (!execucaoPermitida()) {
+        return {
+            disponivel: false,
+            codigo: "EXECUCAO_DESATIVADA",
+            motivo: "As transferências automáticas estão temporariamente desativadas."
+        };
+    }
+
+    if (!destinoPermitido(destino)) {
+        return {
+            disponivel: false,
+            codigo: "DESTINO_NAO_AUTORIZADO",
+            motivo: "O número de destino não está autorizado para esta fase de testes."
+        };
+    }
+
+    const device = tenantService.getDeviceDoTenant(tenantId);
+    if (!device || device.id !== deviceId || !device.autorizado || !device.online) {
+        return {
+            disponivel: false,
+            codigo: "AGENT_OFFLINE",
+            motivo: "O dispositivo Agent não está ligado e autenticado neste momento."
+        };
+    }
+
+    const sim = simTelemetryService.escolherSimElegivel(
+        tenantId,
+        deviceId,
+        megas,
+        LIMITE_DIARIO_PADRAO
+    );
+
+    if (!sim) {
+        return {
+            disponivel: false,
+            codigo: "SIM_MENSAL_NAO_ELEGIVEL",
+            motivo: "Não existe SIM Vodacom com quota mensal transferível comprovada, telemetria recente e limite diário disponível."
+        };
+    }
+
+    return {
+        disponivel: true,
+        codigo: "CAPACIDADE_CONFIRMADA",
+        motivo: "Existe capacidade operacional neste momento. A elegibilidade será novamente verificada após a confirmação do pagamento."
+    };
+}
+
+/**
+ * Pré-verifica a capacidade de um pedido de várias partes antes de apresentar
+ * instruções de pagamento. Não reserva quota nem cria operações; após o
+ * pagamento, cada parte é novamente validada antes de receber tarefa.
+ */
+function preverDisponibilidadePedido(tenantId, deviceId, megas, destino) {
+    const maxPedido = Math.min(PEDIDO_MAX_MB, 204800);
+    const erroValidacao = validarPedido(tenantId, deviceId, megas, destino, {
+        maxMegas: maxPedido
+    });
+    if (erroValidacao) {
+        return { disponivel: false, codigo: "PEDIDO_INVALIDO", motivo: erroValidacao };
+    }
+
+    if (!execucaoPermitida()) {
+        return {
+            disponivel: false,
+            codigo: "EXECUCAO_DESATIVADA",
+            motivo: "As transferências automáticas estão temporariamente desactivadas."
+        };
+    }
+
+    if (!destinoPermitido(destino)) {
+        return {
+            disponivel: false,
+            codigo: "DESTINO_NAO_AUTORIZADO",
+            motivo: "O número de destino não está autorizado para esta fase."
+        };
+    }
+
+    const device = tenantService.getDeviceDoTenant(tenantId);
+    if (!device || device.id !== deviceId || !device.autorizado || !device.online) {
+        return {
+            disponivel: false,
+            codigo: "AGENT_OFFLINE",
+            motivo: "O Android Agent não está ligado e autenticado neste momento."
+        };
+    }
+
+    const partes = megas <= MEGAS_MAX ? [megas] : dividirMegas(megas);
+    const capacidade = simTelemetryService.preverPlanoTransferencias(
+        tenantId,
+        deviceId,
+        partes,
+        LIMITE_DIARIO_PADRAO
+    );
+    if (!capacidade.disponivel) {
+        return {
+            disponivel: false,
+            codigo: "SIM_MENSAL_NAO_ELEGIVEL",
+            motivo: capacidade.motivo
+        };
+    }
+
+    return {
+        disponivel: true,
+        codigo: "CAPACIDADE_CONFIRMADA",
+        motivo: "Há capacidade actual para todas as partes do pedido. A elegibilidade será novamente verificada após a confirmação manual do pagamento.",
+        totalPartes: capacidade.totalPartes
+    };
 }
 
 function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
@@ -76,7 +209,8 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
                 String(anterior.paymentReference || "") === String(extra.paymentReference || "") &&
                 String(anterior.paymentOperator || "") === String(extra.paymentOperator || "") &&
                 String(anterior.grupoWhatsApp || "") === String(extra.grupoWhatsApp || "") &&
-                String(anterior.clienteWhatsApp || "") === String(extra.clienteWhatsApp || "");
+                String(anterior.clienteWhatsApp || "") === String(extra.clienteWhatsApp || "") &&
+                JSON.stringify(anterior.pacotesSnapshot || null) === JSON.stringify(extra.pacotesSnapshot || null);
             if (!mesmosDados) {
                 return { error: "externalOrderId já utilizado com dados comerciais diferentes. Verifique a referência de pagamento; nenhuma nova transferência foi criada.", code: "EXTERNAL_ORDER_CONFLICT" };
             }
@@ -88,7 +222,15 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
     const agora = Date.now();
     const permitido = execucaoPermitida();
     const destinoOk = destinoPermitido(destino);
-    const simEscolhido = permitido && destinoOk
+    // Repetir a verificação do Device depois da confirmação do pagamento.
+    // Um Device offline não recebe tarefa: a operação permanece PENDENTE até
+    // um heartbeat autenticado voltar a confirmar o dispositivo actual.
+    const deviceAtual = tenantService.getDeviceDoTenant(tenantId);
+    const deviceOnline = !!deviceAtual &&
+        deviceAtual.id === deviceId &&
+        deviceAtual.autorizado === true &&
+        deviceAtual.online === true;
+    const simEscolhido = permitido && destinoOk && deviceOnline
         ? simTelemetryService.escolherSimElegivel(tenantId, deviceId, megas, LIMITE_DIARIO_PADRAO)
         : null;
 
@@ -117,7 +259,9 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
                 ? "Execução desativada no servidor (AUTOMATION_ALLOW_EXECUTION=false)."
                 : (!destinoOk
                     ? MOTIVO_DESTINO_FORA_DA_LISTA
-                    : "Nenhum SIM Vodacom com telemetria válida, subscriptionId conhecido, internet livre e limite diário disponível.")
+                    : (!deviceOnline
+                        ? "Android Agent offline ou não é o Device actualmente associado. A tarefa aguarda novo contacto autenticado."
+                        : "Nenhum SIM Vodacom com telemetria válida, subscriptionId conhecido, internet livre e limite diário disponível."))
         };
         Object.assign(db.operations[opId], extra);
         db.save();
@@ -415,9 +559,10 @@ function registrarResultadoInterno(taskId, dados) {
     adicionarHistorico(op, estadoFinal, agora, leaseExpiradoEmRevisao ? "Evidência tardia reconciliada pelo mesmo claim." : null);
 
     if (saldoDepoisValido) {
-        // A leitura pós-USSD é uma observação mais recente do recurso que a
-        // telemetria anterior. Atualiza o inventário sem misturar saldo MT.
-        simTelemetryService.registrarLeituraInternet(
+        // A consulta USSD do Agent devolve a quota mensal transferível,
+        // não o saldo geral. Actualizar o campo que governa a próxima selecção
+        // de SIM e manter as duas métricas separadas.
+        simTelemetryService.registrarLeituraQuotaTransferivel(
             deviceId,
             simSlot,
             subscriptionId,
@@ -447,12 +592,9 @@ function execucaoPermitida() {
 }
 
 /**
- * Travão para os primeiros testes reais. AUTOMATION_ALLOWED_DESTINATIONS aceita
- * números separados por vírgula; quando preenchida, só esses destinos podem ser
- * alocados e executados, todas as outras operações ficam em PENDENTE com o motivo
- * visível. Ausente ou em branco significa sem restrição; preenchida só com valores
- * inválidos bloqueia tudo. A comparação usa os últimos 9 dígitos, por isso
- * 857286555 e 258857286555 são o mesmo número.
+ * Travão obrigatório: só destinos explicitamente listados podem receber tarefas.
+ * Lista ausente, vazia ou inválida bloqueia tudo (fail-closed). A comparação usa
+ * os últimos 9 dígitos, por isso 857286555 e 258857286555 são equivalentes.
  */
 function normalizarDestino(valor) {
     return String(valor || "").replace(/\D/g, "").slice(-9);
@@ -466,15 +608,33 @@ function destinosPermitidos() {
 }
 
 function destinoPermitido(destino) {
-    // Variável ausente ou em branco: sem restrição. Variável preenchida só com
-    // valores inválidos (erro de digitação) bloqueia tudo, nunca abre tudo.
     const bruto = String(process.env.AUTOMATION_ALLOWED_DESTINATIONS || "").trim();
-    if (!bruto) return true;
+    if (!bruto) return false;
     return destinosPermitidos().includes(normalizarDestino(destino));
 }
 
 const MOTIVO_DESTINO_FORA_DA_LISTA =
-    "Destino fora da lista de destinos permitidos (AUTOMATION_ALLOWED_DESTINATIONS). Nada foi enviado.";
+    "Destino fora da lista de destinos permitidos: configure AUTOMATION_ALLOWED_DESTINATIONS com números de teste autorizados. Nada foi enviado.";
+
+function copiarPacotesSnapshot(pacotes) {
+    if (!Array.isArray(pacotes) || pacotes.length === 0 || pacotes.length > 20) return null;
+    return pacotes.map(item => ({
+        productId: item?.productId ? String(item.productId).slice(0, 100) : null,
+        nome: item?.nome ? String(item.nome).slice(0, 100) : "Pacote sem nome",
+        quantidadeMB: Number.isSafeInteger(Number(item?.quantidadeMB)) ? Number(item.quantidadeMB) : null,
+        categoria: String(item?.categoria || "NAO_DEFINIDA").trim().toUpperCase().slice(0, 24),
+        validadeDias: item?.validadeDias == null || item.validadeDias === ""
+            ? null
+            : (Number.isSafeInteger(Number(item.validadeDias)) ? Number(item.validadeDias) : null),
+        quantity: Number.isSafeInteger(Number(item?.quantity)) ? Number(item.quantity) : null,
+        precoUnitarioMT: item?.precoUnitarioMT == null || item.precoUnitarioMT === ""
+            ? null
+            : (Number.isFinite(Number(item.precoUnitarioMT)) ? Number(item.precoUnitarioMT) : null),
+        totalMT: item?.totalMT == null || item.totalMT === ""
+            ? null
+            : (Number.isFinite(Number(item.totalMT)) ? Number(item.totalMT) : null)
+    }));
+}
 
 function montarMetadata(metadata = {}) {
     const corta = (v, n) => (v ? String(v).slice(0, n) : null);
@@ -485,7 +645,8 @@ function montarMetadata(metadata = {}) {
         origem: metadata.origem ? corta(metadata.origem, 64) : "TENANT_APP",
         grupoWhatsApp: corta(metadata.grupoWhatsApp, 128),
         clienteWhatsApp: corta(metadata.clienteWhatsApp, 128),
-        autorizadoPor: corta(metadata.autorizadoPor, 128)
+        autorizadoPor: corta(metadata.autorizadoPor, 128),
+        pacotesSnapshot: copiarPacotesSnapshot(metadata.pacotesSnapshot)
     };
 }
 
@@ -586,6 +747,121 @@ function cancelarSubopsOrfas(tenantId = null) {
 }
 
 /**
+ * Fixa SIM/subscrição para cada parte de um pedido grande antes de criar a
+ * primeira tarefa. Uma parte planeada nunca muda para outro SIM automaticamente.
+ * Se a telemetria ou a capacidade não cobrir o plano completo, nenhuma parte
+ * desse pedido é alocada; o Backend volta a avaliar quando receber telemetria.
+ */
+function fixarPlanoSimSuboperacoes(tenantId = null, agora = Date.now()) {
+    let alterou = false;
+    const pedidos = Object.values(db.pedidos || {})
+        .filter(pedido => pedido && pedido.id && pedido.tenantId &&
+            (!tenantId || pedido.tenantId === tenantId))
+        .sort((a, b) => (a.criadoEmMs || 0) - (b.criadoEmMs || 0));
+
+    for (const pedido of pedidos) {
+        const subOps = (pedido.subOps || [])
+            .map(id => db.operations[id])
+            .filter(Boolean);
+        const pendentesSemSim = subOps.filter(op =>
+            op.estado === "PENDENTE" &&
+            !op.taskId &&
+            op.simId == null &&
+            op.simSlot == null &&
+            op.subscriptionId == null
+        );
+        if (!pendentesSemSim.length) continue;
+
+        const deviceAtual = tenantService.getDeviceDoTenant(pedido.tenantId);
+        if (!deviceAtual || deviceAtual.id !== pedido.deviceId ||
+            deviceAtual.autorizado !== true || deviceAtual.online !== true ||
+            !destinoPermitido(pedido.destino)) {
+            continue;
+        }
+
+        const primeira = pendentesSemSim[0];
+        const erro = validarPedido(
+            pedido.tenantId,
+            pedido.deviceId,
+            primeira.megas,
+            pedido.destino
+        );
+        if (erro) continue;
+
+        const capacidade = simTelemetryService.preverPlanoTransferencias(
+            pedido.tenantId,
+            pedido.deviceId,
+            pendentesSemSim.map(op => op.megas),
+            LIMITE_DIARIO_PADRAO
+        );
+
+        if (!capacidade.disponivel ||
+            !Array.isArray(capacidade.plano) ||
+            capacidade.plano.length !== pendentesSemSim.length) {
+            const motivo = `Plano de SIM indisponível: ${capacidade.motivo || "capacidade não confirmada"}. Nenhuma parte será atribuída a outro SIM.`;
+            for (const op of pendentesSemSim) {
+                if (op.motivoPendente !== motivo) {
+                    op.motivoPendente = motivo;
+                    alterou = true;
+                }
+            }
+            continue;
+        }
+
+        const atribuicoes = [];
+        let planoValido = true;
+        for (let indice = 0; indice < pendentesSemSim.length; indice += 1) {
+            const item = capacidade.plano[indice];
+            const simEscolhido = item && Number.isInteger(item.slot)
+                ? simTelemetryService.obterSimOperacional(pedido.deviceId, item.slot)
+                : null;
+            if (!simEscolhido ||
+                simEscolhido.tenantId !== pedido.tenantId ||
+                simEscolhido.deviceId !== pedido.deviceId ||
+                simEscolhido.slot !== item.slot ||
+                simEscolhido.simId !== `${pedido.deviceId}-SLOT${item.slot}` ||
+                !Number.isInteger(simEscolhido.subscriptionId)) {
+                planoValido = false;
+                break;
+            }
+            atribuicoes.push({ op: pendentesSemSim[indice], sim: simEscolhido });
+        }
+
+        if (!planoValido || atribuicoes.length !== pendentesSemSim.length) {
+            const motivo = "O plano de SIM devolveu uma identidade de SIM incompleta. Aguardando revisão, sem fallback.";
+            for (const op of pendentesSemSim) {
+                if (op.motivoPendente !== motivo) {
+                    op.motivoPendente = motivo;
+                    alterou = true;
+                }
+            }
+            continue;
+        }
+
+        for (const { op, sim: simEscolhido } of atribuicoes) {
+            op.simId = simEscolhido.simId;
+            op.simSlot = simEscolhido.slot;
+            op.subscriptionId = simEscolhido.subscriptionId;
+            op.simPlaneadoEmMs = agora;
+            op.motivoPendente = `SIM ${simEscolhido.slot + 1} fixado para esta parte; não haverá troca automática.`;
+            db.auditar?.({
+                tenantId: pedido.tenantId,
+                acao: "SIM_PLANO_FIXADO",
+                pedidoId: pedido.id,
+                operacaoId: op.id,
+                simId: simEscolhido.simId,
+                simSlot: simEscolhido.slot,
+                subscriptionId: simEscolhido.subscriptionId
+            });
+            alterou = true;
+        }
+    }
+
+    if (alterou) db.save();
+    return alterou;
+}
+
+/**
  * Tenta dar SIM e tarefa às operações PENDENTE (as mais antigas primeiro).
  * Corre quando chega telemetria, quando uma operação termina, quando uma
  * revisão é resolvida e a cada minuto. Devolve quantas foram alocadas.
@@ -599,6 +875,7 @@ function reprocessarPendentes(tenantId = null) {
     reconciliarLeasesExpirados();
 
     const agora = Date.now();
+    fixarPlanoSimSuboperacoes(tenantId, agora);
 
     const pendentes = Object.values(db.operations)
         .filter((op) =>
@@ -622,6 +899,21 @@ function reprocessarPendentes(tenantId = null) {
             continue;
         }
 
+        // Não alocar uma tarefa enquanto o Agent não provar que voltou a
+        // estar online através de uma chamada autenticada recente.
+        const deviceAtual = tenantService.getDeviceDoTenant(op.tenantId);
+        if (!deviceAtual ||
+            deviceAtual.id !== op.deviceId ||
+            deviceAtual.autorizado !== true ||
+            deviceAtual.online !== true) {
+            const motivo = "Android Agent offline ou não é o Device actualmente associado. A aguardar novo contacto autenticado.";
+            if (op.motivoPendente !== motivo) {
+                op.motivoPendente = motivo;
+                alterou = true;
+            }
+            continue;
+        }
+
         const erro = validarPedido(op.tenantId, op.deviceId, op.megas, op.destino);
 
         if (erro) {
@@ -632,16 +924,56 @@ function reprocessarPendentes(tenantId = null) {
             continue;
         }
 
-        const sim = simTelemetryService.escolherSimElegivel(
+        const temVinculoSim = op.simId != null || op.simSlot != null || op.subscriptionId != null;
+        if (op.pedidoId && !temVinculoSim) {
+            const motivo = op.motivoPendente ||
+                "Aguarda plano de SIM completo. Não será seleccionado outro SIM automaticamente.";
+            if (op.motivoPendente !== motivo) {
+                op.motivoPendente = motivo;
+                alterou = true;
+            }
+            continue;
+        }
+        if (temVinculoSim &&
+            (!op.simId || !Number.isInteger(op.simSlot) ||
+                !Number.isInteger(op.subscriptionId) ||
+                op.simId !== `${op.deviceId}-SLOT${op.simSlot}`)) {
+            op.estado = "PENDENTE_REVISAO";
+            op.motivoPendenteRevisao = "SIM_PLAN_INCOMPLETE";
+            op.atualizadaEmMs = agora;
+            adicionarHistorico(op, "PENDENTE_REVISAO", agora, "A identidade do SIM planeado está incompleta; não será escolhido um SIM alternativo.");
+            db.auditar?.({
+                tenantId: op.tenantId,
+                acao: "SIM_PLANO_INVALIDO",
+                operacaoId: op.id,
+                pedidoId: op.pedidoId || null
+            });
+            alterou = true;
+            continue;
+        }
+
+        const simEscolhido = simTelemetryService.escolherSimElegivel(
             op.tenantId,
             op.deviceId,
             op.megas,
-            LIMITE_DIARIO_PADRAO
+            LIMITE_DIARIO_PADRAO,
+            op.simId || null,
+            op.simId ? op.subscriptionId : null,
+            op.id
         );
 
-        if (!sim) continue;
+        if (!simEscolhido || (op.simId && simEscolhido.slot !== op.simSlot)) {
+            if (op.simId) {
+                const motivo = `SIM ${op.simSlot + 1} planeado indisponível ou com telemetria/quota insuficiente. A operação permanece pendente; não haverá troca automática de SIM.`;
+                if (op.motivoPendente !== motivo) {
+                    op.motivoPendente = motivo;
+                    alterou = true;
+                }
+            }
+            continue;
+        }
 
-        alocarTarefa(op, sim, agora);
+        alocarTarefa(op, simEscolhido, agora);
         alocadas++;
         alterou = true;
     }
@@ -722,6 +1054,11 @@ function resumoPedido(pedido) {
         megasNaoProcessados: naoProcessado,
         megasPendentes: pedido.megasSolicitados - confirmado,
         criadoEmMs: pedido.criadoEmMs,
+        externalOrderId: pedido.externalOrderId || null,
+        paymentReference: pedido.paymentReference || null,
+        paymentOperator: pedido.paymentOperator || null,
+        origem: pedido.origem || null,
+        pacotesSnapshot: pedido.pacotesSnapshot || null,
         suboperacoes: subs.map((o) => ({
             id: o.id,
             seq: o.seq,
@@ -737,13 +1074,42 @@ function resumoPedido(pedido) {
  * divide em suboperações (cada uma com o seu SIM, tarefa e validação), que
  * avançam uma de cada vez.
  */
-function criarPedido(tenantId, deviceId, megas, destino) {
+function criarPedido(tenantId, deviceId, megas, destino, metadata = {}) {
     const erro = validarPedido(tenantId, deviceId, megas, destino, { maxMegas: PEDIDO_MAX_MB });
     if (erro) return { error: erro };
 
+    if (metadata && metadata.externalOrderId !== undefined && !String(metadata.externalOrderId).trim()) {
+        return { error: "externalOrderId inválido." };
+    }
+    const extra = montarMetadata(metadata || {});
+
+    // Idempotência também para pedidos grandes divididos em suboperações.
+    if (extra.externalOrderId) {
+        const anterior = Object.values(db.pedidos).find(pedido =>
+            pedido.tenantId === tenantId && pedido.externalOrderId === extra.externalOrderId
+        );
+        if (anterior) {
+            const mesmosDados =
+                String(anterior.deviceId) === String(deviceId) &&
+                Number(anterior.megasSolicitados) === Number(megas) &&
+                String(anterior.destino) === String(destino) &&
+                String(anterior.paymentReference || "") === String(extra.paymentReference || "") &&
+                String(anterior.paymentOperator || "") === String(extra.paymentOperator || "") &&
+                JSON.stringify(anterior.pacotesSnapshot || null) === JSON.stringify(extra.pacotesSnapshot || null);
+            if (!mesmosDados) {
+                return { error: "externalOrderId já utilizado com dados diferentes. Nenhuma nova transferência foi criada.", code: "EXTERNAL_ORDER_CONFLICT" };
+            }
+            return {
+                idempotente: true,
+                pedido: resumoPedido(anterior),
+                operacao: db.operations[anterior.subOps?.[0]] || null
+            };
+        }
+    }
+
     if (megas <= MEGAS_MAX) {
-        const operacao = criarTransferencia(tenantId, deviceId, megas, destino);
-        return operacao.error ? operacao : { operacao };
+        const operacao = criarTransferencia(tenantId, deviceId, megas, destino, extra);
+        return operacao.error ? operacao : { operacao, idempotente: operacao.idempotente === true };
     }
 
     const agora = Date.now();
@@ -781,6 +1147,7 @@ function criarPedido(tenantId, deviceId, megas, destino) {
                 ? "Aguardando SIM Vodacom elegível."
                 : "Aguardando a conclusão validada da suboperação anterior."
         };
+        Object.assign(db.operations[opId], extra);
 
         subOps.push(opId);
     });
@@ -792,7 +1159,8 @@ function criarPedido(tenantId, deviceId, megas, destino) {
         destino,
         megasSolicitados: megas,
         subOps,
-        criadoEmMs: agora
+        criadoEmMs: agora,
+        ...extra
     };
 
     db.save();
@@ -902,6 +1270,8 @@ function listarOperacoes(tenantId) {
 }
 
 module.exports = {
+    preverDisponibilidade,
+    preverDisponibilidadePedido,
     criarPedido,
     listarPedidos,
     resolverRevisao,

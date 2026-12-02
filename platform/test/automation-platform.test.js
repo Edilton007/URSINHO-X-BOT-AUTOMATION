@@ -15,9 +15,18 @@ const store = require("../src/automation/services/storefrontService");
 const telemetry = require("../src/automation/services/simTelemetryService");
 const operations = require("../src/automation/services/operationService");
 
+function criarTenantComLicenca(dados) {
+  const tenant = tenants.criarTenant(dados);
+  const license = tenants.gerarCodigoLicenca(30);
+  const ativacao = tenants.ativarLicenca(tenant.id, license.codigo);
+  if (!ativacao.ok) throw new Error(ativacao.error || "Não foi possível activar a licença de teste.");
+  return tenant;
+}
+
 test("credenciais de tenant e device são guardadas em hash e autenticam separadamente", () => {
   const tenant = tenants.criarTenant({ nome: "Loja Teste A" });
   assert.ok(tenant.apiKey);
+  assert.equal(Object.hasOwn(tenant, "apiKeyHash"), false);
   assert.ok(db.tenants[tenant.id].apiKeyHash);
   assert.equal(Object.hasOwn(db.tenants[tenant.id], "apiKey"), false);
   assert.equal(tenants.autenticarTenant(tenant.id, tenant.apiKey), true);
@@ -25,7 +34,9 @@ test("credenciais de tenant e device são guardadas em hash e autenticam separad
 
   const device = tenants.registrarDevice(tenant.id, "device-test-a");
   assert.ok(device.apiKey);
+  assert.equal(Object.hasOwn(device, "apiKeyHash"), false);
   assert.ok(db.devices[device.id].apiKeyHash);
+  assert.equal(Object.hasOwn(tenants.getDeviceDoTenant(tenant.id), "apiKeyHash"), false);
   assert.equal(Object.hasOwn(db.devices[device.id], "apiKey"), false);
   assert.equal(tenants.autenticarDevice(device.id, device.apiKey), true);
   assert.equal(tenants.autenticarDevice(device.id, tenant.apiKey), false);
@@ -37,6 +48,24 @@ test("credenciais de tenant e device são guardadas em hash e autenticam separad
   db.tenants[tenant.id].ativo = false;
   db.save();
   assert.equal(tenants.autenticarDevice(device.id, device.apiKey), false);
+});
+
+test("um Agent só autentica quando está explicitamente associado como device actual do Tenant", () => {
+  const tenant = tenants.criarTenant({ nome: "Tenant Associação Estrita" });
+  const device = tenants.registrarDevice(tenant.id, "device-associacao-estrita");
+  assert.equal(tenants.autenticarDevice(device.id, device.apiKey), true);
+  db.tenants[tenant.id].deviceId = null;
+  db.save();
+  assert.equal(tenants.autenticarDevice(device.id, device.apiKey), false);
+  db.tenants[tenant.id].deviceId = "outro-device-activo";
+  db.save();
+  assert.equal(tenants.autenticarDevice(device.id, device.apiKey), false);
+  db.tenants[tenant.id].deviceId = device.id;
+  db.save();
+  assert.equal(tenants.autenticarDevice(device.id, device.apiKey), true);
+  const replacement = tenants.registrarDevice(tenant.id, "device-associacao-substituto");
+  assert.equal(tenants.autenticarDevice(device.id, device.apiKey), false);
+  assert.equal(tenants.autenticarDevice(replacement.id, replacement.apiKey), true);
 });
 
 test("licenças rejeitam duração inválida, vinculam-se a um tenant e não podem ser reutilizadas", () => {
@@ -146,8 +175,8 @@ test("métodos de pagamento pertencem ao tenant, são publicados sem segredos e 
 
 test("identidade WhatsApp é global, relações são isoladas por Tenant e grupo exige pairing", () => {
   const identity = require("../src/automation/services/customerIdentityService");
-  const a = tenants.criarTenant({ nome: "Tenant Grupo A" });
-  const b = tenants.criarTenant({ nome: "Tenant Grupo B" });
+  const a = criarTenantComLicenca({ nome: "Tenant Grupo A" });
+  const b = criarTenantComLicenca({ nome: "Tenant Grupo B" });
 
   const codeA = identity.criarCodigoAssociacaoGrupo(a.id);
   const codeB = identity.criarCodigoAssociacaoGrupo(b.id);
@@ -212,6 +241,16 @@ test("pairing persistido liga grupo ao Automation sem ENV legado e mantém execu
       paymentOperator: "MPESA",
       megas: 1024,
       pacote: "1 GB",
+      pacotesSnapshot: [{
+        productId: "PROD-BRIDGE-TEST",
+        nome: "1 GB",
+        quantidadeMB: 1024,
+        categoria: "MENSAL",
+        validadeDias: 30,
+        quantity: 1,
+        precoUnitarioMT: null,
+        totalMT: null
+      }],
       approvedBy: "admin-test"
     };
 
@@ -220,9 +259,31 @@ test("pairing persistido liga grupo ao Automation sem ENV legado e mantém execu
     assert.equal(first.operation.tenantId, tenant.id);
     assert.equal(first.operation.deviceId, device.id);
     assert.equal(first.operation.estado, "PENDENTE");
+    assert.equal(first.operation.pacotesSnapshot[0].categoria, "MENSAL");
+    assert.equal(first.operation.pacotesSnapshot[0].validadeDias, 30);
     assert.match(first.operation.motivoPendente, /AUTOMATION_ALLOW_EXECUTION=false/);
 
     const taskCount = Object.keys(db.pendingTasks).length;
+    const operationCount = Object.keys(db.operations).length;
+
+    // Simula crash depois de a operação ficar persistida, mas antes de o
+    // histórico automationOrders.json poder ser recuperado no arranque.
+    const trackFile = process.env.AUTOMATION_ORDERS_FILE;
+    const trackBefore = JSON.parse(fs.readFileSync(trackFile, "utf8"));
+    assert.equal(trackBefore.items.length, 1);
+    fs.writeFileSync(trackFile, JSON.stringify({ items: [] }, null, 2), "utf8");
+
+    const recovered = bridge.criarTransferenciaAprovada(payload);
+    assert.equal(recovered.error, undefined);
+    assert.equal(recovered.idempotente, true);
+    assert.equal(recovered.operation.id, first.operation.id);
+    assert.equal(Object.keys(db.operations).length, operationCount);
+    assert.equal(Object.keys(db.pendingTasks).length, taskCount);
+
+    const rebuiltTrack = JSON.parse(fs.readFileSync(trackFile, "utf8"));
+    assert.equal(rebuiltTrack.items.length, 1);
+    assert.equal(rebuiltTrack.items[0].operationId, first.operation.id);
+
     const duplicate = bridge.criarTransferenciaAprovada(payload);
     assert.equal(duplicate.idempotente, true);
     assert.equal(duplicate.operation.id, first.operation.id);
@@ -242,7 +303,7 @@ test("pairing persistido liga grupo ao Automation sem ENV legado e mantém execu
 
 test("cada Tenant pode associar no máximo três grupos WhatsApp", () => {
   const identity = require("../src/automation/services/customerIdentityService");
-  const tenant = tenants.criarTenant({ nome: "Tenant Limite WhatsApp" });
+  const tenant = criarTenantComLicenca({ nome: "Tenant Limite WhatsApp" });
   const groups = [
     "120363000000101-1234567890@g.us",
     "120363000000102-1234567890@g.us",
@@ -256,7 +317,7 @@ test("cada Tenant pode associar no máximo três grupos WhatsApp", () => {
     assert.equal(identity.associarGrupo(tenant.id, groups[i], `Grupo ${i + 1}`, codes[i].codigo).ok, true);
   }
 
-  const limitError = "Este Tenant já atingiu o limite de 3 grupos WhatsApp.";
+  const limitError = "Este Tenant já atingiu o limite de 3 grupos WhatsApp definido pela licença.";
   assert.equal(identity.criarCodigoAssociacaoGrupo(tenant.id).error, limitError);
   assert.equal(identity.associarGrupo(tenant.id, groups[3], "Grupo 4", codes[3].codigo).error, limitError);
   assert.equal(identity.listarGruposDoTenant(tenant.id).length, 3);
@@ -269,8 +330,8 @@ test("cada Tenant pode associar no máximo três grupos WhatsApp", () => {
 test("WhatsApp privado exige escolha explícita e apresenta apenas o catálogo da loja escolhida", async () => {
   const identity = require("../src/automation/services/customerIdentityService");
   const privateChat = require("../src/automation/services/tenantPrivateChatService");
-  const a = tenants.criarTenant({ nome: "Loja Privada A" });
-  const b = tenants.criarTenant({ nome: "Loja Privada B" });
+  const a = criarTenantComLicenca({ nome: "Loja Privada A" });
+  const b = criarTenantComLicenca({ nome: "Loja Privada B" });
   store.configurarLoja(a.id, { slug: "whatsapp-loja-a", publicado: true });
   store.configurarLoja(b.id, { slug: "whatsapp-loja-b", publicado: true });
   store.criarProduto(a.id, { nome: "Produto confidencial A", precoMT: 20, quantidadeMB: 100 });
@@ -304,7 +365,7 @@ test("pairing WhatsApp sincroniza membros que já estavam no grupo", async () =>
   const identity = require("../src/automation/services/customerIdentityService");
   const privateChat = require("../src/automation/services/tenantPrivateChatService");
   const { registerMessages } = require("../src/core/events/messages");
-  const tenant = tenants.criarTenant({ nome: "Tenant WhatsApp Membros Existentes" });
+  const tenant = criarTenantComLicenca({ nome: "Tenant WhatsApp Membros Existentes" });
   store.configurarLoja(tenant.id, { slug: "whatsapp-membros-existentes", publicado: true });
   store.criarProduto(tenant.id, { nome: "Produto do grupo existente", precoMT: 40, quantidadeMB: 1024 });
 
@@ -346,8 +407,8 @@ test("pairing WhatsApp sincroniza membros que já estavam no grupo", async () =>
 test("sessão privada de seleção de loja expira e não aceita escolha numérica antiga", async () => {
   const identity = require("../src/automation/services/customerIdentityService");
   const privateChat = require("../src/automation/services/tenantPrivateChatService");
-  const a = tenants.criarTenant({ nome: "Loja TTL A" });
-  const b = tenants.criarTenant({ nome: "Loja TTL B" });
+  const a = criarTenantComLicenca({ nome: "Loja TTL A" });
+  const b = criarTenantComLicenca({ nome: "Loja TTL B" });
   const groupA = "120363000000021-1234567890@g.us";
   const groupB = "120363000000022-1234567890@g.us";
   const ca = identity.criarCodigoAssociacaoGrupo(a.id);
@@ -427,15 +488,62 @@ test("telemetria aceita apenas nomes conhecidos da Vodacom e rejeita correspond�
   assert.equal(aceite.ok, true);
 });
 
+test("pré-verificação só autoriza cliente com Agent online e quota mensal transferível recente", () => {
+  process.env.AUTOMATION_ALLOW_EXECUTION = "true";
+  process.env.AUTOMATION_ALLOWED_DESTINATIONS = "258841234567";
+
+  const tenant = tenants.criarTenant({ nome: "Tenant Pré-verificação" });
+  const license = tenants.gerarCodigoLicenca(30);
+  assert.equal(tenants.ativarLicenca(tenant.id, license.codigo).ok, true);
+  const device = tenants.registrarDevice(tenant.id, "device-preflight-test");
+  tenants.marcarContactoDevice(device.id);
+
+  const semQuotaMensal = telemetry.registrarStatus(tenant.id, device.id, {
+    slot: 0,
+    operadora: "Vodacom Moçambique",
+    internetMB: 5000,
+    subscriptionId: 91
+  });
+  assert.equal(semQuotaMensal.ok, true);
+  const bloqueado = operations.preverDisponibilidade(tenant.id, device.id, 100, "258841234567");
+  assert.equal(bloqueado.disponivel, false);
+  assert.equal(bloqueado.codigo, "SIM_MENSAL_NAO_ELEGIVEL");
+
+  const comQuotaMensal = telemetry.registrarStatus(tenant.id, device.id, {
+    slot: 0,
+    operadora: "Vodacom Moçambique",
+    internetMB: 5000,
+    internetTransferivelMB: 500,
+    subscriptionId: 91
+  });
+  assert.equal(comQuotaMensal.ok, true);
+
+  const permitido = operations.preverDisponibilidade(tenant.id, device.id, 100, "258841234567");
+  assert.equal(permitido.disponivel, true);
+  assert.equal(permitido.codigo, "CAPACIDADE_CONFIRMADA");
+
+  const acimaDaQuota = operations.preverDisponibilidade(tenant.id, device.id, 501, "258841234567");
+  assert.equal(acimaDaQuota.disponivel, false);
+  assert.equal(acimaDaQuota.codigo, "SIM_MENSAL_NAO_ELEGIVEL");
+
+  const destinoNaoAutorizado = operations.preverDisponibilidade(tenant.id, device.id, 100, "258851234567");
+  assert.equal(destinoNaoAutorizado.disponivel, false);
+  assert.equal(destinoNaoAutorizado.codigo, "DESTINO_NAO_AUTORIZADO");
+});
+
 test("fluxo Backend escolhe SIM, cria tarefa, reclama uma vez e só conclui com evidência compatível", () => {
   process.env.AUTOMATION_ALLOW_EXECUTION = "true";
+  process.env.AUTOMATION_ALLOWED_DESTINATIONS = "258841234567";
   const tenant = tenants.criarTenant({ nome: "Tenant Operação" });
   const license = tenants.gerarCodigoLicenca(30);
   tenants.ativarLicenca(tenant.id, license.codigo);
   const device = tenants.registrarDevice(tenant.id, "device-operation-test");
+  // O teste reclama uma tarefa; simula o heartbeat autenticado do Agent.
+  tenants.marcarContactoDevice(device.id);
 
   const sim = telemetry.registrarStatus(tenant.id, device.id, {
     slot: 0, operadora: "Vodacom Moçambique", internetMB: 1200,
+    internetTransferivelMB: 1200,
     saldoMT: 50, subscriptionId: 17
   });
   assert.equal(sim.ok, true);
@@ -472,6 +580,15 @@ test("fluxo Backend escolhe SIM, cria tarefa, reclama uma vez e só conclui com 
   assert.equal(result.estado, "CONCLUIDA");
   assert.equal(db.operations[op.id].estado, "CONCLUIDA");
   assert.equal(db.operations[op.id].diferencaObservadaMB, 100);
+
+  // O saldo final da consulta USSD é a quota transferível mensal:
+  // deve actualizar esse campo sem sobrescrever o saldo geral de Internet.
+  const simDepois = telemetry.obterSimOperacional(device.id, 0);
+  assert.equal(simDepois.internetMB, 1200);
+  assert.equal(simDepois.internetTransferivelMB, 1100);
+  assert.ok(simDepois.internetTransferivelAtualizadoEmMs >= db.operations[op.id].finalizadaEmMs);
+  assert.equal(telemetry.escolherSimElegivel(tenant.id, device.id, 1101, 10), null);
+
   process.env.AUTOMATION_ALLOW_EXECUTION = "false";
 });
 
@@ -479,8 +596,8 @@ test("fluxo Backend escolhe SIM, cria tarefa, reclama uma vez e só conclui com 
 test("chat privado escolhe Tenant sem misturar lojas e apresenta apenas o catálogo selecionado", async () => {
   const identity = require("../src/automation/services/customerIdentityService");
   const privateChat = require("../src/automation/services/tenantPrivateChatService");
-  const a = tenants.criarTenant({ nome: "Loja Privada A" });
-  const b = tenants.criarTenant({ nome: "Loja Privada B" });
+  const a = criarTenantComLicenca({ nome: "Loja Privada A" });
+  const b = criarTenantComLicenca({ nome: "Loja Privada B" });
   store.configurarLoja(a.id, {
     slug: "privada-a", publicado: true,
     metodosPagamento: [{ id: "mp-a", tipo: "MPESA", conta: "841111111", nome: "M-Pesa A" }]

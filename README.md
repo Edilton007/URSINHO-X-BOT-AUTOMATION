@@ -43,10 +43,10 @@ Leia `docs/MODO-SEM-CUSTOS.md` antes de ativar qualquer integração externa. O 
 
 Leia primeiro `docs/PLANO-DE-EXECUCAO-E-IMPLANTACAO-v1.1.2.md`. Não substitua o servidor atual antes de guardar `.env`, bases `data/`, sessão `sessions/` e código anterior.
 
-Requisitos: Node.js 20+ e npm. Na pasta `platform/`:
+Requisitos: Node.js 22+ e npm. Na pasta `platform/`. A instalação define `YOUTUBE_DL_SKIP_DOWNLOAD=true` para evitar download opcional de yt-dlp durante `npm ci`; o binário standalone pode ser instalado depois com `npm run setup:media`.
 
 ```bash
-npm ci
+YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci
 npm run preflight
 npm run doctor
 npm start
@@ -99,5 +99,19 @@ O Agent usa foreground service `dataSync`. Em apps target API 35+, Android 15 li
 - Movitel não é selecionada para operações Vodacom.
 - Nunca substituir o SIM escolhido pelo Backend por SIM1 ou SIM predefinido.
 - Evidência incerta fica `PENDENTE_REVISAO`; não repetir automaticamente USSD.
-- Pagamentos M-Pesa/e-Mola continuam fora da custódia URSINHO; revisão manual, sem fingir integração API.
+- Cada Tenant configura os seus próprios métodos e contas de recebimento, incluindo M-Pesa e e-Mola; preços, pacotes, titular e método seleccionado ficam associados ao pedido e isolados por Tenant.
+- O OCR valida os dados lidos contra todas as contas activas do Tenant, mas nunca prova que o dinheiro entrou. Até existir ligação oficial/credenciada com confirmação de transacção, a decisão financeira continua manual.
+- A protecção de comprovativos bloqueia referências repetidas entre grupos/Tenants e compara também SHA-256 da imagem ou do texto para impedir reutilização do mesmo conteúdo. Operações telecom continuam idempotentes e não são repetidas em caso de incerteza.
+- A confirmação automática M-Pesa/e-Mola depende de credenciais comerciais por Tenant, callbacks autenticados e consulta do estado no fornecedor. Não são aceites endpoints, credenciais ou callbacks simulados como confirmação real.
 - JSON atual pressupõe um único processo escritor e volume persistente; não executar múltiplas réplicas.
+## Protocolo USSD Vodacom confirmado pelo responsável operacional
+
+- Consulta de saldo: `*100#` apresenta Internet/MB, SMS, bónus, crédito e Jackpot. O parser só aceita a quota de Internet quando a resposta a identifica inequivocamente; SMS, bónus, crédito e Jackpot nunca são convertidos em MB.
+- Na consulta `*100#`, o Agent só escolhe uma opção de promoção quando o próprio rótulo identifica inequivocamente `Cancelar`/`Recusar` (opção 1 ou 2). Depois, fecha a mensagem seguinte apenas por um botão clicável exacto `OK` e apenas se o texto não pedir compra, pagamento, subscrição ou outra decisão. Menus ambíguos ficam para revisão manual.
+- Transferência de Internet: `*162#` → opção `7` → opção `2` → quantidade em MB → número de destino.
+- Transferência de saldo monetário: `*111#` → opção `11` → opção `4`. Este é um fluxo separado da consulta de saldo `*100#` e da transferência de Internet `*162#`. Os ecrãs e os campos seguintes devem ser confirmados na rede antes de programar respostas automáticas; não assumir que quantidade e destino são introduzidos na mesma linha.
+- Limites operacionais informados: 100 MB a 10.240 MB por transferência, até 10 transferências por dia e validade de 24 horas para os megas transferidos.
+- `*131#` não faz parte do protocolo autorizado.
+- A confirmação da operação continua dependente de evidência inequívoca da rede e validação do Backend. Qualquer resposta inesperada fica em `PENDENTE_REVISAO`; não repetir automaticamente.
+
+A consulta `*100#` e o menu de Internet `*162#` estão documentados separadamente. A sequência monetária `*111#` → `11` → `4` foi confirmada pelo responsável operacional, mas os prompts seguintes ainda precisam de ser observados num ensaio supervisionado. Até lá, não enviar automaticamente valor, número ou confirmação.

@@ -2,6 +2,7 @@
 
 const crypto = require("crypto");
 const db = require("../database/automationDb");
+const orderFulfillmentService = require("./orderFulfillmentService");
 
 function ensureCollections() {
     db.storefronts ||= {};
@@ -59,6 +60,38 @@ function normalizarMetodosPagamento(input, atual = []) {
     return metodos;
 }
 
+function normalizarValidadePacote(categoriaInput, diasInput, atual = {}) {
+    const categoria = String(categoriaInput ?? atual.categoria ?? "NAO_DEFINIDA")
+        .trim().toUpperCase();
+    const categoriasFixas = { DIARIO: 1, SEMANAL: 7, MENSAL: 30 };
+
+    if (Object.prototype.hasOwnProperty.call(categoriasFixas, categoria)) {
+        const diasEsperados = categoriasFixas[categoria];
+        if (diasInput !== undefined && diasInput !== null && diasInput !== "" &&
+            Number(diasInput) !== diasEsperados) {
+            return { error: `A categoria ${categoria} tem validade fixa de ${diasEsperados} dia(s).` };
+        }
+        return { categoria, validadeDias: diasEsperados };
+    }
+
+    if (categoria === "PERSONALIZADO") {
+        if (diasInput === undefined || diasInput === null || diasInput === "") {
+            return { error: "A validade personalizada deve ser indicada entre 1 e 365 dias." };
+        }
+        const dias = Number(diasInput);
+        if (!Number.isSafeInteger(dias) || dias < 1 || dias > 365) {
+            return { error: "A validade personalizada deve estar entre 1 e 365 dias." };
+        }
+        return { categoria, validadeDias: dias };
+    }
+
+    if (categoria === "NAO_DEFINIDA") {
+        return { categoria, validadeDias: null };
+    }
+
+    return { error: "Categoria inválida. Use DIARIO, SEMANAL, MENSAL ou PERSONALIZADO." };
+}
+
 function configurarLoja(tenantId, input = {}) {
     ensureCollections();
     if (!tenantAtivo(tenantId)) return { error: "Tenant inexistente ou desativado." };
@@ -114,6 +147,9 @@ function criarProduto(tenantId, input = {}) {
     const quantidadeMB = input.quantidadeMB == null || input.quantidadeMB === "" ? null : Number(input.quantidadeMB);
     if (quantidadeMB !== null && (!Number.isSafeInteger(quantidadeMB) || quantidadeMB < 1 || quantidadeMB > 10485760)) return { error: "Quantidade em MB inválida." };
 
+    const validade = normalizarValidadePacote(input.categoria, input.validadeDias);
+    if (validade.error) return { error: validade.error };
+
     const agora = Date.now();
     const product = {
         id: id("PROD"), tenantId,
@@ -121,6 +157,8 @@ function criarProduto(tenantId, input = {}) {
         descricao: cleanText(input.descricao, 500),
         precoMT: Math.round(precoMT * 100) / 100,
         quantidadeMB,
+        categoria: validade.categoria,
+        validadeDias: validade.validadeDias,
         sku: cleanText(input.sku, 50) || null,
         ativo: input.ativo !== false,
         criadoEmMs: agora, atualizadoEmMs: agora
@@ -135,25 +173,44 @@ function atualizarProduto(tenantId, productId, input = {}) {
     const product = db.storeProducts[productId];
     if (!product || product.tenantId !== tenantId) return { error: "Produto não encontrado." };
 
+    // Valida todas as alterações numa cópia. Um erro nunca pode deixar
+    // campos anteriores parcialmente modificados no objecto persistido.
+    const updated = { ...product };
+
     if (input.nome !== undefined) {
         const nome = cleanText(input.nome, 100);
         if (nome.length < 2) return { error: "Nome de produto inválido." };
-        product.nome = nome;
+        updated.nome = nome;
     }
-    if (input.descricao !== undefined) product.descricao = cleanText(input.descricao, 500);
+    if (input.descricao !== undefined) updated.descricao = cleanText(input.descricao, 500);
     if (input.precoMT !== undefined) {
         const price = Number(input.precoMT);
         if (!Number.isFinite(price) || price <= 0 || price > 100000000) return { error: "Preço inválido." };
-        product.precoMT = Math.round(price * 100) / 100;
+        updated.precoMT = Math.round(price * 100) / 100;
     }
     if (input.quantidadeMB !== undefined) {
         const quantidadeMB = input.quantidadeMB == null || input.quantidadeMB === "" ? null : Number(input.quantidadeMB);
         if (quantidadeMB !== null && (!Number.isSafeInteger(quantidadeMB) || quantidadeMB < 1 || quantidadeMB > 10485760)) return { error: "Quantidade em MB inválida." };
-        product.quantidadeMB = quantidadeMB;
+        updated.quantidadeMB = quantidadeMB;
     }
-    if (input.ativo !== undefined) product.ativo = input.ativo === true;
-    if (input.sku !== undefined) product.sku = cleanText(input.sku, 50) || null;
-    product.atualizadoEmMs = Date.now();
+    if (input.categoria !== undefined || input.validadeDias !== undefined) {
+        const validadeDiasInput = input.validadeDias !== undefined
+            ? input.validadeDias
+            : (input.categoria !== undefined ? null : updated.validadeDias);
+        const validade = normalizarValidadePacote(
+            input.categoria !== undefined ? input.categoria : updated.categoria,
+            validadeDiasInput,
+            updated
+        );
+        if (validade.error) return { error: validade.error };
+        updated.categoria = validade.categoria;
+        updated.validadeDias = validade.validadeDias;
+    }
+    if (input.ativo !== undefined) updated.ativo = input.ativo === true;
+    if (input.sku !== undefined) updated.sku = cleanText(input.sku, 50) || null;
+    updated.atualizadoEmMs = Date.now();
+
+    Object.assign(product, updated);
     db.save();
     return { ok: true, produto: product };
 }
@@ -173,7 +230,9 @@ function catalogoPublico(slug) {
             }))
         },
         produtos: listarProdutos(loja.tenantId, false).map(p => ({
-            id: p.id, nome: p.nome, descricao: p.descricao, precoMT: p.precoMT, quantidadeMB: p.quantidadeMB ?? null, sku: p.sku
+            id: p.id, nome: p.nome, descricao: p.descricao, precoMT: p.precoMT,
+            quantidadeMB: p.quantidadeMB ?? null, categoria: p.categoria || "NAO_DEFINIDA",
+            validadeDias: p.validadeDias ?? null, sku: p.sku
         }))
     };
 }
@@ -197,9 +256,16 @@ function criarPedidoPublico(slug, input = {}, idempotencyKey = null) {
         const product = db.storeProducts[productId];
         if (!product || product.tenantId !== loja.tenantId || product.ativo !== true) return { error: "Um produto do carrinho já não está disponível." };
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) return { error: "Quantidade inválida." };
+        const validade = normalizarValidadePacote(product.categoria, product.validadeDias, product);
+        if (validade.error) return { error: `O pacote "${product.nome}" não pode ser vendido: ${validade.error}` };
         const lineTotal = Math.round(product.precoMT * quantity * 100) / 100;
         totalMT = Math.round((totalMT + lineTotal) * 100) / 100;
-        items.push({ productId, nome: product.nome, quantidadeMB: product.quantidadeMB ?? null, precoUnitarioMT: product.precoMT, quantity, totalMT: lineTotal });
+        items.push({
+            productId, nome: product.nome, quantidadeMB: product.quantidadeMB ?? null,
+            categoria: validade.categoria,
+            validadeDias: validade.validadeDias,
+            precoUnitarioMT: product.precoMT, quantity, totalMT: lineTotal
+        });
     }
     if (totalMT <= 0 || totalMT > 1000000000) return { error: "Valor total do pedido inválido." };
 
@@ -240,22 +306,44 @@ function criarPedidoPublico(slug, input = {}, idempotencyKey = null) {
     return { ok: true, idempotente: false, pedido: order };
 }
 
+function sincronizarPedidosAntesDeResponder(pedidos) {
+    let alterou = false;
+    for (const order of pedidos) {
+        if (orderFulfillmentService.sincronizarEstadoPedido(order)) alterou = true;
+    }
+    if (alterou) db.save();
+    return pedidos;
+}
+
 function listarPedidos(tenantId) {
     ensureCollections();
-    return Object.values(db.storeOrders)
+    const pedidos = Object.values(db.storeOrders)
         .filter(o => o.tenantId === tenantId)
         .sort((a, b) => b.criadoEmMs - a.criadoEmMs);
+    return sincronizarPedidosAntesDeResponder(pedidos);
 }
 
 function todosPedidos() {
     ensureCollections();
-    return Object.values(db.storeOrders).sort((a, b) => b.criadoEmMs - a.criadoEmMs);
+    const pedidos = Object.values(db.storeOrders)
+        .sort((a, b) => b.criadoEmMs - a.criadoEmMs);
+    return sincronizarPedidosAntesDeResponder(pedidos);
 }
 
 function resolverPagamento(orderId, decision, note, reference, actor = "admin") {
     ensureCollections();
     const order = db.storeOrders[orderId];
     if (!order) return { error: "Pedido não encontrado.", status: 404 };
+    // A regra de decisão única pertence ao serviço central, não apenas às rotas.
+    // Assim, qualquer chamador interno também fica impedido de substituir uma
+    // decisão final de pagamento já registada.
+    if (order.pagamentoEstado !== "PENDENTE_VERIFICACAO") {
+        return {
+            error: "Este pedido já recebeu uma decisão de pagamento. A decisão não pode ser substituída.",
+            code: "ORDER_ALREADY_REVIEWED",
+            status: 409
+        };
+    }
     if (!['CONFIRMADO', 'REJEITADO'].includes(decision)) return { error: "Decisão inválida." };
     if (String(note || "").trim().length < 5) return { error: "Informe o motivo da verificação (mínimo 5 caracteres)." };
     order.pagamentoEstado = decision === "CONFIRMADO" ? "CONFIRMADO_MANUALMENTE" : "REJEITADO_MANUALMENTE";
