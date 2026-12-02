@@ -84,7 +84,7 @@ internal object UssdDialogClassifier {
         if (!contextoPromocional) return null
 
         val padrao = Regex(
-            """(?:^|\\s)([12])\\s*[.)\\-:]\\s*(.*?)(?=(?:\\s+[12]\\s*[.)\\-:])|$)""",
+            """(?:^|\s)([12])\s*[.)\-:]\s*(.*?)(?=(?:\s+[12]\s*[.)\-:])|$)""",
             setOf(RegexOption.DOT_MATCHES_ALL)
         )
         val opcoes = padrao.findAll(normalizado).map { resultado ->
