@@ -16,7 +16,7 @@ ed87226ba6552b7ec137695cf394293daa89bc031cc1eb77841d326ffc0f1bb3  ./android/agen
 afb317bf0ce4acb15910f778a67f4fd563247f522945055b589847e40448a13e  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdResultadoClassifier.kt
 2cbf650422d8a3a23efbb7f09846f8cc220906b4de87233f6d417bd380e63cb7  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdRoteiro.kt
 6d30ab4f6062830d24f914b42528d28697d20be8422667376b6af9f7330dd3d9  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdSender.kt
-87106a81f8d38526db03e4eea2b2f561fd773b83cf2ae8ce1ba85b1a7bcbf0df  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/VodacomUssdProtocol.kt
+31f2f209fca7167593847cc1cce70290b0b7ec820866f1b5f541472484f4789b  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/VodacomUssdProtocol.kt
 9f9f786648959dd21b820e53e48a329ec7f36fb50c2eef452b364ca05f9d094a  ./android/agent/app/src/main/res/drawable/bg_aurora_strip.xml
 895fc36e37c2cd93dd2cf4d16872c3f675ab7cd88599700fb41bf2baad74ad7d  ./android/agent/app/src/main/res/drawable/bg_badge_hero.xml
 aa662619b303d9458a6b8c51491f4f5cc80bea064b1bdbf4d1903bf04531872e  ./android/agent/app/src/main/res/drawable/bg_badge_safe.xml
@@ -38,7 +38,7 @@ d2746c7f69088ec679745c4a88f631fb22a51958da8ab5ae47c13d23f7f717b5  ./android/agen
 fd922aad4c66a6e7268384ec8b531f4743e3f56a08ea322d1599e2846d4973e2  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 384c36630d1609a06ace55ae0dabad626d5ffcbb7f782d271c0cdf0f347f9efc  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdResultadoClassifierTest.kt
 8477a89f6c04e7c9b496be21b5bc27b0630cdb2ea7a74e4506150b4a9cca6bfe  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdRoteiroTest.kt
-5e22779c669d758ca18c8bec274b43ddba0a252b50c17c038c1eedf703b85fba  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
+8187cdb3863fe5db87f33b70ab33bfbae40ddf683698c872cfce271687f537e2  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
 cd9a771cb2ca6bf46798b93491ae548f46b17736be28e57be2ec313bc64b871e  ./android/agent/build.gradle.kts
 5ff4359bb22b9436ec644207f9240f4e47b9a733fe03ba402c77944a05283574  ./android/agent/gradle.properties
 efa4245a68c56c8bb873611ade567981727262d994b419f77d1be873ad6ffd02  ./android/agent/gradle/wrapper/gradle-wrapper.properties
@@ -384,4 +384,4 @@ f84829eb4120991a4142c33f033b44562992f0eec4b299e3afce055603593c6a  ./platform/tes
 4cbcb0b257edbadb53b457592076e3dece74a1bc91c0b23d65ed00efc624beba  ./platform/test/whatsapp-payment-review.test.js
 6924697c2f230a28207965f09f9593bee2aadd5c3060b0902e6f628b094c617d  ./platform/test/whatsapp-preflight-command.test.js
 67879b6350674d5ff05d901f19f53cce2776a91f90a30ddd0d1152ca2324bac7  ./platform/test/whatsapp-preflight.test.js
-18d95d2dc0c907bca82c367bc638621891d947d9bb8722f60a91a84db63f11de  ./README.md
+d1d4b144e12d11ece140d815acbc6e900fc91ef06685714c3a7282d633081a8e  ./README.md
