@@ -109,7 +109,7 @@ O Agent usa foreground service `dataSync`. Em apps target API 35+, Android 15 li
 - Consulta de saldo: `*100#` apresenta Internet/MB, SMS, bónus, crédito e Jackpot. O parser só aceita a quota de Internet quando a resposta a identifica inequivocamente; SMS, bónus, crédito e Jackpot nunca são convertidos em MB.
 - Na consulta `*100#`, o Agent só escolhe uma opção de promoção quando o próprio rótulo identifica inequivocamente `Cancelar`/`Recusar` (opção 1 ou 2). Depois, fecha a mensagem seguinte apenas por um botão clicável exacto `OK` e apenas se o texto não pedir compra, pagamento, subscrição ou outra decisão. Menus ambíguos ficam para revisão manual.
 - Transferência de Internet: `*162#` → opção `7` → opção `2` → quantidade em MB → número de destino.
-- Transferência de saldo monetário: `*111#` → opção `11` → opção `4` → introduzir `quantidade número_de_destino` (quantidade e número separados por espaço). É um fluxo separado da transferência de Internet; a rota está registada, mas a automação monetária ainda exige implementação e validação próprias.
+- Transferência de saldo monetário: `*100#` → opção `11` → opção `4` → introduzir `quantidade número_de_destino` (quantidade e número separados por espaço). É um fluxo separado da transferência de Internet; a rota está registada, mas a automação monetária ainda exige implementação e validação próprias.
 - Limites operacionais informados: 100 MB a 10.240 MB por transferência, até 10 transferências por dia e validade de 24 horas para os megas transferidos.
 - `*131#` não faz parte do protocolo autorizado.
 - A confirmação da operação continua dependente de evidência inequívoca da rede e validação do Backend. Qualquer resposta inesperada fica em `PENDENTE_REVISAO`; não repetir automaticamente.
