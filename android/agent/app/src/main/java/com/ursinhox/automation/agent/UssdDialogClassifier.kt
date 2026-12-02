@@ -107,12 +107,14 @@ internal object UssdDialogClassifier {
         val normalizado = normalizar(texto)
         if (normalizado.isBlank()) return false
         val termosDeRisco = listOf(
-            "confirmar transferencia", "confirm transfer", "comprar", "purchase",
-            "buy", "pagar", "pagamento", "payment", "subscrever", "subscription",
-            "ativar", "activate", "renovar", "renew", "taxa", "taxas", "custo",
-            "fee", "charged", "debitado", "cobrar", "transferir agora",
-            "introduza", "digite", "responda", "selecione", "escolha",
-            "press 1", "reply with", "enter the"
+            "confirmar", "confirmacao", "confirmation", "deseja", "pretende",
+            "continuar", "continue", "proceed", "aceitar", "accept",
+            "comprar", "purchase", "buy", "pagar", "pagamento", "payment",
+            "subscrever", "subscription", "ativar", "ativad", "activate",
+            "renovar", "renew", "taxa", "taxas", "custo", "fee", "charged",
+            "debitado", "cobrar", "transferir agora", "introduza", "digite",
+            "responda", "selecione", "option", "opcao", "press 1",
+            "reply with", "enter the"
         )
         return termosDeRisco.none(normalizado::contains)
     }
