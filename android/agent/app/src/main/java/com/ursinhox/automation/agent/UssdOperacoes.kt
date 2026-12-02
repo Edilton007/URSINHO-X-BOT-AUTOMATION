@@ -145,7 +145,7 @@ object UssdOperacoes {
         // mensal e transferível. Não confundimos SMS, bónus ou Jackpot com MB.
         // Se o texto não permitir identificar essa quota sem ambiguidade,
         // devolvemos null e o Backend mantém a operação bloqueada/revisão.
-        val iniciado = UssdRoteiro.iniciar(emptyList())
+        val iniciado = UssdRoteiro.iniciarConsultaSaldo()
         if (!iniciado) {
             callback(null)
             return
@@ -176,7 +176,7 @@ object UssdOperacoes {
             return
         }
         if (!preservarHistorico) UssdRoteiro.limparHistorico()
-        val iniciado = UssdRoteiro.iniciar(emptyList())
+        val iniciado = UssdRoteiro.iniciarConsultaSaldo()
         if (!iniciado) {
             callback(LeituraSaldo(null, null))
             return
