@@ -19,7 +19,7 @@ class UssdDialogClassifierTest {
         assertEquals(
             "1",
             UssdDialogClassifier.opcaoCancelarPromocaoConsulta(
-                "Promoção especial\\n1. Cancelar promoção\\n2. Ver oferta"
+                "Promoção especial: 1. Cancelar promoção 2. Ver oferta"
             )
         )
     }
