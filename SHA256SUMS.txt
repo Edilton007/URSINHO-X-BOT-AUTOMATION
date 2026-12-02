@@ -88,8 +88,8 @@ b7f046bab0cea3be37d42b29787e5ffbc7c34a6c795601e5f18a4dcb4064850a  ./platform/doc
 5dc5d8d640a212c9d6184921ba103b186f50e0fed9ee716c53e6b312b400d747  ./platform/eng.traineddata
 a9a3d59a794bd55f40c05b83cf3d1fb4c4f25a523d5f4cfd5b118e5bbf42dfe4  ./platform/LEIA-PRIMEIRO-URSINHO-X-BOT-V2.md
 d72d9f5ef3ccf601dd17ea3c99fa70b7dfb5907783afc5ca2efa3a263e47a869  ./platform/master-admin/index.html
-56e26634389164042c21c9ee33a89eb0a6001856d33e7224fa71564eba377a57  ./platform/package-lock.json
-0b0fad07bd23f93c22f59c6959220af37a81469a141a0d95d3ce7d739e821ecf  ./platform/package.json
+22a0ff7f99d0393a8093481db930e9209131195cdc39723c093ca7ee977a89a3  ./platform/package-lock.json
+a99c37f1b1faa4de309fb62e3db45e7f8aca0ac8fd97bebca378a901aa1e3c59  ./platform/package.json
 e2e506b64d4c87f22c6d3b0ec021882e5adf16df89c9ceda5c306d5a2e4d8b9e  ./platform/painel/index.html
 c4b87acec13e66cf1b25c85e54fa9b72f33faf6534ae1faff3f392eb35c055b9  ./platform/painel/src/app.js
 614221e36cd8b124bf8ce536aea05221ca82da13d96892293fb287f768c2b545  ./platform/painel/src/style.css

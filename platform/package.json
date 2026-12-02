@@ -43,6 +43,7 @@
     "qrcode": "^1.5.4",
     "qrcode-terminal": "^0.12.0",
     "tesseract.js": "^7.0.0",
+    "ws": "^8.23.1",
     "youtube-dl-exec": "^3.0.10",
     "ytdlp-nodejs": "^3.4.5"
   },
