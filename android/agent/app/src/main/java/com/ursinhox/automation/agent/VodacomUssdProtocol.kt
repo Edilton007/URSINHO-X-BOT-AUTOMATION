@@ -2,7 +2,7 @@ package com.ursinhox.automation.agent
 
 /**
  * Protocolo USSD Vodacom informado pelo responsável operacional.
- * Consulta de saldos: *100# (megas, SMS, bónus e Jackpot).
+ * Consulta de saldos: *100# (Internet/MB, SMS, bónus, crédito e Jackpot).
  * Transferência de Internet: *162# → 7 → 2 → quantidade → destino.
  *
  * A confirmação final só é enviada quando a rede apresenta explicitamente
