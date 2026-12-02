@@ -11,7 +11,7 @@
 38aafdc023041a871ed8800693759ecdb8d5a039005dc8038ba47e4c7f631773  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/SaldoParser.kt
 79aff2883afbedf3faaf222e3e9db9510c4759d49795c645c9a57384f8b1017b  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/SimManager.kt
 df02b775eaccb3c8d9f8928fdc7d43dbf5fc2a8ebedf9b6ee65a0a5461c397df  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdAccessibilityService.kt
-3219521c13234d17bf714bd743c36c02f44ebdd93c29677c51c8dffbc9f77b66  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
+90654b920cd0ac16cc021a79e33ce70cd23f71c906d86f4bbf381f17cb87ca96  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 798f77492005e6ca10543952263885a0b0aa6c9b77bff9fe0bf6b25e53c0e3a8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdOperacoes.kt
 afb317bf0ce4acb15910f778a67f4fd563247f522945055b589847e40448a13e  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdResultadoClassifier.kt
 1bdc8b3fa3d00d0c382fa03d5116126372acab4ae7882bbaf26d513f2c0fcaa3  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdRoteiro.kt
@@ -35,7 +35,7 @@ f7fa4ede87af9c8061d7965da9d287cf7b5249101ba77ab668cd5f631ee6d1a5  ./android/agen
 d2746c7f69088ec679745c4a88f631fb22a51958da8ab5ae47c13d23f7f717b5  ./android/agent/app/src/main/res/xml/accessibility_service_config.xml
 70be3d789ac8cb2abf91db9ddb4797038c7898b88c959c2d171d959084cd6837  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/OperadoraVodacomTest.kt
 920bbbe99d4b7b15b07678d5c256fb732aa11c30be93a0458e64f96bd0fb099f  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/SaldoParserTest.kt
-e9212c5031c131a81204ce5d6f1492f25cecac32ab6a7566de7e257142f9ac12  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
+373fa611196ad119dcf716660bc1b62da67808c2389e9c01c37cd608acf6270c  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 384c36630d1609a06ace55ae0dabad626d5ffcbb7f782d271c0cdf0f347f9efc  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdResultadoClassifierTest.kt
 8477a89f6c04e7c9b496be21b5bc27b0630cdb2ea7a74e4506150b4a9cca6bfe  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdRoteiroTest.kt
 67c864839c028af72003b2fc348d543a3bc3c75e155019dd6471021b6d38dcbd  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
