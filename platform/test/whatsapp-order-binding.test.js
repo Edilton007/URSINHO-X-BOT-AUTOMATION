@@ -64,6 +64,28 @@ test("lista apenas pedidos dos grupos autorizados e devolve campos comerciais se
     assert.deepEqual(sales.listarPedidosAutomationPorGrupos(["not-a-group@g.us"]), []);
 });
 
+test("agrega pedidos de mais de três grupos sem misturar grupos externos", () => {
+    const tenantGroups = [];
+    let tenantOrderIds = [];
+    for (let i = 1; i <= 5; i += 1) {
+        const groupId = `123456789-223456789${i}@g.us`;
+        tenantGroups.push(groupId);
+        const created = criarPedido(groupId, `25884444446${i}@s.whatsapp.net`);
+        assert.equal(created.ok, true);
+        tenantOrderIds.push(created.pedido.id);
+    }
+
+    const externalGroup = "123456789-3234567899@g.us";
+    const external = criarPedido(externalGroup, "258844444499@s.whatsapp.net");
+    assert.equal(external.ok, true);
+
+    const listed = sales.listarPedidosAutomationPorGrupos(tenantGroups);
+    assert.equal(listed.length, 5);
+    assert.deepEqual(new Set(listed.map(item => item.id)), new Set(tenantOrderIds));
+    assert.ok(listed.every(item => tenantGroups.includes(item.groupId)));
+    assert.equal(listed.some(item => item.groupId === externalGroup), false);
+});
+
 test("associa comprovativo apenas com valor exacto e método oferecido", () => {
     const groupId = "123456789-1234567891@g.us";
     const sender = "258844444445@s.whatsapp.net";
