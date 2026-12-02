@@ -1,6 +1,8 @@
 package com.ursinhox.automation.agent
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -10,6 +12,67 @@ class UssdDialogClassifierTest {
     fun reconheceAvisoPromocionalMostradoPelaOperadora() {
         val texto = "We are very sorry we couldnt guess the best offer for you today! Dial now *109# and get your favorite."
         assertTrue(UssdDialogClassifier.deveFecharComOk(texto))
+    }
+
+    @Test
+    fun selecionaOpcaoUmQuandoRotuloDaPromocaoDizCancelar() {
+        assertEquals(
+            "1",
+            UssdDialogClassifier.opcaoCancelarPromocaoConsulta(
+                "Promoção especial\\n1. Cancelar promoção\\n2. Ver oferta"
+            )
+        )
+    }
+
+    @Test
+    fun selecionaOpcaoDoisQuandoRotuloDaPromocaoDizCancelar() {
+        assertEquals(
+            "2",
+            UssdDialogClassifier.opcaoCancelarPromocaoConsulta(
+                "Oferta disponível: 1. Aceitar oferta  2. Cancelar"
+            )
+        )
+    }
+
+    @Test
+    fun naoAdivinhaOpcaoQuandoMenuNaoExplicitaCancelamento() {
+        assertNull(
+            UssdDialogClassifier.opcaoCancelarPromocaoConsulta(
+                "Promoção: 1. Sim  2. Não"
+            )
+        )
+    }
+
+    @Test
+    fun naoTrataMenuComDuasOpcoesDeCancelamentoComoInequivoco() {
+        assertNull(
+            UssdDialogClassifier.opcaoCancelarPromocaoConsulta(
+                "Oferta: 1. Cancelar plano A  2. Cancelar plano B"
+            )
+        )
+    }
+
+    @Test
+    fun naoSelecionaCancelarForaDeContextoPromocional() {
+        assertNull(
+            UssdDialogClassifier.opcaoCancelarPromocaoConsulta(
+                "Menu: 1. Cancelar  2. Continuar"
+            )
+        )
+    }
+
+    @Test
+    fun aceitaMensagemInformativaAposCancelamentoMasBloqueiaCompraECobranca() {
+        assertTrue(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "A sua escolha foi registada. Prima OK."
+            )
+        )
+        assertFalse(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "Oferta ativada. Será debitado 20 MT. Prima OK."
+            )
+        )
     }
 
     @Test
