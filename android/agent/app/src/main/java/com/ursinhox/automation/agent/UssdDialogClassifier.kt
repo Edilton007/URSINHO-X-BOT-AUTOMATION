@@ -73,6 +73,51 @@ internal object UssdDialogClassifier {
     }
 
     /**
+     * Numa consulta *100#, só aceita cancelar uma promoção quando o próprio
+     * texto identifica a oferta e existe exactamente uma opção (1 ou 2)
+     * cujo rótulo diz explicitamente cancelar/recusar. Nunca adivinha pelo número.
+     */
+    fun opcaoCancelarPromocaoConsulta(texto: String): String? {
+        val normalizado = normalizar(texto)
+        val contextoPromocional = listOf("promocao", "oferta", "promotion", "offer")
+            .any(normalizado::contains)
+        if (!contextoPromocional) return null
+
+        val padrao = Regex(
+            """(?:^|\\s)([12])\\s*[.)\\-:]\\s*(.*?)(?=(?:\\s+[12]\\s*[.)\\-:])|$)""",
+            setOf(RegexOption.DOT_MATCHES_ALL)
+        )
+        val opcoes = padrao.findAll(normalizado).map { resultado ->
+            resultado.groupValues[1] to resultado.groupValues[2]
+        }.toList()
+        val cancelamentos = opcoes.filter { (_, rotulo) ->
+            listOf(
+                "cancelar", "cancel", "recusar", "reject", "decline",
+                "nao aderir", "no thanks", "nao quero"
+            ).any(rotulo::contains)
+        }
+        return cancelamentos.singleOrNull()?.first
+    }
+
+    /**
+     * O ecrã seguinte ao cancelamento só pode ser fechado se for informativo.
+     * O serviço ainda exige um controlo clicável identificado exactamente como OK.
+     */
+    fun mensagemSeguraAposCancelarPromocao(texto: String): Boolean {
+        val normalizado = normalizar(texto)
+        if (normalizado.isBlank()) return false
+        val termosDeRisco = listOf(
+            "confirmar transferencia", "confirm transfer", "comprar", "purchase",
+            "buy", "pagar", "pagamento", "payment", "subscrever", "subscription",
+            "ativar", "activate", "renovar", "renew", "taxa", "taxas", "custo",
+            "fee", "charged", "debitado", "cobrar", "transferir agora",
+            "introduza", "digite", "responda", "selecione", "escolha",
+            "press 1", "reply with", "enter the"
+        )
+        return termosDeRisco.none(normalizado::contains)
+    }
+
+    /**
      * Indica que a operadora já terminou esta sessão. Não significa sucesso
      * validado: apenas permite encerrar o roteiro local e recolher o saldo final.
      */
