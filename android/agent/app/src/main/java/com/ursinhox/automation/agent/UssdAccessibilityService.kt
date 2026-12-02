@@ -92,6 +92,41 @@ class UssdAccessibilityService : AccessibilityService() {
 
         log("Ecrã USSD detetado:\n$textoDialogo")
 
+        // Em *100#, cancelar promoção só é permitido quando o rótulo da opção
+        // 1/2 diz explicitamente CANCELAR/RECUSAR. Nunca inferimos pelo número.
+        if (campoTexto != null && UssdRoteiro.consultaSaldoAtiva) {
+            val opcaoCancelar = UssdDialogClassifier.opcaoCancelarPromocaoConsulta(textoDialogo)
+            if (opcaoCancelar != null) {
+                if (preencherEEnviar(root, campoTexto, opcaoCancelar)) {
+                    UssdRoteiro.marcarPromocaoCanceladaAguardandoOk()
+                    log("Promoção identificada na consulta *100#: opção explícita de cancelamento enviada ($opcaoCancelar). Aguardando mensagem informativa com botão OK.")
+                } else {
+                    log("A opção de cancelamento foi identificada, mas não foi possível enviá-la. Consulta interrompida para revisão.")
+                    UssdRoteiro.parar()
+                }
+                return
+            }
+        }
+
+        // Após esse cancelamento, fecha apenas a mensagem seguinte se for
+        // informativa, sem decisão comercial, e tiver um botão exacto OK.
+        if (campoTexto == null && UssdRoteiro.aguardaOkAposCancelarPromocao) {
+            if (!UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(textoDialogo)) {
+                log("A mensagem após cancelar a promoção contém um pedido de decisão ou operação. Nenhum OK foi pressionado; revisão manual necessária.")
+                UssdRoteiro.parar()
+                return
+            }
+            val botaoOkAposCancelamento = encontrarBotaoOk(root)
+            if (botaoOkAposCancelamento?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+                UssdRoteiro.consumirOkAposCancelarPromocao()
+                log("Mensagem informativa após cancelamento fechada pelo botão exacto OK. A consulta *100# continua.")
+            } else {
+                log("Mensagem após cancelamento reconhecida, mas não foi encontrado um botão clicável exacto OK. Consulta interrompida para revisão.")
+                UssdRoteiro.parar()
+            }
+            return
+        }
+
         if (campoTexto == null && UssdDialogClassifier.deveFecharComOk(textoDialogo)) {
             // Só fecha diálogos informativos conhecidos. Um OK associado a
             // confirmação, compra, cobrança ou escolha nunca chega a este ramo.
