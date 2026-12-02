@@ -13,8 +13,8 @@ class VodacomUssdProtocolTest {
     }
 
     @Test
-    fun usaCodigo100EOpcoes11E4ParaTransferenciaDeSaldoMonetario() {
-        assertEquals("*100#", VodacomUssdProtocol.CODIGO_TRANSFERENCIA_SALDO)
+    fun usaCodigo111EOpcoes11E4ParaTransferenciaDeSaldoMonetario() {
+        assertEquals("*111#", VodacomUssdProtocol.CODIGO_TRANSFERENCIA_SALDO)
         assertEquals("11", VodacomUssdProtocol.OPCAO_TRANSFERENCIA_SALDO_PRINCIPAL)
         assertEquals("4", VodacomUssdProtocol.OPCAO_TRANSFERENCIA_SALDO_SECUNDARIA)
     }
