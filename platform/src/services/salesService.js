@@ -888,7 +888,7 @@ function associarComprovativoAoPedidoAutomation(groupId, sender, proof) {
  * Nunca devolve métodos de pagamento completos, texto OCR ou dados internos.
  */
 function listarPedidosAutomationPorGrupos(groupIds = []) {
-    if (!Array.isArray(groupIds) || groupIds.length > 3) return [];
+    if (!Array.isArray(groupIds)) return [];
     const db = loadSales();
     const pedidos = [];
 
