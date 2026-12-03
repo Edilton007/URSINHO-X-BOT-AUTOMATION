@@ -36,7 +36,7 @@ function prepararTenant(nome, deviceNome) {
   return { tenant, device };
 }
 
-test("falha na parte 1 cancela as partes seguintes ainda não alocadas e o pedido fica FALHOU", () => {
+test("falha na parte 1 envia partes seguintes não executadas para revisão", () => {
   const { tenant, device } = prepararTenant("Tenant Pedido Grande", "device-pedido-grande");
 
   const criado = operations.criarPedido(tenant.id, device.id, 30720, "258841234567");
@@ -56,14 +56,16 @@ test("falha na parte 1 cancela as partes seguintes ainda não alocadas e o pedid
 
   operations.reprocessarPendentes(tenant.id);
 
-  assert.equal(p2.estado, "FALHOU");
-  assert.equal(p3.estado, "FALHOU");
-  assert.match(p2.motivoFalha, /parte 1 deste pedido falhou/);
+  assert.equal(p2.estado, "PENDENTE_REVISAO");
+  assert.equal(p3.estado, "PENDENTE_REVISAO");
+  assert.equal(p2.motivoPendenteRevisao, "SUBOP_CANCELADA_SEM_EXECUCAO");
+  assert.equal(p3.motivoPendenteRevisao, "SUBOP_CANCELADA_SEM_EXECUCAO");
+  assert.equal(operations.listarPedidos(tenant.id)[0].estado, "PENDENTE_REVISAO");
   assert.equal(p2.taskId, null);
   assert.equal(operations.listarPedidos(tenant.id)[0].estado, "FALHOU");
 });
 
-test("parte anterior concluída não é tocada e a seguinte à falhada é cancelada", () => {
+test("parte anterior concluída não é tocada e a parte dependente vai para revisão", () => {
   const { tenant, device } = prepararTenant("Tenant Pedido Parcial", "device-pedido-parcial");
 
   const criado = operations.criarPedido(tenant.id, device.id, 30720, "258841234568");
@@ -80,11 +82,11 @@ test("parte anterior concluída não é tocada e a seguinte à falhada é cancel
 
   assert.equal(p1.estado, "CONCLUIDA");
   assert.equal(p2.estado, "FALHOU");
-  assert.equal(p3.estado, "FALHOU");
-  assert.match(p3.motivoFalha, /parte 2 deste pedido falhou/);
+  assert.equal(p3.estado, "PENDENTE_REVISAO");
+  assert.equal(p3.motivoPendenteRevisao, "SUBOP_CANCELADA_SEM_EXECUCAO");
 });
 
-test("com execução desativada as partes órfãs também são canceladas e nenhuma tarefa é criada", () => {
+test("com execução desativada partes não executadas vão para revisão e nenhuma tarefa é criada", () => {
   const { tenant, device } = prepararTenant("Tenant Pedido Desativado", "device-pedido-desativado");
   const criado = operations.criarPedido(tenant.id, device.id, 20480, "258841234569");
   const pedido = db.pedidos[criado.pedido.id];
@@ -100,6 +102,7 @@ test("com execução desativada as partes órfãs também são canceladas e nenh
   } finally {
     process.env.AUTOMATION_ALLOW_EXECUTION = "true";
   }
-  assert.equal(p2.estado, "FALHOU");
+  assert.equal(p2.estado, "PENDENTE_REVISAO");
+  assert.equal(p2.motivoPendenteRevisao, "SUBOP_CANCELADA_SEM_EXECUCAO");
   assert.equal(p2.taskId, null);
 });

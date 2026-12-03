@@ -68,7 +68,7 @@ function canceladas(pedidoId) {
   return db.auditoria.filter((a) => a.acao === "SUBOPERACAO_CANCELADA" && a.pedidoId === pedidoId);
 }
 
-test("falha comprovada pelo fluxo real de registrarResultado cancela as partes seguintes", () => {
+test("falha comprovada envia partes seguintes não executadas para revisão", () => {
   const { tenant, pedido, partes, device } = prepararPedido();
   const [p1, p2, p3] = partes;
 
@@ -77,15 +77,16 @@ test("falha comprovada pelo fluxo real de registrarResultado cancela as partes s
   assert.equal(resultado.ok, true, JSON.stringify(resultado));
   assert.equal(resultado.estado, "FALHOU");
   assert.equal(p1.estado, "FALHOU");
-  assert.equal(p2.estado, "FALHOU");
-  assert.equal(p3.estado, "FALHOU");
-  assert.match(p2.motivoFalha, /parte 1 deste pedido falhou/);
+  assert.equal(p2.estado, "PENDENTE_REVISAO");
+  assert.equal(p3.estado, "PENDENTE_REVISAO");
+  assert.equal(p2.motivoPendenteRevisao, "SUBOP_CANCELADA_SEM_EXECUCAO");
+  assert.equal(p3.motivoPendenteRevisao, "SUBOP_CANCELADA_SEM_EXECUCAO");
   assert.equal(p2.taskId, null);
   assert.equal(p3.taskId, null);
   assert.equal(Object.values(db.pendingTasks).filter((t) => t.tenantId === tenant.id).length, 0);
   assert.equal(canceladas(pedido.id).length, 2);
   assert.ok(canceladas(pedido.id).every((a) => a.tenantId === tenant.id));
-  assert.equal(operations.listarPedidos(tenant.id)[0].estado, "FALHOU");
+  assert.equal(operations.listarPedidos(tenant.id)[0].estado, "PENDENTE_REVISAO");
 
   // Falha não consome o limite diário do SIM.
   const sim = Object.values(db.sims).find((s) => s.deviceId === device.id);
@@ -126,7 +127,7 @@ test("lease expirado (PENDENTE_REVISAO real) não cancela as partes seguintes", 
   assert.equal(canceladas(pedido.id).length, 0);
 });
 
-test("resolverRevisao FALHOU pelo fluxo real cancela as seguintes e repetir chamadas não duplica auditoria", () => {
+test("resolverRevisao FALHOU envia partes não executadas para revisão sem duplicar auditoria", () => {
   const { tenant, pedido, partes, device } = prepararPedido();
   const [p1, p2, p3] = partes;
 
@@ -140,9 +141,10 @@ test("resolverRevisao FALHOU pelo fluxo real cancela as seguintes e repetir cham
   assert.equal(resolvido.ok, true, JSON.stringify(resolvido));
 
   assert.equal(p1.estado, "FALHOU");
-  assert.equal(p2.estado, "FALHOU");
-  assert.equal(p3.estado, "FALHOU");
+  assert.equal(p2.estado, "PENDENTE_REVISAO");
+  assert.equal(p3.estado, "PENDENTE_REVISAO");
   assert.equal(canceladas(pedido.id).length, 2);
+  assert.equal(operations.listarPedidos(tenant.id)[0].estado, "PENDENTE_REVISAO");
 
   const totalAuditoria = db.auditoria.length;
   for (let i = 0; i < 3; i++) operations.reprocessarPendentes(tenant.id);
@@ -180,7 +182,7 @@ test("chamadas repetidas com a execução desativada não duplicam a auditoria",
   const [p1, p2] = partes;
 
   executarParte(device, p1, EVIDENCIA_FALHA_CONFIRMADA);
-  assert.equal(p2.estado, "FALHOU");
+  assert.equal(p2.estado, "PENDENTE_REVISAO");
   const totalAuditoria = db.auditoria.length;
 
   process.env.AUTOMATION_ALLOW_EXECUTION = "false";

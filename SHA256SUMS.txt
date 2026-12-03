@@ -79,8 +79,8 @@
 33d8e066c31ba949130bee33308fb63e605c1bfc4ae07858b36cb8f3d7eec4cc  ./android/agent/app/src/main/res/values/colors.xml
 33d8e066c31ba949130bee33308fb63e605c1bfc4ae07858b36cb8f3d7eec4cc  ./android/tenant-app/app/src/main/res/values/colors.xml
 340032177c629aeaa5fe9e73be4e736562da5d21a32f8080b0e86e27a4f3691f  ./platform/src/commands/admin/delete.js
+349b2d842e07560fca6930b4bb355350e9f7da182753f3d2f19154aecd3a2981  ./platform/test/financial-operation-integration.test.js
 3564239dfc0db5d4c93571de2b32fb838dbfdcc74d38ccdf9a82febd8c9f7ead  ./platform/src/services/userService.js
-362ca5b82c67dfc21b45321b9c0be49bea4a0444babbb1e127aa205162e22578  ./platform/test/order-orphan-flows.test.js
 3670b5a40520a58de00b6c41d1c1b5b5343be74432875c6e52c9293c4c90b34f  ./platform/src/commands/main/menuvendas.js
 36d549fd307f2afd3afc55ce139a026c92e5c15e1c09a668ce060933353e3483  ./platform/scripts/setup-ytdlp.js
 371298c8c71e26ac5262a53adaee3054dfd371805583ed78fc8b3c79be41c95a  ./platform/src/commands/main/agendar.js
@@ -128,7 +128,6 @@
 4fc3cf17458d3a691a5239dbe6ae1f1ba8d125bd74fc1ca2eb43936f0fbb20b2  ./platform/src/core/multisession/SessionManager.js
 5142fda4f90bcac6b369e970efc27e4499eb89d4de84e50e3d2eb3e7e7f882d6  ./android/agent/app/src/main/res/drawable/ic_launcher.xml
 540658d385525b5fc22c2b7c195208ef6a753fa22d1414025dc825b06e412f75  ./android/agent/README.md
-54210dc0d864df134b9c4e6e9f249b083f6d67c67a06f79b923bfaec2bed036c  ./platform/test/order-orphan-parts.test.js
 557e4773fcd3a6eed9054bd77de2962388c40b5a4708755a39db18c4e1c46a00  ./platform/src/commands/admin/antifoto.js
 55a0946719ea43c057c6234e207baaa3a2f69e02649adadb479dcb2cbba1642a  ./platform/src/commands/main/ler.js
 55e716402b78b68ed684a3216a49f66bdf578154d17bba86507493fc2ce4c9ae  ./platform/src/commands/admin/status.js
@@ -254,7 +253,6 @@
 a10198e988e1d9b19e022bd02866936a6468c05f114269f425ecd0cd770e98d0  ./platform/src/services/protectionService.js
 a424ceddb8a69bb9189471dd1503e1af08a09608e82b44ad1cbbb54298ef0d95  ./platform/src/commands/admin/abrir.js
 a4af87066ac414de7f783bf35ffee3ecc46855f5670121d859031572e3de3d49  ./platform/scripts/restaurar-backup-kv.js
-a62eb8de354f45835b92a3152a89bcdd3508a01f6d18957bb6a15d7bd257c3ff  ./platform/src/automation/services/operationService.js
 a7156213d9970abb71a5af5cc3293ec89f3f06217fb80b04839785cc83b1d5fe  ./platform/src/services/channelService.js
 a9605e391fc7129e29fe20efef1fb5d7f63756dcf7c91a4791c7610ba28014e1  ./android/agent/settings.gradle.kts
 a99c37f1b1faa4de309fb62e3db45e7f8aca0ac8fd97bebca378a901aa1e3c59  ./platform/package.json
@@ -263,7 +261,9 @@ aa662619b303d9458a6b8c51491f4f5cc80bea064b1bdbf4d1903bf04531872e  ./android/agen
 ab6a851557a876d5cb9099cd98785c92524a66385fbaff43da1db99f427c7980  ./platform/src/commands/admin/compra.js
 ab7e80e1a4e71d5368e5d610d7caa4bda61fddc42b40fcb20d9f666e23142ced  ./platform/src/commands/owner/alertas.js
 abab85833f0376a013fd7d1652ed6ddc5ae11a8a852b97622d2eaded6f3324c3  ./platform/automation/painel/loja.html
+abbedadc99aa4fd08e38d687627e0ab5b7884574e80d0dfb7b75237388d3a7cd  ./platform/test/order-orphan-flows.test.js
 ac7b39da272f8a9cfe26847126b0d6c685d99eae8ab3794e14ca98711728fff2  ./platform/src/commands/main/resumir.js
+aca5e0498d871aa25549e5e0534d8949deda3681294f140a03927e31c34ccf8e  ./platform/test/order-orphan-parts.test.js
 ae667e48cc067479e9600779e5a4c2e6694c41c8d207ef7f85cabd12439f1aa9  ./platform/README.md
 af2c7acbf09c46a8f9f1bce6533c9535d6891097a1db09afc578412f8ee339a3  ./platform/src/automation/services/simTelemetryService.js
 afb317bf0ce4acb15910f778a67f4fd563247f522945055b589847e40448a13e  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdResultadoClassifier.kt
@@ -347,6 +347,7 @@ e10f1f604b14f98e1887af1d778027b80544da33efd9eb6ff125ab8d9d2fb6d4  ./platform/src
 e1137d426aa43e6207b1703b154810bff863d25a8f2d729632220ab28e63c6f6  ./platform/src/automation/services/orderFulfillmentService.js
 e1ab9f642b56b22db3b1faea2d086680beff21d138c652754e906710063fecb9  ./platform/src/services/competitorScoring.js
 e2e506b64d4c87f22c6d3b0ec021882e5adf16df89c9ceda5c306d5a2e4d8b9e  ./platform/painel/index.html
+e37e06df9fb7e404e092fe8efd1518d409b0769519bb24c0a29844b1fa18f4c1  ./platform/src/automation/services/operationService.js
 e40b58676a6157fef0f7251191f46a1fb9eb3828a04967a36c13f0c89aa83bc3  ./platform/src/commands/main/menujogos.js
 e4bfc718330d70341c5d64e288d423a2d3ca64e957a1899ed80ea4cd759c7388  ./platform/automation/painel/index.html
 e4e1b473ea5ce7e4ebf7e655b0c3b4fbf035de573834a9a0ec017e749eee7d1d  ./platform/test/payment-fulfillment.test.js

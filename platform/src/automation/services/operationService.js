@@ -1057,8 +1057,8 @@ function resumoPedido(pedido) {
 
     let estado = "PENDENTE";
     if (subs.length && subs.every((o) => o.estado === "CONCLUIDA")) estado = "CONCLUIDA";
-    else if (falhado > 0) estado = "FALHOU";
     else if (emRevisao > 0) estado = "PENDENTE_REVISAO";
+    else if (falhado > 0) estado = "FALHOU";
 
     return {
         id: pedido.id,
