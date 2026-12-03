@@ -294,6 +294,20 @@ function createLedger({ file = null, now = Date.now } = {}) {
     return resposta(registar({ tenantId: t, customerId: c, tipo: TIPOS.AJUSTE, valorCentavos, idempotencyKey: chave, operationId: null, por: autor, motivo: razao }), false);
   }
 
+  function obterReserva({ tenantId, operationId }) {
+    const t = texto(tenantId, "tenantId");
+    const op = texto(operationId, "operationId");
+    const reserva = reservas.get(`${t}|${op}`);
+    return reserva ? Object.freeze({ tenantId: t, operationId: op, ...reserva }) : null;
+  }
+
+  function listarReservas() {
+    return [...reservas.entries()].map(([chave, reserva]) => {
+      const separador = chave.indexOf("|");
+      return Object.freeze({ tenantId: chave.slice(0, separador), operationId: chave.slice(separador + 1), ...reserva });
+    });
+  }
+
   function movimentos(tenantId, customerId) {
     const t = texto(tenantId, "tenantId");
     const c = texto(customerId, "customerId");
@@ -302,7 +316,7 @@ function createLedger({ file = null, now = Date.now } = {}) {
 
   carregar();
 
-  return { depositar, reservar, capturar, libertar, estornar, ajustar, saldo, movimentos };
+  return { depositar, reservar, capturar, libertar, estornar, ajustar, saldo, movimentos, obterReserva, listarReservas };
 }
 
 module.exports = { createLedger, LedgerError, TIPOS, mtParaCentavos };

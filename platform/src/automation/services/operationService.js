@@ -2,6 +2,8 @@ const crypto = require("crypto");
 const db = require("../database/automationDb");
 const simTelemetryService = require("./simTelemetryService");
 const tenantService = require("./tenantService");
+const financialGate = require("./financialGate");
+const operationSettlementService = require("./operationSettlementService");
 
 const LIMITE_DIARIO_PADRAO = 10;
 const MEGAS_MIN = 100;
@@ -210,7 +212,8 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
                 String(anterior.paymentOperator || "") === String(extra.paymentOperator || "") &&
                 String(anterior.grupoWhatsApp || "") === String(extra.grupoWhatsApp || "") &&
                 String(anterior.clienteWhatsApp || "") === String(extra.clienteWhatsApp || "") &&
-                JSON.stringify(anterior.pacotesSnapshot || null) === JSON.stringify(extra.pacotesSnapshot || null);
+                JSON.stringify(anterior.pacotesSnapshot || null) === JSON.stringify(extra.pacotesSnapshot || null) &&
+                JSON.stringify(anterior.financiamento || null) === JSON.stringify(extra.financiamento || null);
             if (!mesmosDados) {
                 return { error: "externalOrderId já utilizado com dados comerciais diferentes. Verifique a referência de pagamento; nenhuma nova transferência foi criada.", code: "EXTERNAL_ORDER_CONFLICT" };
             }
@@ -219,6 +222,10 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
     }
 
     const opId = genId("OP");
+    const reservaFinanceira = financialGate.reservarAntesDaAutorizacao({
+        tenantId, operationId: opId, financiamento: extra.financiamento
+    });
+    if (!reservaFinanceira.ok) return { error: reservaFinanceira.error, code: reservaFinanceira.code };
     const agora = Date.now();
     const permitido = execucaoPermitida();
     const destinoOk = destinoPermitido(destino);
@@ -263,7 +270,7 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
                         ? "Android Agent offline ou não é o Device actualmente associado. A tarefa aguarda novo contacto autenticado."
                         : "Nenhum SIM Vodacom com telemetria válida, subscriptionId conhecido, internet livre e limite diário disponível."))
         };
-        Object.assign(db.operations[opId], extra);
+        Object.assign(db.operations[opId], extra, reservaFinanceira.metadata);
         db.save();
         return db.operations[opId];
     }
@@ -293,6 +300,7 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
     db.pendingTasks[taskId] = {
         id: taskId,
         opId,
+        financialOperationId: reservaFinanceira.metadata.financialOperationId || null,
         tenantId,
         deviceId,
         tipo: "TRANSFERENCIA_INTERNET",
@@ -305,7 +313,7 @@ function criarTransferencia(tenantId, deviceId, megas, destino, metadata = {}) {
         criadaEmMs: agora
     };
 
-    Object.assign(db.operations[opId], extra);
+    Object.assign(db.operations[opId], extra, reservaFinanceira.metadata);
     db.save();
     return db.operations[opId];
 }
@@ -646,7 +654,12 @@ function montarMetadata(metadata = {}) {
         grupoWhatsApp: corta(metadata.grupoWhatsApp, 128),
         clienteWhatsApp: corta(metadata.clienteWhatsApp, 128),
         autorizadoPor: corta(metadata.autorizadoPor, 128),
-        pacotesSnapshot: copiarPacotesSnapshot(metadata.pacotesSnapshot)
+        pacotesSnapshot: copiarPacotesSnapshot(metadata.pacotesSnapshot),
+        financiamento: metadata.financiamento == null ? null : {
+            tipo: String(metadata.financiamento.tipo || "").trim().toUpperCase(),
+            customerId: metadata.financiamento.customerId == null ? null : String(metadata.financiamento.customerId).trim().slice(0, 160),
+            valorCentavos: metadata.financiamento.valorCentavos
+        }
     };
 }
 
@@ -671,6 +684,7 @@ function alocarTarefa(op, sim, agora) {
     db.pendingTasks[taskId] = {
         id: taskId,
         opId: op.id,
+        financialOperationId: op.financialOperationId || null,
         tenantId: op.tenantId,
         deviceId: op.deviceId,
         tipo: op.tipo,
@@ -723,13 +737,14 @@ function cancelarSubopsOrfas(tenantId = null) {
             if (op.estado !== "PENDENTE" || op.taskId) continue;
             if ((op.seq || 0) <= menorSeqFalhada) continue;
 
-            const motivo = `Cancelada: a parte ${menorSeqFalhada} deste pedido falhou e as seguintes dependem dela.`;
-            op.estado = "FALHOU";
+            const motivo = `Não executada: a parte ${menorSeqFalhada} falhou e esta parte dependia dela. Não existe prova de falha de rede para esta suboperação.`;
+            op.estado = "PENDENTE_REVISAO";
             op.motivoPendente = null;
-            op.motivoFalha = motivo;
+            op.motivoFalha = null;
+            op.motivoPendenteRevisao = "SUBOP_CANCELADA_SEM_EXECUCAO";
             op.finalizadaEmMs = agora;
             op.atualizadaEmMs = agora;
-            adicionarHistorico(op, "FALHOU", agora, motivo);
+            adicionarHistorico(op, "PENDENTE_REVISAO", agora, motivo);
 
             db.auditar({
                 tenantId: op.tenantId,
@@ -1009,6 +1024,11 @@ function registrarResultado(taskId, dados) {
         } catch (err) {
             console.error("Erro ao reprocessar pendentes:", err?.message || err);
         }
+        try {
+            reconciliarLiquidacoesFinanceiras();
+        } catch (err) {
+            console.error("Erro ao reconciliar liquidações financeiras:", err?.message || err);
+        }
     }
 
     return resultado;
@@ -1095,7 +1115,8 @@ function criarPedido(tenantId, deviceId, megas, destino, metadata = {}) {
                 String(anterior.destino) === String(destino) &&
                 String(anterior.paymentReference || "") === String(extra.paymentReference || "") &&
                 String(anterior.paymentOperator || "") === String(extra.paymentOperator || "") &&
-                JSON.stringify(anterior.pacotesSnapshot || null) === JSON.stringify(extra.pacotesSnapshot || null);
+                JSON.stringify(anterior.pacotesSnapshot || null) === JSON.stringify(extra.pacotesSnapshot || null) &&
+                JSON.stringify(anterior.financiamento || null) === JSON.stringify(extra.financiamento || null);
             if (!mesmosDados) {
                 return { error: "externalOrderId já utilizado com dados diferentes. Nenhuma nova transferência foi criada.", code: "EXTERNAL_ORDER_CONFLICT" };
             }
@@ -1114,6 +1135,10 @@ function criarPedido(tenantId, deviceId, megas, destino, metadata = {}) {
 
     const agora = Date.now();
     const pedidoId = genId("PED");
+    const reservaFinanceira = financialGate.reservarAntesDaAutorizacao({
+        tenantId, operationId: pedidoId, financiamento: extra.financiamento
+    });
+    if (!reservaFinanceira.ok) return { error: reservaFinanceira.error, code: reservaFinanceira.code };
     const partes = dividirMegas(megas);
     const subOps = [];
 
@@ -1147,7 +1172,7 @@ function criarPedido(tenantId, deviceId, megas, destino, metadata = {}) {
                 ? "Aguardando SIM Vodacom elegível."
                 : "Aguardando a conclusão validada da suboperação anterior."
         };
-        Object.assign(db.operations[opId], extra);
+        Object.assign(db.operations[opId], extra, reservaFinanceira.metadata);
 
         subOps.push(opId);
     });
@@ -1160,7 +1185,8 @@ function criarPedido(tenantId, deviceId, megas, destino, metadata = {}) {
         megasSolicitados: megas,
         subOps,
         criadoEmMs: agora,
-        ...extra
+        ...extra,
+        ...reservaFinanceira.metadata
     };
 
     db.save();
@@ -1258,6 +1284,7 @@ function resolverRevisao(tenantId, opId, dados = {}, autor = "tenant") {
     db.save();
 
     reprocessarPendentes(tenantId);
+    reconciliarLiquidacoesFinanceiras();
 
     return { ok: true, operacao: op };
 }
@@ -1267,6 +1294,50 @@ function listarOperacoes(tenantId) {
     return Object.values(db.operations)
         .filter((operation) => operation.tenantId === tenantId)
         .sort((a, b) => (b.atualizadaEmMs || b.criadaEmMs || 0) - (a.atualizadaEmMs || a.criadaEmMs || 0));
+}
+
+function reconciliarLiquidacoesFinanceiras() {
+    const resumo = operationSettlementService.liquidarOperacoes(db.operations, { pedidos: db.pedidos });
+    const fila = db.system.financialReviewQueue ||= {};
+    let alterou = false;
+    function guardar(issue) {
+        const finId = issue.financialOperationId || issue.operationId || "SEM_ID";
+        const key = `${issue.tenantId}|${finId}`;
+        const anterior = fila[key];
+        if (anterior?.estado === "PENDENTE_REVISAO" && anterior.codigo === issue.codigo) return;
+        fila[key] = {
+            tenantId: issue.tenantId, operationId: issue.operationId || null, financialOperationId: finId,
+            codigo: issue.codigo || "REVISAO_FINANCEIRA",
+            detalhe: String(issue.detalhe || "Revisão financeira obrigatória.").slice(0, 500),
+            estado: "PENDENTE_REVISAO", criadaEmMs: anterior?.criadaEmMs || Date.now(), atualizadaEmMs: Date.now()
+        };
+        db.auditar?.({ tenantId: issue.tenantId, acao: "FINANCIAL_SETTLEMENT_REVIEW_REQUIRED",
+            operationId: issue.operationId || null, financialOperationId: finId, codigo: issue.codigo || "REVISAO_FINANCEIRA" });
+        alterou = true;
+    }
+    for (const issue of resumo.inconsistencias) guardar(issue);
+    for (const issue of resumo.erros) guardar({ ...issue, codigo:"ERRO_LIQUIDACAO", detalhe:issue.detalhe || "A liquidação financeira falhou." });
+
+    for (const pedido of Object.values(db.pedidos || {})) {
+        if (pedido?.financialRequired !== true) continue;
+        const ids = Array.isArray(pedido.subOps) ? pedido.subOps : [];
+        const ausentes = ids.filter(id => !db.operations?.[id]);
+        if (!ids.length || ausentes.length) guardar({
+            tenantId:pedido.tenantId,operationId:ausentes[0]||null,financialOperationId:pedido.id,
+            codigo:"SUBOPERACAO_AUSENTE",
+            detalhe:!ids.length?"O pedido financiado não contém suboperações.":`Suboperações ausentes: ${ausentes.join(", ")}.`
+        });
+    }
+    const ledger=operationSettlementService.obterLedger();
+    for (const reserva of ledger.listarReservas().filter(r=>r.estado==="ATIVA")) {
+        const ligada=Object.values(db.operations||{}).some(op=>op&&op.tenantId===reserva.tenantId&&
+            (op.financialOperationId||op.pedidoId||op.id)===reserva.operationId)||
+            db.pedidos?.[reserva.operationId]?.tenantId===reserva.tenantId;
+        if(!ligada)guardar({tenantId:reserva.tenantId,operationId:null,financialOperationId:reserva.operationId,
+            codigo:"RESERVA_SEM_OPERACAO",detalhe:"Existe reserva activa sem operação/pedido persistido. Mantida para revisão humana."});
+    }
+    if(alterou)db.save();
+    return resumo;
 }
 
 module.exports = {
@@ -1282,5 +1353,10 @@ module.exports = {
     registrarResultado,
     listarOperacoes,
     reconciliarLeasesExpirados,
+    reconciliarLiquidacoesFinanceiras,
     LEASE_DURACAO_MS
 };
+
+// Recupera liquidações pendentes no arranque; nunca inicia USSD.
+try { reconciliarLiquidacoesFinanceiras(); }
+catch (error) { console.error("Recuperação financeira exige revisão:", error?.message || error); }
