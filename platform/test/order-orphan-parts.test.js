@@ -62,7 +62,6 @@ test("falha na parte 1 envia partes seguintes não executadas para revisão", ()
   assert.equal(p3.motivoPendenteRevisao, "SUBOP_CANCELADA_SEM_EXECUCAO");
   assert.equal(operations.listarPedidos(tenant.id)[0].estado, "PENDENTE_REVISAO");
   assert.equal(p2.taskId, null);
-  assert.equal(operations.listarPedidos(tenant.id)[0].estado, "FALHOU");
 });
 
 test("parte anterior concluída não é tocada e a parte dependente vai para revisão", () => {
