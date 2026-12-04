@@ -14,7 +14,6 @@
 0d894ff29731b92e3f6a2dded75970cac489db26dcdcd68712dfc256cec65f6e  ./platform/storefront/index.html
 0e1ddf0e3cc8103eaa99d936b3c443aa77dcab35fcd749f3066a45ff03ade3ff  ./platform/src/commands/admin/editarvenda.js
 0e2663d50d4eda119103af7467ae4095e83a3f53249bcbce8a777484a4c89a72  ./platform/test/admin-payment-review-idempotency.test.js
-0ead137ff1946590de6ef26a170abe60766caf68a34672ef447219328d1eef91  ./platform/src/automation/services/ledgerService.js
 0f3d04fe4a1c42469579e969bd811485194daa9d54475444447a02e5a2586881  ./android/agent/app/proguard-rules.pro
 0f62b0590e6031139c48ab10da781ca27cfd98c61b6430d076097aa296729ff8  ./platform/src/commands/owner/fonte.js
 100a83743c0fe838ba244af39d718ca838802aeece1e5d0adb0410aec7f51633  ./platform/src/handler.js
@@ -68,6 +67,7 @@
 276a85259e448e34c5e6bc061ab2bcc575ddd8e3e8ae406d434f8bb67f480872  ./platform/src/commands/main/gerarunlock.js
 27a59a94e923f1d641ec089b8cb724d05c920d7774fe563bef9a47c949984c3e  ./platform/src/commands/main/menuadmin.js
 286a0cd0cbe08704b885eda98f963b3dd2a18fcbeb00df8d18937c91bd665f10  ./platform/src/services/nativeButtonService.js
+2b7e21ef116b3e3bdb20c31beb8bb1d3104db50f2608f0b220c95768693a7d5b  ./platform/test/ledger-service.test.js
 2cbee3cc62ded6393a5bfac41871be06e74177a44a8b8af6f312913e6d82ce24  ./platform/src/commands/jogos/ppt.js
 2cc6a0fbba1a2df914306a0bd3102b2b5c7d7089b647e4c3adc8437f94017595  ./android/tenant-app/app/src/main/AndroidManifest.xml
 2d134de4d1647eede443f9351a6223f33f4530ffa884a1fdd0c01f02261f96d2  ./platform/src/automation/services/operationSettlementService.js
@@ -97,6 +97,7 @@
 3a14177189131c40566c3a801841ddf613e9944589c0b723ed646bce3df22ea0  ./docs/MODO-SEM-CUSTOS.md
 3a524d1034c9f3b50674b3b311bef4320245ad1a839d27416dc50669c629e07c  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/BackendClient.kt
 3a6d28a4438d3202b3f1f421be1be08bdc9dc84d1c6261b4547a547d5ccfc29f  ./docs/RELATORIO-CORRECOES-v1.1.2.md
+3ad599b6914208927167e36c98dcdb0adb93bdf1344daf8bce6397e8fd479206  ./platform/src/automation/services/ledgerService.js
 3b1e7374817cb1dbf875be03866d8911a73ec3ed26545e25a5697fa086d51f36  ./platform/src/services/commandPermissionService.js
 3b6de4fa9c74db09763de291298650c760223079dbd711501ce1892a84581643  ./android/agent/app/src/main/res/drawable/bg_field.xml
 3c3ef288075f05fb512e2ed0c1308ec82d9cb25ce2f7cbf421e72c4da9d3b02e  ./platform/src/lib/interactiveMenu.js

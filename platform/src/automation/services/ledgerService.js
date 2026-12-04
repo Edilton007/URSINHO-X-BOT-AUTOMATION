@@ -23,6 +23,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const os = require("node:os");
 
 const TIPOS = Object.freeze({
   DEPOSITO: "DEPOSITO",
@@ -75,10 +76,13 @@ function efeito(e) {
   }
 }
 
-function createLedger({ file = null, now = Date.now } = {}) {
+function createLedger({ file = null, now = Date.now, lockTimeoutMs = 5000, lockRetryMs = 10 } = {}) {
   const entries = [];
   const idem = new Map();
   const reservas = new Map();
+  const lockFile = file ? `${file}.lock` : null;
+  const hostname = os.hostname();
+  const waitCell = new Int32Array(new SharedArrayBuffer(4));
 
   function indexar(entry) {
     idem.set(`${entry.tenantId}|${entry.idempotencyKey}`, entry);
@@ -95,42 +99,106 @@ function createLedger({ file = null, now = Date.now } = {}) {
   }
 
   function carregar() {
-    if (!file || !fs.existsSync(file)) return;
-
+    if (!file) return;
+    if (!fs.existsSync(file)) {
+      if (entries.length > 0) throw new LedgerError("LEDGER_AUSENTE", "O ficheiro do ledger desapareceu depois de existirem movimentos em memória. Serviço bloqueado.");
+      return;
+    }
     let dados;
-
     try {
       dados = JSON.parse(fs.readFileSync(file, "utf8"));
       if (!dados || !Array.isArray(dados.entries)) throw new Error("estrutura inválida");
     } catch (err) {
       throw new LedgerError("LEDGER_ILEGIVEL", `O ledger está ilegível (${err.message}). Não arranca vazio para não perder o histórico financeiro.`);
     }
-
+    entries.length = 0;
+    idem.clear();
+    reservas.clear();
     for (const entry of dados.entries) {
       entries.push(Object.freeze(entry));
       indexar(entry);
     }
   }
 
+  function adquirirBloqueio() {
+    if (!lockFile) return null;
+    fs.mkdirSync(path.dirname(lockFile), { recursive: true });
+    const limite = Date.now() + Math.max(100, Number(lockTimeoutMs) || 5000);
+    while (Date.now() <= limite) {
+      let fd;
+      try {
+        fd = fs.openSync(lockFile, "wx", 0o600);
+        const owner = { pid: process.pid, hostname, token: crypto.randomUUID(), criadoEmMs: now() };
+        fs.writeFileSync(fd, JSON.stringify(owner), "utf8");
+        fs.fsyncSync(fd);
+        return { fd, token: owner.token };
+      } catch (err) {
+        if (fd !== undefined) { try { fs.closeSync(fd); } catch {} }
+        if (err?.code !== "EEXIST") throw new LedgerError("LEDGER_LOCK_FAILED", `Não foi possível bloquear o ledger: ${err.message}`);
+        let owner;
+        try {
+          const raw = fs.readFileSync(lockFile, "utf8");
+          if (!raw.trim()) { Atomics.wait(waitCell, 0, 0, Math.min(lockRetryMs, 20)); continue; }
+          owner = JSON.parse(raw);
+        } catch (readError) {
+          if (readError?.code === "ENOENT") continue;
+          throw new LedgerError("LEDGER_LOCK_UNSAFE", "O bloqueio do ledger não contém um proprietário válido. Não foi removido automaticamente.");
+        }
+        if (owner.hostname === hostname && Number.isSafeInteger(owner.pid) && owner.pid > 0) {
+          try { process.kill(owner.pid, 0); }
+          catch (probeError) {
+            if (probeError?.code === "ESRCH") throw new LedgerError("LEDGER_LOCK_STALE", `O bloqueio ${lockFile} pertence ao PID ${owner.pid}, que já não está activo. Confirme que não existe outro Backend antes de remover o ficheiro.`);
+            if (probeError?.code !== "EPERM") throw probeError;
+          }
+        }
+        if (Date.now() >= limite) throw new LedgerError("LEDGER_LOCK_TIMEOUT", `O ledger continua bloqueado por outro processo (${owner.hostname || "host desconhecido"}, PID ${owner.pid || "desconhecido"}).`);
+        Atomics.wait(waitCell, 0, 0, Math.max(1, Math.min(Number(lockRetryMs) || 10, 50)));
+      }
+    }
+    throw new LedgerError("LEDGER_LOCK_TIMEOUT", "Tempo esgotado à espera do bloqueio exclusivo do ledger.");
+  }
+
+  function libertarBloqueio(lock) {
+    if (!lockFile || !lock) return;
+    try {
+      const owner = JSON.parse(fs.readFileSync(lockFile, "utf8"));
+      if (owner.token === lock.token && owner.pid === process.pid && owner.hostname === hostname) fs.unlinkSync(lockFile);
+    } catch (err) {
+      if (err?.code !== "ENOENT") throw new LedgerError("LEDGER_LOCK_RELEASE_FAILED", `Não foi possível libertar o bloqueio do ledger: ${err.message}`);
+    } finally { try { fs.closeSync(lock.fd); } catch {} }
+  }
+
+  function transacionar(fn) {
+    if (!file) return fn();
+    const lock = adquirirBloqueio();
+    try { carregar(); return fn(); }
+    finally { libertarBloqueio(lock); }
+  }
+
   function persistir() {
     if (!file) return;
-
     fs.mkdirSync(path.dirname(file), { recursive: true });
-
-    const tmp = `${file}.tmp`;
-    const fd = fs.openSync(tmp, "w");
-
+    const tmp = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
+    let fd;
     try {
-      fs.writeSync(fd, JSON.stringify({ versao: 1, entries }), null, "utf8");
+      fd = fs.openSync(tmp, "wx", 0o600);
+      fs.writeFileSync(fd, JSON.stringify({ versao: 1, entries }), "utf8");
       fs.fsyncSync(fd);
-    } finally {
       fs.closeSync(fd);
+      fd = undefined;
+      fs.renameSync(tmp, file);
+      try {
+        const dirFd = fs.openSync(path.dirname(file), "r");
+        try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+      } catch {}
+    } finally {
+      if (fd !== undefined) { try { fs.closeSync(fd); } catch {} }
+      try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch {}
     }
-
-    fs.renameSync(tmp, file);
   }
 
   function saldo(tenantId, customerId) {
+    carregar();
     const t = texto(tenantId, "tenantId");
     const c = texto(customerId, "customerId");
     let disponivel = 0;
@@ -187,6 +255,7 @@ function createLedger({ file = null, now = Date.now } = {}) {
   }
 
   function depositar({ tenantId, customerId, valorCentavos, referenciaPagamento }) {
+    return transacionar(() => {
     const t = texto(tenantId, "tenantId");
     const c = texto(customerId, "customerId");
     const ref = texto(referenciaPagamento, "referenciaPagamento");
@@ -197,9 +266,11 @@ function createLedger({ file = null, now = Date.now } = {}) {
     if (ja) return resposta(ja, true);
 
     return resposta(registar({ tenantId: t, customerId: c, tipo: TIPOS.DEPOSITO, valorCentavos: v, referenciaPagamento: ref, idempotencyKey: chave, operationId: null }), false);
+    });
   }
 
   function reservar({ tenantId, customerId, operationId, valorCentavos }) {
+    return transacionar(() => {
     const t = texto(tenantId, "tenantId");
     const c = texto(customerId, "customerId");
     const op = texto(operationId, "operationId");
@@ -214,9 +285,11 @@ function createLedger({ file = null, now = Date.now } = {}) {
     }
 
     return resposta(registar({ tenantId: t, customerId: c, tipo: TIPOS.RESERVA, valorCentavos: v, operationId: op, idempotencyKey: chave }), false);
+    });
   }
 
   function fecharReserva(tipo, { tenantId, operationId }) {
+    return transacionar(() => {
     const t = texto(tenantId, "tenantId");
     const op = texto(operationId, "operationId");
     const reserva = reservas.get(`${t}|${op}`);
@@ -233,12 +306,14 @@ function createLedger({ file = null, now = Date.now } = {}) {
     }
 
     return resposta(registar({ tenantId: t, customerId: reserva.customerId, tipo, valorCentavos: reserva.valorCentavos, operationId: op, idempotencyKey: chave }), false);
+    });
   }
 
   const capturar = (dados) => fecharReserva(TIPOS.CAPTURA, dados);
   const libertar = (dados) => fecharReserva(TIPOS.LIBERTACAO, dados);
 
   function estornar({ tenantId, entryId, por, motivo }) {
+    return transacionar(() => {
     const t = texto(tenantId, "tenantId");
     const autor = texto(por, "por");
     const razao = texto(motivo, "motivo");
@@ -271,9 +346,11 @@ function createLedger({ file = null, now = Date.now } = {}) {
       por: autor,
       motivo: razao
     }), false);
+    });
   }
 
   function ajustar({ tenantId, customerId, valorCentavos, por, motivo, idempotencyKey }) {
+    return transacionar(() => {
     const t = texto(tenantId, "tenantId");
     const c = texto(customerId, "customerId");
     const autor = texto(por, "por");
@@ -292,9 +369,11 @@ function createLedger({ file = null, now = Date.now } = {}) {
     }
 
     return resposta(registar({ tenantId: t, customerId: c, tipo: TIPOS.AJUSTE, valorCentavos, idempotencyKey: chave, operationId: null, por: autor, motivo: razao }), false);
+    });
   }
 
   function obterReserva({ tenantId, operationId }) {
+    carregar();
     const t = texto(tenantId, "tenantId");
     const op = texto(operationId, "operationId");
     const reserva = reservas.get(`${t}|${op}`);
@@ -302,6 +381,7 @@ function createLedger({ file = null, now = Date.now } = {}) {
   }
 
   function listarReservas() {
+    carregar();
     return [...reservas.entries()].map(([chave, reserva]) => {
       const separador = chave.indexOf("|");
       return Object.freeze({ tenantId: chave.slice(0, separador), operationId: chave.slice(separador + 1), ...reserva });
@@ -309,6 +389,7 @@ function createLedger({ file = null, now = Date.now } = {}) {
   }
 
   function movimentos(tenantId, customerId) {
+    carregar();
     const t = texto(tenantId, "tenantId");
     const c = texto(customerId, "customerId");
     return entries.filter((e) => e.tenantId === t && e.customerId === c);

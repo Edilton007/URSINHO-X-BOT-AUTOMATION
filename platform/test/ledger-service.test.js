@@ -5,6 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const os = require("node:os");
+const { spawn } = require("node:child_process");
 
 const { createLedger, LedgerError, mtParaCentavos } = require("../src/automation/services/ledgerService");
 
@@ -185,4 +187,53 @@ test("falha ao gravar desfaz o movimento em memória", () => {
   assert.equal(codigo(() => ledger.depositar({ tenantId: T, customerId: C, valorCentavos: 3200, referenciaPagamento: "R1" })), "PERSISTENCIA_FALHOU");
   assert.equal(ledger.saldo(T, C).disponivelCentavos, 0);
   assert.equal(ledger.movimentos(T, C).length, 0);
+});
+
+
+test("duas instâncias independentes recarregam o ledger antes de reservar", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-handles-"));
+  const file = path.join(dir, "ledger.json");
+  const a = createLedger({ file });
+  const b = createLedger({ file });
+  a.depositar({ tenantId: T, customerId: C, valorCentavos: 2000, referenciaPagamento: "HANDLE-A" });
+  b.depositar({ tenantId: T, customerId: C, valorCentavos: 1500, referenciaPagamento: "HANDLE-B" });
+  assert.deepEqual(a.saldo(T, C), { disponivelCentavos: 3500, reservadoCentavos: 0 });
+  a.reservar({ tenantId: T, customerId: C, operationId: "H-OP-1", valorCentavos: 3000 });
+  assert.equal(codigo(() => b.reservar({ tenantId: T, customerId: C, operationId: "H-OP-2", valorCentavos: 600 })), "SALDO_INSUFICIENTE");
+  assert.deepEqual(b.saldo(T, C), { disponivelCentavos: 500, reservadoCentavos: 3000 });
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("dois processos concorrentes não perdem depósitos nem referências", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-processes-"));
+  const file = path.join(dir, "ledger.json");
+  const modulePath = path.resolve(__dirname, "../src/automation/services/ledgerService.js");
+  const childCode = [
+    'const { createLedger } = require(' + JSON.stringify(modulePath) + ');',
+    'const ledger = createLedger({ file: ' + JSON.stringify(file) + ', lockTimeoutMs: 10000 });',
+    'for (let i = 0; i < 12; i += 1) ledger.depositar({ tenantId: "T", customerId: "C", valorCentavos: 100, referenciaPagamento: process.argv[1] + "-" + i });'
+  ].join("\\n");
+  const start = (name) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["-e", childCode, name], { stdio: ["ignore", "pipe", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", chunk => { stderr += chunk.toString(); });
+    child.once("error", reject);
+    child.once("close", code => code === 0 ? resolve() : reject(new Error("child " + name + " exited " + code + ": " + stderr)));
+  });
+  await Promise.all([start("PROC-A"), start("PROC-B")]);
+  const ledger = createLedger({ file });
+  assert.equal(ledger.saldo("T", "C").disponivelCentavos, 2400);
+  assert.equal(ledger.movimentos("T", "C").length, 24);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("bloqueio obsoleto falha fechado sem sobrescrever o ledger", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-stale-lock-"));
+  const file = path.join(dir, "ledger.json");
+  fs.writeFileSync(file + ".lock", JSON.stringify({ pid: 2147483647, hostname: os.hostname(), token: "stale" }));
+  const ledger = createLedger({ file, lockTimeoutMs: 100 });
+  assert.equal(codigo(() => ledger.depositar({ tenantId: T, customerId: C, valorCentavos: 100, referenciaPagamento: "STALE" })), "LEDGER_LOCK_STALE");
+  assert.equal(fs.existsSync(file), false);
+  assert.equal(fs.existsSync(file + ".lock"), true);
+  fs.rmSync(dir, { recursive: true, force: true });
 });
