@@ -8,7 +8,7 @@
 - Dependências de produção: auditoria aprovada na CI #691.
 - Verificação de código e manifesto SHA-256: aprovados na CI #691.
 - Android Agent/Tenant: CI #691 concluiu com sucesso os testes Kotlin, compilação de ambos os APKs e publicação de `URSINHO-X-APKs-DEBUG-TESTE`.
-- A última alteração posterior do Agent reforça o classificador de mensagens promocionais e está a ser validada na CI #693. Para o teste integrado, usar apenas o artefacto publicado pela CI que aprovar o commit mais recente da branch.
+- CI #693 concluiu com sucesso e inclui a regra mais restritiva para mensagens promocionais desconhecidas. O artefacto `URSINHO-X-APKs-DEBUG-TESTE` foi publicado para esse commit: [CI #693 e artefactos](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47320286424). O commit actual da branch contém apenas actualizações documentais posteriores; usar o artefacto #693 para este código.
 - Ledger: cada mutação adquire bloqueio exclusivo do ficheiro, recarrega o último estado persistido e grava por substituição atómica. Dois processos concorrentes foram incluídos nos testes.
 - Limite restante: `automationDb` continua a usar JSON sem transacções distribuídas. Executar **uma única instância Backend** sobre o volume persistente; não activar réplicas horizontais nem rolling deployment concorrente.
 - Execução USSD: `AUTOMATION_ALLOW_EXECUTION=false` permanece como padrão. Não foi feita chamada USSD real nem transferência real nesta validação de código.
@@ -100,7 +100,7 @@ Só depois de todas as verificações sem saldo estarem aprovadas, da instalaç�
 
 1. Confirmar que apenas um SIM Vodacom de teste está seleccionado e que o operador confirma a linha e a quota.
 2. Confirmar que o Backend está online, o Agent autenticado e o claim da tarefa pertence ao Tenant/Device/SIM correcto.
-3. Activar `AUTOMATION_ALLOW_EXECUTION=true` apenas no ambiente de teste controlado, para uma operação aprovada e supervisionada.
+3. No ambiente privado do Backend, configurar `AUTOMATION_ALLOWED_DESTINATIONS` com **um único número local Vodacom 84/85 de teste**, em dígitos, sem números de clientes; a lista ausente ou vazia bloqueia todas as tarefas. Depois activar `AUTOMATION_ALLOW_EXECUTION=true` apenas para uma operação aprovada e supervisionada.
 4. Executar uma transferência inicial de 100 MB. Acompanhar o ecrã USSD e os logs do Agent.
 5. Confirmar no Backend o saldo antes/depois e o estado final da operação.
 6. Repor imediatamente `AUTOMATION_ALLOW_EXECUTION=false` depois do teste inicial, até a evidência e a recuperação estarem revistas.

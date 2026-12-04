@@ -67,7 +67,6 @@
 276a85259e448e34c5e6bc061ab2bcc575ddd8e3e8ae406d434f8bb67f480872  ./platform/src/commands/main/gerarunlock.js
 27a59a94e923f1d641ec089b8cb724d05c920d7774fe563bef9a47c949984c3e  ./platform/src/commands/main/menuadmin.js
 286a0cd0cbe08704b885eda98f963b3dd2a18fcbeb00df8d18937c91bd665f10  ./platform/src/services/nativeButtonService.js
-2ae5f604e30adcaf5f6b42d6b957b6f312d90776383739ae4fe0a23a2e600164  ./README.md
 2cbee3cc62ded6393a5bfac41871be06e74177a44a8b8af6f312913e6d82ce24  ./platform/src/commands/jogos/ppt.js
 2cc6a0fbba1a2df914306a0bd3102b2b5c7d7089b647e4c3adc8437f94017595  ./android/tenant-app/app/src/main/AndroidManifest.xml
 2d134de4d1647eede443f9351a6223f33f4530ffa884a1fdd0c01f02261f96d2  ./platform/src/automation/services/operationSettlementService.js
@@ -97,6 +96,7 @@
 3a524d1034c9f3b50674b3b311bef4320245ad1a839d27416dc50669c629e07c  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/BackendClient.kt
 3a6d28a4438d3202b3f1f421be1be08bdc9dc84d1c6261b4547a547d5ccfc29f  ./docs/RELATORIO-CORRECOES-v1.1.2.md
 3b1e7374817cb1dbf875be03866d8911a73ec3ed26545e25a5697fa086d51f36  ./platform/src/services/commandPermissionService.js
+3b29ae0782b8aa88c8dda80da25f9d970beafc87b070e3bfa66a26cf8c811590  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 3b6de4fa9c74db09763de291298650c760223079dbd711501ce1892a84581643  ./android/agent/app/src/main/res/drawable/bg_field.xml
 3c3ef288075f05fb512e2ed0c1308ec82d9cb25ce2f7cbf421e72c4da9d3b02e  ./platform/src/lib/interactiveMenu.js
 3d82e0d3d7ea3471ae3f716f5e02bc96fb759f27cde76830e3c88a69637d336b  ./android/tenant-app/app/src/main/res/drawable/ic_launcher.xml
@@ -122,7 +122,6 @@
 4991d974c44c617ac7e321c68698ea6232ee5b8b6fc752dd0f3799b31a644875  ./platform/src/commands/main/qr.js
 4a00fd86a0551a03a145795d216ba10cc41b8c71de6d8096becbe083446f06b6  ./platform/src/commands/main/falar.js
 4a258fc0c8bfa9ef003de5ee943caad9783b28c998ab67eba26f81376afc5d55  ./platform/src/commands/main/menuseguranca.js
-4afb09e76ac6fa6bd41dea93278c92c62bb45d2c1512b79ae064466a663a58c0  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 4b0cb7de8ec18511a384865bc69c2c9d1f61229aa3be44b96b87c189d48a579b  ./platform/src/services/protectionMiddlewareService.js
 4c2768cd5e671ceb46e84c40739f9ea68a79a120d7899cf872eb2ba0ba47c7c1  ./platform/src/services/messageService.js
 4cbcb0b257edbadb53b457592076e3dece74a1bc91c0b23d65ed00efc624beba  ./platform/test/whatsapp-payment-review.test.js
@@ -209,6 +208,7 @@
 870b9f85122e3e0d706ddfa5c92998466ab1910bba0135982d1050919b17f0d4  ./platform/site/termos.html
 87b3ccbb7f2dd6a931c29b1dcb4c76e16c3287b253605efdc4ebdf17db85f95f  ./platform/src/commands/admin/saida.js
 8813192ff30cd9ab6e8c2b5c76b25a348661928b7c6ea11fa0d86cb4f72eacdc  ./platform/src/automation/services/financialReviewService.js
+8850ea3474665e25454ee75d09cbf0610d10ecfa87bdb7d9d263d2607ddfe554  ./android/agent/README.md
 88b028e9299b252a9481da6b38b33ebc7672d4ccfe61095bc776b140d4657259  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 88c6db0c085248532e643aca0581bfade495cbe5bff556789ec5edc9ae2c494a  ./docs/MAPA-OFICIAL-SERVIDOR-WISPBYTE.md
 88d86ddfa57404ed88911f4475c1004c0c2c0835d05853a424653a35fa51700b  ./platform/src/commands/admin/listadmins.js
@@ -240,7 +240,6 @@
 97fe361221826b4037a108f5b4641b84a792738e4de934ad7ab79a359858d35c  ./android/tenant-app/app/src/main/res/layout/activity_main.xml
 982d5d0b203c1f9a36b13d0be16059dba4a50b96cc4ee75e42f0acbfa948ee45  ./platform/Dockerfile
 983e94397599e92cd9c8d04b74aefc53166075dbd042defb6a33a7d0a71edc68  ./platform/src/services/youtubeApiService.js
-9842fd5f94e926f348c433fbb21abec0f8b5f3ede5620ce33cb7eb0cc2115555  ./android/agent/README.md
 985dd6013f858c2f3aa667e3843d4eacd3ce5079be79bcd99ecf93beb865d429  ./platform/src/services/receiptDetectorService.js
 986966da8474e86d7b405d14d6067a8d49e1be3d9a829c952a49e50abd1b4c8b  ./platform/src/automation/routes/adminRoutes.js
 98852b663c0dceead9e3c89198ef95667bbdd5b71317e0b813c57c984c47791d  ./platform/src/commands/admin/pagamento.js
@@ -302,9 +301,9 @@ c43d7f0e963fa793fef01c11e00c12ea0ca9cb4208721c5c8bc30ef375a5c81f  ./platform/src
 c4b87acec13e66cf1b25c85e54fa9b72f33faf6534ae1faff3f392eb35c055b9  ./platform/painel/src/app.js
 c595447a2d996b5699c8b9c5ce0ab703853ee35383653b979b89f25e83507a6d  ./android/tenant-app/app/src/main/java/com/ursinhox/tenant/MainActivity.kt
 c64e67a001bfa50f6dbd35dd00c68661d8f56c30d78606ad59c3c77e586d6fef  ./platform/src/commands/main/chat.js
-c8704efc6f72b9bc0c0f13332f7c8a69d76158cea2e8f728a8c1ed9a26c6e6bf  ./docs/PLANO-DE-VALIDACAO.md
 c92152bc0c005b1aaeba9bb1f7d64189a259c5f00157e3bcec32eed770d0c612  ./platform/src/services/ttsService.js
 c9524f5e5ef3cbeb1e0c0124ce808b2917b6341f0cb5dcbf9e29a431362cd2f4  ./platform/.gitignore
+ca1f3eec54e74b15c68493fa013d20482ebb28b45809e92aafac92405ad1fb5a  ./README.md
 cb1bde327789cead75a74ab7bc0bd5f7fd19f63050f28b77bbc498ed74bbd6d0  ./platform/src/commands/admin/tabela.js
 cb302d057059581c4e5240e44cadcebab5c2b17106bdd5d6d794264caa82ef9e  ./platform/src/services/safeJsonStore.js
 cb765e10117c8c369e947a222bffd98cbce43bb00446b86fec58e14eb8153cdf  ./platform/src/commands/admin/autoresponder.js
@@ -392,5 +391,6 @@ fc35bf913a057073e5ec5735716bd8b93019fa9263486d7686cb3fa4357064ab  ./platform/src
 fc7ee06ec7b9c9f4f4ad43b172952806eae0b71c74066e8213d24f5dc801b29e  ./platform/src/commands/admin/estatisticas.js
 fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/commands/main/ytmp4.js
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
+fee05ade670379222f50c2bdaedef972f8f06c4204c6ca30e18f70a0aad3d7e2  ./docs/PLANO-DE-VALIDACAO.md
 ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/commands/jogos/ranking.js
 ff9f34d1b00e1ba4a4b0139e62fe94cb37927edd4057ccb750dbdd492436ee7a  ./platform/src/services/timeService.js

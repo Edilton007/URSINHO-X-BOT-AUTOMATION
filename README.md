@@ -121,6 +121,7 @@ A consulta geral `*100#`, o menu de Internet `*162#` e o início do menu de tran
 
 - CI #691 concluiu com sucesso: 207/207 testes da plataforma, auditoria de dependências, verificação de código, manifesto SHA-256, testes Kotlin/Agent e compilação dos APKs Agent e Tenant.
 - CI #692 concluiu com sucesso para o guia de testes e manifesto.
-- O commit mais recente introduz uma regra mais restritiva para fechar a mensagem informativa após cancelar promoção na consulta USSD. A CI #693 está a validar essa alteração. **Não instalar o artefacto antigo da CI #691 para testar a versão mais recente; usar o artefacto da CI que aprovar o commit actual.**
+- CI #693 concluiu com sucesso no commit `4de5c434fa7675a7be69ed9cbbe782ce4886a309`: plataforma, testes Kotlin do Agent, compilação dos APKs Agent/Tenant e publicação do artefacto `URSINHO-X-APKs-DEBUG-TESTE`. [Ver CI #693](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47320286424).
+- O commit actual da branch contém apenas actualizações documentais posteriores ao código aprovado na CI #693. A CI #694 está a validar esses documentos e o manifesto. Para testar a última versão de código, usar o artefacto da CI #693.
 - O guia de testes reais integrado está em `docs/GUIA-DE-TESTES-REAIS-v2.md`.
 - Não houve ainda instalação física, sessão WhatsApp real, telemetria de SIM real nem transferência USSD real. Manter `AUTOMATION_ALLOW_EXECUTION=false` até concluir a validação não destrutiva e preparar o teste supervisionado.
