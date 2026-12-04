@@ -167,7 +167,6 @@
 65b79ff773fc633f006f5b8e50899ef1a2d857c8ab89f0086ebf1756d4ee1ac3  ./platform/src/lib/adminSubmenuBuilder.js
 66650a9c80b7e20d339667d82beb8c01fefb239c8e95c39762d454fb4ee62737  ./platform/src/commands/admin/abrirhorario.js
 67879b6350674d5ff05d901f19f53cce2776a91f90a30ddd0d1152ca2324bac7  ./platform/test/whatsapp-preflight.test.js
-67c864839c028af72003b2fc348d543a3bc3c75e155019dd6471021b6d38dcbd  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
 6924697c2f230a28207965f09f9593bee2aadd5c3060b0902e6f628b094c617d  ./platform/test/whatsapp-preflight-command.test.js
 69f1c00e1259fa65b54129e4a18cb76d27c6affd6d4191db766cfe1d321b62c4  ./platform/scripts/check-source.js
 6c0641176bebe808c19497d8f59a43b4453e24121db52ad2a2d0a3bab5bd5d1d  ./android/agent/app/src/main/res/drawable/bg_button_primary.xml
@@ -199,6 +198,7 @@
 7c183a3a81a2a7fb8424b5785f4e67664dd72ad7d02792e6e1a0dbb49a82fa0e  ./platform/src/commands/jogos/dado.js
 7fa87de27f2256eea697b1c9ebc5ba7d0223c2b0298db6157e70a9b1e021d83e  ./platform/src/commands/admin/antistatus.js
 8041da7ed9582d4b5d33d48dfdbb3a05511bcb88a771808b703b3cb4c084af9f  ./platform/src/commands/jogos/beijar.js
+8187cdb3863fe5db87f33b70ab33bfbae40ddf683698c872cfce271687f537e2  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
 82b16d2ae0b0dd4fb07b6668c994af7069110737821644b12bb6d905ae40cc70  ./android/agent/app/src/main/res/drawable/bg_hero.xml
 8477a89f6c04e7c9b496be21b5bc27b0630cdb2ea7a74e4506150b4a9cca6bfe  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdRoteiroTest.kt
 856b3829d9e28662bc89b8d147958b056f28f8ac83eac06daa374139af605aba  ./platform/src/commands/main/menudono.js
@@ -273,10 +273,10 @@ ae667e48cc067479e9600779e5a4c2e6694c41c8d207ef7f85cabd12439f1aa9  ./platform/REA
 af2c7acbf09c46a8f9f1bce6533c9535d6891097a1db09afc578412f8ee339a3  ./platform/src/automation/services/simTelemetryService.js
 afb317bf0ce4acb15910f778a67f4fd563247f522945055b589847e40448a13e  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdResultadoClassifier.kt
 b235ff916a03a90c21cec46948e661fa5e65544b2e0113ec7cc8d94bee7303ac  ./platform/src/core/events/messages.js
+b2c6261233016c45b3f9a93f9a13226111dd405350b935c92771b4ea5183d49f  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/VodacomUssdProtocol.kt
 b30158d376ab9078998a70d6e32ebe03ce9e629e4dcc2b120079add2af8e223c  ./platform/test/post-payment-device-recheck.test.js
 b306a35246c2f6a623993b8b6b01142af57d685e2b2f188a17d5e879a062d8da  ./platform/test/session-path.test.js
 b42a8db9a08054431a2282da83a73014220262c8c98ca5d14ba68bbf2a6a4f41  ./platform/src/services/competitorDetection.js
-b4bbe2c0989977d989c0955fd072b9db252683b0d289eaf2457d918caf2d0aca  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/VodacomUssdProtocol.kt
 b4c958b8dbe1fc3568aa86318b881197fe3cb1cd102263ea8832351342fc4edb  ./docs/RELATORIO-TECNICO-v1.1.1.md
 b500c3d30bd19edac4d18cc8622e2e806a1a813df3c1f0ee2f4d7147eb437965  ./platform/src/commands/main/ativar.js
 b67b9d25aa73ec669ec714b14207e6a33c2e06d06ffebc83303a94999f53b9df  ./platform/test/health-backup.test.js

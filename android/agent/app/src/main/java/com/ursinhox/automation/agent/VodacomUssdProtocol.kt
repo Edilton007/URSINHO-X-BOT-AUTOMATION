@@ -12,9 +12,10 @@ internal object VodacomUssdProtocol {
     const val CODIGO_CONSULTA_SALDO = "*100#"
     const val CODIGO_TRANSFERENCIA_MEGAS = "*162#"
 
-    // Transferência de saldo monetário é um fluxo separado, não usado
-    // pela operação de transferência de Internet deste produto.
-    const val CODIGO_TRANSFERENCIA_SALDO = "*111#"
+    // Transferência de saldo monetário é um fluxo separado.
+    // O código confirmado é *100# → 11 → 4. Os passos seguintes ainda
+    // não estão especificados e, por isso, não são automatizados.
+    const val CODIGO_TRANSFERENCIA_SALDO = "*100#"
     const val OPCAO_TRANSFERENCIA_SALDO_PRINCIPAL = "11"
     const val OPCAO_TRANSFERENCIA_SALDO_SECUNDARIA = "4"
 
