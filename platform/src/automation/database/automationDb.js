@@ -1,6 +1,8 @@
 const fs = require("fs");
 const zlib = require("zlib");
 const path = require("path");
+const os = require("os");
+const crypto = require("crypto");
 
 // ============================================================
 // BASE DE DADOS (ficheiro JSON)
@@ -34,6 +36,117 @@ const MAX_BACKUPS = Number(process.env.AUTOMATION_BACKUP_KEEP) > 0 ? Number(proc
 const INTERVALO_BACKUP_MS = (Number(process.env.AUTOMATION_BACKUP_INTERVAL_MIN) > 0 ? Number(process.env.AUTOMATION_BACKUP_INTERVAL_MIN) : 360) * 60 * 1000;
 
 const RESET_MARKER = "historicoOperacoesReset_2026_09_24";
+
+
+const DB_INSTANCE_LOCK_FILE = `${DB_FILE}.instance.lock`;
+const DB_INSTANCE_HOSTNAME = os.hostname();
+
+function criarErroBloqueio(codigo, mensagem) {
+  const error = new Error(mensagem);
+  error.code = codigo;
+  return error;
+}
+
+function adquirirBloqueioDeInstancia() {
+  fs.mkdirSync(DB_DIR, { recursive: true });
+  const token = crypto.randomUUID();
+  let fd;
+
+  try {
+    fd = fs.openSync(DB_INSTANCE_LOCK_FILE, "wx", 0o600);
+    const owner = {
+      pid: process.pid,
+      hostname: DB_INSTANCE_HOSTNAME,
+      token,
+      criadoEmMs: Date.now()
+    };
+    fs.writeFileSync(fd, JSON.stringify(owner), "utf8");
+    fs.fsyncSync(fd);
+    return { fd, token, liberado: false };
+  } catch (error) {
+    if (fd !== undefined) {
+      try { fs.closeSync(fd); } catch {}
+      // Este processo criou o ficheiro com open("wx"); pode removê-lo
+      // se a escrita do próprio registo de proprietário falhou.
+      try { fs.unlinkSync(DB_INSTANCE_LOCK_FILE); } catch {}
+    }
+
+    if (error?.code !== "EEXIST") {
+      throw criarErroBloqueio(
+        "AUTOMATION_DB_LOCK_FAILED",
+        `Não foi possível criar o bloqueio exclusivo da base operacional: ${error.message}`
+      );
+    }
+
+    let owner;
+    try {
+      const raw = fs.readFileSync(DB_INSTANCE_LOCK_FILE, "utf8");
+      if (!raw.trim()) throw new Error("registo vazio");
+      owner = JSON.parse(raw);
+    } catch (readError) {
+      throw criarErroBloqueio(
+        "AUTOMATION_DB_LOCK_UNSAFE",
+        `O bloqueio ${DB_INSTANCE_LOCK_FILE} existe mas é ilegível. Não foi removido automaticamente (${readError.message}).`
+      );
+    }
+
+    if (owner.hostname === DB_INSTANCE_HOSTNAME && Number.isSafeInteger(owner.pid) && owner.pid > 0) {
+      try {
+        process.kill(owner.pid, 0);
+        throw criarErroBloqueio(
+          "AUTOMATION_DB_INSTANCE_LOCKED",
+          `Já existe uma instância Backend a usar esta base (PID ${owner.pid}). A segunda instância foi bloqueada.`
+        );
+      } catch (probeError) {
+        if (probeError?.code === "AUTOMATION_DB_INSTANCE_LOCKED") throw probeError;
+        if (probeError?.code === "ESRCH") {
+          throw criarErroBloqueio(
+            "AUTOMATION_DB_LOCK_STALE",
+            `O bloqueio pertence ao PID ${owner.pid}, que já não está activo. Confirme que não existe outro Backend antes de remover manualmente ${DB_INSTANCE_LOCK_FILE}.`
+          );
+        }
+        if (probeError?.code === "EPERM") {
+          throw criarErroBloqueio(
+            "AUTOMATION_DB_INSTANCE_LOCKED",
+            `Não foi possível provar que o PID ${owner.pid} terminou. A segunda instância foi bloqueada por segurança.`
+          );
+        }
+        throw criarErroBloqueio(
+          "AUTOMATION_DB_LOCK_UNSAFE",
+          `Não foi possível validar o proprietário do bloqueio: ${probeError?.message || probeError}`
+        );
+      }
+    }
+
+    throw criarErroBloqueio(
+      "AUTOMATION_DB_INSTANCE_LOCKED",
+      `A base operacional já está bloqueada por outra instância/host (${owner.hostname || "desconhecido"}, PID ${owner.pid || "desconhecido"}).`
+    );
+  }
+}
+
+function libertarBloqueioDeInstancia(lock) {
+  if (!lock || lock.liberado) return;
+  lock.liberado = true;
+
+  try {
+    const owner = JSON.parse(fs.readFileSync(DB_INSTANCE_LOCK_FILE, "utf8"));
+    if (owner.token === lock.token &&
+        owner.pid === process.pid &&
+        owner.hostname === DB_INSTANCE_HOSTNAME) {
+      fs.unlinkSync(DB_INSTANCE_LOCK_FILE);
+    }
+  } catch (error) {
+    if (error?.code !== "ENOENT") {
+      console.error("Não foi possível libertar o bloqueio da base operacional:", error?.message || error);
+    }
+  } finally {
+    try { fs.closeSync(lock.fd); } catch {}
+  }
+}
+
+const DB_INSTANCE_LOCK = adquirirBloqueioDeInstancia();
+process.once("exit", () => libertarBloqueioDeInstancia(DB_INSTANCE_LOCK));
 
 const defaultDB = {
   tenants: {},
@@ -236,7 +349,13 @@ function load() {
   return merged;
 }
 
-const db = load();
+let db;
+try {
+  db = load();
+} catch (error) {
+  libertarBloqueioDeInstancia(DB_INSTANCE_LOCK);
+  throw error;
+}
 
 function save() {
   persist(db);

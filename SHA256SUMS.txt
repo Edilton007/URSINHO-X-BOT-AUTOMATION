@@ -251,7 +251,6 @@
 9c524064347a546599ebd034b0d117d358978ef71fa6645cc71950aa7e01add7  ./platform/scripts/verify-sha256-manifest.js
 9d0e0fef33a8a11cafce9aab7b13bcc5480e77ddb67d023975b6b592c51b8931  ./platform/src/commands/admin/delconta.js
 9f52cb10254c7f8b03f09b3bb92a0d5b92c1175ace4fda0054501bcffe314d97  ./platform/test/tenant-store-order-payment-review.test.js
-9f8ab0827c2018d8948fb8f7cc080c72e6aa84dd0cd067b5f5ce9f7b5c1bdb5a  ./platform/src/automation/database/automationDb.js
 9f9f786648959dd21b820e53e48a329ec7f36fb50c2eef452b364ca05f9d094a  ./android/agent/app/src/main/res/drawable/bg_aurora_strip.xml
 9f9f786648959dd21b820e53e48a329ec7f36fb50c2eef452b364ca05f9d094a  ./android/tenant-app/app/src/main/res/drawable/bg_aurora_strip.xml
 a10198e988e1d9b19e022bd02866936a6468c05f114269f425ecd0cd770e98d0  ./platform/src/services/protectionService.js
@@ -278,6 +277,7 @@ b4c958b8dbe1fc3568aa86318b881197fe3cb1cd102263ea8832351342fc4edb  ./docs/RELATOR
 b500c3d30bd19edac4d18cc8622e2e806a1a813df3c1f0ee2f4d7147eb437965  ./platform/src/commands/main/ativar.js
 b67b9d25aa73ec669ec714b14207e6a33c2e06d06ffebc83303a94999f53b9df  ./platform/test/health-backup.test.js
 b75047cadcd4c1a9eb28abaa8b1d70ca7941d2e762fcab65c801ee88065144cf  ./platform/src/commands/main/ytmp3.js
+b760b4347a3ebb99af627f8e461ad17aa3089dbba76b9e2b4493ffb9875fa8b8  ./platform/test/automation-db-instance-lock.test.js
 b7e43eeacecf55323c31aff89debf23b6f414c5996420160dcb25c2f332c6143  ./platform/src/commands/admin/antipalavrao.js
 b7f046bab0cea3be37d42b29787e5ffbc7c34a6c795601e5f18a4dcb4064850a  ./platform/docs/PORTABILIDADE-E-INSTALACAO.md
 b82d2eaf4eccb8a238291836fef4a381e1f1eeaed7b96b07b6dc35b7ab8f9165  ./platform/src/commands/main/bloqueargrupo.js
@@ -394,5 +394,6 @@ fc7ee06ec7b9c9f4f4ad43b172952806eae0b71c74066e8213d24f5dc801b29e  ./platform/src
 fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/commands/main/ytmp4.js
 fdb07887d14910f96ab34d193badf103b4ad196cdf8b9cd8671239dc7e25ead8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
+fe930edb84e6a8ca951734dbf72f554d399e46f8604b15f8471fb37b80e76938  ./platform/src/automation/database/automationDb.js
 ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/commands/jogos/ranking.js
 ff9f34d1b00e1ba4a4b0139e62fe94cb37927edd4057ccb750dbdd492436ee7a  ./platform/src/services/timeService.js
