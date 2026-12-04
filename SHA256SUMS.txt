@@ -100,11 +100,11 @@
 3b29ae0782b8aa88c8dda80da25f9d970beafc87b070e3bfa66a26cf8c811590  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 3b6de4fa9c74db09763de291298650c760223079dbd711501ce1892a84581643  ./android/agent/app/src/main/res/drawable/bg_field.xml
 3c3ef288075f05fb512e2ed0c1308ec82d9cb25ce2f7cbf421e72c4da9d3b02e  ./platform/src/lib/interactiveMenu.js
+3d4f54431dcb82d42829530198891d71a5eb869716c8db5571d8d5e76a7de11c  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 3d82e0d3d7ea3471ae3f716f5e02bc96fb759f27cde76830e3c88a69637d336b  ./android/tenant-app/app/src/main/res/drawable/ic_launcher.xml
 3de250f0d438a7d56a5cd9e143b97614631c2276320cec8206befb5ccc515305  ./platform/src/commands/admin/detector.js
 3e6e6e8077636bd7637dd493f94fa68cc0218895d0e234242c7f4a3dfcc33e75  ./platform/src/commands/admin/limparcompras.js
 3ea323b192b4e89ace2748642f0c30881f31debb8fed76a7b8d64ac3897d09e5  ./platform/.env.example
-3efaa8d4654d5b112bf5602aae8e5b59facd14cab9a01cd712872fcaa507a883  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 40b0fe1cdc3c20e782b2cf8504f49aab010823da7e2c156f97fa22ae75b2dc5f  ./android/tenant-app/build.gradle.kts
 418c6d8e7607ad14f5d16f5b9d172af820ccb0480e4a2b330b4e845cd9f2e879  ./platform/scripts/backup-kv.js
 42660c75d4acb5cccae20987bbbcbc09a375ac96ef7667ea3dda4eafe2b9fc1b  ./android/agent/app/build.gradle.kts
@@ -209,7 +209,6 @@
 87b3ccbb7f2dd6a931c29b1dcb4c76e16c3287b253605efdc4ebdf17db85f95f  ./platform/src/commands/admin/saida.js
 8813192ff30cd9ab6e8c2b5c76b25a348661928b7c6ea11fa0d86cb4f72eacdc  ./platform/src/automation/services/financialReviewService.js
 8850ea3474665e25454ee75d09cbf0610d10ecfa87bdb7d9d263d2607ddfe554  ./android/agent/README.md
-88b028e9299b252a9481da6b38b33ebc7672d4ccfe61095bc776b140d4657259  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 88c6db0c085248532e643aca0581bfade495cbe5bff556789ec5edc9ae2c494a  ./docs/MAPA-OFICIAL-SERVIDOR-WISPBYTE.md
 88d86ddfa57404ed88911f4475c1004c0c2c0835d05853a424653a35fa51700b  ./platform/src/commands/admin/listadmins.js
 88e4d684269bb42273eeff26af0e7071cef5b1e9ea7d48157a61a91cfc9bb458  ./docs/ci-templates/backend-ci.yml
@@ -391,6 +390,7 @@ fab5be9d8bdd03d03ddd343dc148dd9dc4610dac9bbc5d59c724f6512af021e4  ./platform/src
 fc35bf913a057073e5ec5735716bd8b93019fa9263486d7686cb3fa4357064ab  ./platform/src/assets/menus/principal.mp4
 fc7ee06ec7b9c9f4f4ad43b172952806eae0b71c74066e8213d24f5dc801b29e  ./platform/src/commands/admin/estatisticas.js
 fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/commands/main/ytmp4.js
+fdb07887d14910f96ab34d193badf103b4ad196cdf8b9cd8671239dc7e25ead8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
 fee05ade670379222f50c2bdaedef972f8f06c4204c6ca30e18f70a0aad3d7e2  ./docs/PLANO-DE-VALIDACAO.md
 ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/commands/jogos/ranking.js

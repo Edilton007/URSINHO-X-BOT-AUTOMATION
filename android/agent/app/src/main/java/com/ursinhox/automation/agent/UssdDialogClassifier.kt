@@ -110,9 +110,10 @@ internal object UssdDialogClassifier {
             "confirmar", "confirmacao", "confirmation", "deseja", "pretende",
             "continuar", "continue", "proceed", "aceitar", "accept",
             "comprar", "purchase", "buy", "pagar", "pagamento", "payment",
-            "subscrever", "subscription", "ativar", "ativad", "activate",
-            "renovar", "renew", "taxa", "taxas", "custo", "fee", "charged",
-            "debitado", "cobrar", "transferir agora", "introduza", "digite",
+            "subscrever", "subscri", "subscription", "assin", "ativ", "activ", "activate",
+            "renovar", "renova", "renew", "taxa", "taxas", "custo", "fee", "charged",
+            "debit", "cobran", "preco", "valor", "montante", "adesao", "ader",
+            "contrat", "plano", "pacote", "transferir agora", "introduza", "digite",
             "responda", "selecione", "option", "opcao", "press 1",
             "reply with", "enter the"
         )

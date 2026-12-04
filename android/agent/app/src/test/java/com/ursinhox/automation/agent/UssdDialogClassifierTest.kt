@@ -76,6 +76,25 @@ class UssdDialogClassifierTest {
     }
 
     @Test
+    fun bloqueiaMensagemInformativaQueTambemIndicaSubscricaoOuAtivacao() {
+        assertFalse(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "A sua escolha foi registada, a subscrição está activa. Prima OK."
+            )
+        )
+        assertFalse(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "A sua escolha foi registada e a ativação será concluída. Prima OK."
+            )
+        )
+        assertFalse(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "A sua escolha foi registada. Será aplicada uma cobrança de 20 MT. Prima OK."
+            )
+        )
+    }
+
+    @Test
     fun naoFechaAutomaticamenteMensagemDesconhecidaDepoisDoCancelamento() {
         assertFalse(
             UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
