@@ -116,7 +116,26 @@ internal object UssdDialogClassifier {
             "responda", "selecione", "option", "opcao", "press 1",
             "reply with", "enter the"
         )
-        return termosDeRisco.none(normalizado::contains)
+        // Fail-closed: ausência de palavras perigosas não basta. Só fechamos
+        // automaticamente mensagens informativas com formulação conhecida.
+        val marcadoresInformativosConhecidos = listOf(
+            "a sua escolha foi registada",
+            "a sua escolha foi registrada",
+            "escolha registada",
+            "escolha registrada",
+            "pedido de cancelamento registado",
+            "pedido de cancelamento registrado",
+            "cancelamento registado",
+            "cancelamento registrado",
+            "promocao cancelada",
+            "oferta cancelada",
+            "promotion cancelled",
+            "offer cancelled",
+            "your choice has been recorded",
+            "your selection has been saved"
+        )
+        return termosDeRisco.none(normalizado::contains) &&
+            marcadoresInformativosConhecidos.any(normalizado::contains)
     }
 
     /**

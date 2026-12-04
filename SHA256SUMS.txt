@@ -38,7 +38,6 @@
 170e32068032a1ac5410fba724cae065d6e1c97c3806347049778cece77f6213  ./platform/src/commands/main/jogos.js
 1762ee1c525b5c39ba811dc9ec385b82308645efd62fe45f5bf4b04508d261af  ./platform/src/commands/main/voz.js
 177e01ca4fa8c9a93c22e17ab43b33cdff82d96ee00818137097a76c65541dd1  ./platform/src/commands/admin/clientes.js
-17bbbd23ae74020debee547fdc02bcf67f6c4f21b61cd8a6262ec736697aeb9d  ./docs/PLANO-DE-VALIDACAO.md
 189c1b406946adcf4896cd0b62e2449d13774bda418725b016f4eada455b3456  ./docs/RELATORIO-DE-ENTREGA.md
 18cc174b59d1daaac997c9986f38bf7603d16ae316a0faf53e9f8781e8e4b094  ./platform/src/automation/routes/storefrontRoutes.js
 19699e94851000c84b6aba83545b7b61e59090773d8c5bf39c7ac83823632856  ./platform/test/financial-review-service.test.js
@@ -88,7 +87,6 @@
 36d549fd307f2afd3afc55ce139a026c92e5c15e1c09a668ce060933353e3483  ./platform/scripts/setup-ytdlp.js
 371298c8c71e26ac5262a53adaee3054dfd371805583ed78fc8b3c79be41c95a  ./platform/src/commands/main/agendar.js
 372cd184f096a752607373a58ddd17011f7be6ca73aec5b4f5817cda99cdf620  ./platform/test/wallet-checkout-financial.test.js
-373fa611196ad119dcf716660bc1b62da67808c2389e9c01c37cd608acf6270c  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 384c36630d1609a06ace55ae0dabad626d5ffcbb7f782d271c0cdf0f347f9efc  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdResultadoClassifierTest.kt
 38aafdc023041a871ed8800693759ecdb8d5a039005dc8038ba47e4c7f631773  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/SaldoParser.kt
 38ce8bd08afaa049a305ac23c3bfca56d7de9ec55dc55993abc2a8107f65a030  ./platform/src/services/channelPostService.js
@@ -104,6 +102,7 @@
 3de250f0d438a7d56a5cd9e143b97614631c2276320cec8206befb5ccc515305  ./platform/src/commands/admin/detector.js
 3e6e6e8077636bd7637dd493f94fa68cc0218895d0e234242c7f4a3dfcc33e75  ./platform/src/commands/admin/limparcompras.js
 3ea323b192b4e89ace2748642f0c30881f31debb8fed76a7b8d64ac3897d09e5  ./platform/.env.example
+3efaa8d4654d5b112bf5602aae8e5b59facd14cab9a01cd712872fcaa507a883  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 40b0fe1cdc3c20e782b2cf8504f49aab010823da7e2c156f97fa22ae75b2dc5f  ./android/tenant-app/build.gradle.kts
 418c6d8e7607ad14f5d16f5b9d172af820ccb0480e4a2b330b4e845cd9f2e879  ./platform/scripts/backup-kv.js
 42660c75d4acb5cccae20987bbbcbc09a375ac96ef7667ea3dda4eafe2b9fc1b  ./android/agent/app/build.gradle.kts
@@ -209,6 +208,7 @@
 870b9f85122e3e0d706ddfa5c92998466ab1910bba0135982d1050919b17f0d4  ./platform/site/termos.html
 87b3ccbb7f2dd6a931c29b1dcb4c76e16c3287b253605efdc4ebdf17db85f95f  ./platform/src/commands/admin/saida.js
 8813192ff30cd9ab6e8c2b5c76b25a348661928b7c6ea11fa0d86cb4f72eacdc  ./platform/src/automation/services/financialReviewService.js
+88b028e9299b252a9481da6b38b33ebc7672d4ccfe61095bc776b140d4657259  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 88c6db0c085248532e643aca0581bfade495cbe5bff556789ec5edc9ae2c494a  ./docs/MAPA-OFICIAL-SERVIDOR-WISPBYTE.md
 88d86ddfa57404ed88911f4475c1004c0c2c0835d05853a424653a35fa51700b  ./platform/src/commands/admin/listadmins.js
 88e4d684269bb42273eeff26af0e7071cef5b1e9ea7d48157a61a91cfc9bb458  ./docs/ci-templates/backend-ci.yml
@@ -225,7 +225,6 @@
 8e8f9b4b503f5598708f9d8b2f4ae3df3b967b070a4770fdb078ca5da1a6a5cd  ./docs/TESTE-CONTROLADO-WISPBYTE-AGENT.md
 8f397b15da565b3c73e367b221ae0be2ee74bcb5de19a106128bbb75d0af2450  ./platform/.dockerignore
 8fd7a32c9145ffee3564cc9c65096aa20fd1441feb80ae158163ff3d87f721a0  ./platform/test/receipt-automation-enabled.test.js
-90654b920cd0ac16cc021a79e33ce70cd23f71c906d86f4bbf381f17cb87ca96  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 90c41f4ffaad680156378e52ce151bcb6c72fd589ce7b68e5011b2e20e83b57d  ./platform/scripts/preflight.js
 91cece1289193c9c140fbc75c8646276decacd97a5d721361d177c357f69b9d1  ./platform/src/services/chatReactionService.js
 91d6cc4e59829972a780b8bca08f62acbbe93dd2e8fafff7f92e4021fee7604d  ./docs/ARQUITETURA-E-FLUXOS.md
@@ -303,6 +302,7 @@ c43d7f0e963fa793fef01c11e00c12ea0ca9cb4208721c5c8bc30ef375a5c81f  ./platform/src
 c4b87acec13e66cf1b25c85e54fa9b72f33faf6534ae1faff3f392eb35c055b9  ./platform/painel/src/app.js
 c595447a2d996b5699c8b9c5ce0ab703853ee35383653b979b89f25e83507a6d  ./android/tenant-app/app/src/main/java/com/ursinhox/tenant/MainActivity.kt
 c64e67a001bfa50f6dbd35dd00c68661d8f56c30d78606ad59c3c77e586d6fef  ./platform/src/commands/main/chat.js
+c8704efc6f72b9bc0c0f13332f7c8a69d76158cea2e8f728a8c1ed9a26c6e6bf  ./docs/PLANO-DE-VALIDACAO.md
 c92152bc0c005b1aaeba9bb1f7d64189a259c5f00157e3bcec32eed770d0c612  ./platform/src/services/ttsService.js
 c9524f5e5ef3cbeb1e0c0124ce808b2917b6341f0cb5dcbf9e29a431362cd2f4  ./platform/.gitignore
 cb1bde327789cead75a74ab7bc0bd5f7fd19f63050f28b77bbc498ed74bbd6d0  ./platform/src/commands/admin/tabela.js

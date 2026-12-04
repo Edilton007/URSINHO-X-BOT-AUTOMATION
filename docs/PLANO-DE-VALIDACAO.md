@@ -54,3 +54,17 @@ O Agent declara `dataSync` como tipo de foreground service e targetSdk 35. Em An
 - XML: 11 ficheiros Android analisados e válidos.
 - JavaScript inline: 5 blocos em 8 páginas HTML sem erros de sintaxe.
 - O build Android completo continua bloqueado neste ambiente: não há Android SDK, Gradle instalado nem acesso DNS para descarregar as ferramentas. Os APKs não foram gerados.
+
+
+## Estado actualizado da branch candidata — 04-12-2026
+
+Esta secção actualiza os resultados históricos acima; não os apaga.
+
+- Branch de trabalho: `feat/ledger-queue-recovery-foundation`.
+- CI #691, commit `f6ee76f3ecc24b1603b6a8a823d4541063e7d5e5`: **concluída com sucesso**. Testes da plataforma 207/207, auditoria de dependências, verificação de código e manifesto SHA-256 aprovados; testes Kotlin/Agent, compilação do APK Agent, compilação do APK Tenant e publicação do artefacto de teste aprovados.
+- Artefacto Android publicado pela CI #691: `URSINHO-X-APKs-DEBUG-TESTE`. Instalação no Galaxy A04e e teste com SIM real ainda não foram executados.
+- O ledger financeiro ganhou bloqueio exclusivo de ficheiro, recarga antes de cada mutação e testes de múltiplos processos. A camada `automationDb` continua JSON sem transacções distribuídas: executar uma única instância Backend sobre volume persistente. Não activar réplicas horizontais.
+- O Agent reconhece consulta `*100#` e transferência de Internet `*162# → 7 → 2 → quantidade → destino`. Transferência monetária está corrigida para `*100# → 11 → 4`, mas os passos seguintes não estão confirmados nem automatizados.
+- O guia operacional actualizado está em [GUIA-DE-TESTES-REAIS-v2.md](GUIA-DE-TESTES-REAIS-v2.md). A CI #692 está a validar o commit documental `ccf590413a3d75891638ec10c84aafb150b6f503`; confirmar o resultado no GitHub antes de usar esse commit como artefacto final.
+
+**Validação real ainda pendente:** servidor/HTTPS e persistência do Wispbyte, sessão WhatsApp real, configuração e instalação dos APKs no telefone, telemetria real dos dois SIMs, consulta USSD real, primeira transferência controlada de 100 MB, saldo antes/depois e recuperação após falha. Não existe evidência destes testes no repositório. Manter `AUTOMATION_ALLOW_EXECUTION=false` até terminar as verificações não destrutivas e preparar a operação supervisionada.

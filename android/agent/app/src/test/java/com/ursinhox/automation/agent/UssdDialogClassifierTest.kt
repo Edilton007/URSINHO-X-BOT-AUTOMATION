@@ -76,6 +76,34 @@ class UssdDialogClassifierTest {
     }
 
     @Test
+    fun naoFechaAutomaticamenteMensagemDesconhecidaDepoisDoCancelamento() {
+        assertFalse(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "Operação concluída. Prima OK."
+            )
+        )
+        assertFalse(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "Pedido processado com sucesso. Prima OK."
+            )
+        )
+    }
+
+    @Test
+    fun fechaApenasMensagemInformativaConhecidaDepoisDoCancelamento() {
+        assertTrue(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "A sua escolha foi registada. Prima OK."
+            )
+        )
+        assertTrue(
+            UssdDialogClassifier.mensagemSeguraAposCancelarPromocao(
+                "Promotion cancelled. Press OK."
+            )
+        )
+    }
+
+    @Test
     fun reconheceMensagemInformativaDeSaldo() {
         assertTrue(
             UssdDialogClassifier.deveFecharComOk(
