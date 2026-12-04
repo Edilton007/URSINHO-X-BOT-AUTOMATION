@@ -107,11 +107,20 @@ O Agent usa foreground service `dataSync`. Em apps target API 35+, Android 15 li
 ## Protocolo USSD Vodacom confirmado pelo responsável operacional
 
 - Consulta de saldo: `*100#` apresenta Internet/MB, SMS, bónus, crédito e Jackpot. O parser só aceita a quota de Internet quando a resposta a identifica inequivocamente; SMS, bónus, crédito e Jackpot nunca são convertidos em MB.
-- Na consulta `*100#`, o Agent só escolhe uma opção de promoção quando o próprio rótulo identifica inequivocamente `Cancelar`/`Recusar` (opção 1 ou 2). Depois, fecha a mensagem seguinte apenas por um botão clicável exacto `OK` e apenas se o texto não pedir compra, pagamento, subscrição ou outra decisão. Menus ambíguos ficam para revisão manual.
+- Na consulta `*100#`, o Agent só escolhe uma opção de promoção quando o próprio rótulo identifica inequivocamente `Cancelar`/`Recusar` (opção 1 ou 2). Depois, só fecha a mensagem seguinte por botão clicável exacto `OK` quando o texto corresponde a uma mensagem informativa conhecida e não pede compra, pagamento, subscrição ou outra decisão. Mensagens desconhecidas ficam para revisão manual.
 - Transferência de Internet: `*162#` → opção `7` → opção `2` → quantidade em MB → número de destino.
-- Transferência de saldo monetário: `*111#` → opção `11` → opção `4`. Este é um fluxo separado da consulta de saldo `*100#` e da transferência de Internet `*162#`. Os ecrãs e os campos seguintes devem ser confirmados na rede antes de programar respostas automáticas; não assumir que quantidade e destino são introduzidos na mesma linha.
+- Transferência de saldo monetário: `*100#` → opção `11` → opção `4`. Este é um fluxo separado da consulta geral de saldo e da transferência de Internet `*162#`. Os passos seguintes ainda não estão especificados; esta versão não automatiza o envio de valor, número ou confirmação.
 - Limites operacionais informados: 100 MB a 10.240 MB por transferência, até 10 transferências por dia e validade de 24 horas para os megas transferidos.
 - `*131#` não faz parte do protocolo autorizado.
 - A confirmação da operação continua dependente de evidência inequívoca da rede e validação do Backend. Qualquer resposta inesperada fica em `PENDENTE_REVISAO`; não repetir automaticamente.
 
-A consulta `*100#` e o menu de Internet `*162#` estão documentados separadamente. A sequência monetária `*111#` → `11` → `4` foi confirmada pelo responsável operacional, mas os prompts seguintes ainda precisam de ser observados num ensaio supervisionado. Até lá, não enviar automaticamente valor, número ou confirmação.
+A consulta geral `*100#`, o menu de Internet `*162#` e o início do menu de transferência monetária `*100#` → `11` → `4` estão documentados separadamente. Os prompts monetários seguintes ainda precisam de ser observados num ensaio supervisionado. Até lá, não enviar automaticamente valor, número ou confirmação.
+
+
+## Estado actualizado da branch de desenvolvimento — 04-12-2026
+
+- CI #691 concluiu com sucesso: 207/207 testes da plataforma, auditoria de dependências, verificação de código, manifesto SHA-256, testes Kotlin/Agent e compilação dos APKs Agent e Tenant.
+- CI #692 concluiu com sucesso para o guia de testes e manifesto.
+- O commit mais recente introduz uma regra mais restritiva para fechar a mensagem informativa após cancelar promoção na consulta USSD. A CI #693 está a validar essa alteração. **Não instalar o artefacto antigo da CI #691 para testar a versão mais recente; usar o artefacto da CI que aprovar o commit actual.**
+- O guia de testes reais integrado está em `docs/GUIA-DE-TESTES-REAIS-v2.md`.
+- Não houve ainda instalação física, sessão WhatsApp real, telemetria de SIM real nem transferência USSD real. Manter `AUTOMATION_ALLOW_EXECUTION=false` até concluir a validação não destrutiva e preparar o teste supervisionado.

@@ -67,6 +67,7 @@
 276a85259e448e34c5e6bc061ab2bcc575ddd8e3e8ae406d434f8bb67f480872  ./platform/src/commands/main/gerarunlock.js
 27a59a94e923f1d641ec089b8cb724d05c920d7774fe563bef9a47c949984c3e  ./platform/src/commands/main/menuadmin.js
 286a0cd0cbe08704b885eda98f963b3dd2a18fcbeb00df8d18937c91bd665f10  ./platform/src/services/nativeButtonService.js
+2ae5f604e30adcaf5f6b42d6b957b6f312d90776383739ae4fe0a23a2e600164  ./README.md
 2cbee3cc62ded6393a5bfac41871be06e74177a44a8b8af6f312913e6d82ce24  ./platform/src/commands/jogos/ppt.js
 2cc6a0fbba1a2df914306a0bd3102b2b5c7d7089b647e4c3adc8437f94017595  ./android/tenant-app/app/src/main/AndroidManifest.xml
 2d134de4d1647eede443f9351a6223f33f4530ffa884a1fdd0c01f02261f96d2  ./platform/src/automation/services/operationSettlementService.js
@@ -121,6 +122,7 @@
 4991d974c44c617ac7e321c68698ea6232ee5b8b6fc752dd0f3799b31a644875  ./platform/src/commands/main/qr.js
 4a00fd86a0551a03a145795d216ba10cc41b8c71de6d8096becbe083446f06b6  ./platform/src/commands/main/falar.js
 4a258fc0c8bfa9ef003de5ee943caad9783b28c998ab67eba26f81376afc5d55  ./platform/src/commands/main/menuseguranca.js
+4afb09e76ac6fa6bd41dea93278c92c62bb45d2c1512b79ae064466a663a58c0  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 4b0cb7de8ec18511a384865bc69c2c9d1f61229aa3be44b96b87c189d48a579b  ./platform/src/services/protectionMiddlewareService.js
 4c2768cd5e671ceb46e84c40739f9ea68a79a120d7899cf872eb2ba0ba47c7c1  ./platform/src/services/messageService.js
 4cbcb0b257edbadb53b457592076e3dece74a1bc91c0b23d65ed00efc624beba  ./platform/test/whatsapp-payment-review.test.js
@@ -130,7 +132,6 @@
 4f79580af0fe7bac39181a736126594436656ffcbe58d498a2aa0ceb3faef9a0  ./platform/src/commands/main/escrever.js
 4fc3cf17458d3a691a5239dbe6ae1f1ba8d125bd74fc1ca2eb43936f0fbb20b2  ./platform/src/core/multisession/SessionManager.js
 5142fda4f90bcac6b369e970efc27e4499eb89d4de84e50e3d2eb3e7e7f882d6  ./android/agent/app/src/main/res/drawable/ic_launcher.xml
-540658d385525b5fc22c2b7c195208ef6a753fa22d1414025dc825b06e412f75  ./android/agent/README.md
 557e4773fcd3a6eed9054bd77de2962388c40b5a4708755a39db18c4e1c46a00  ./platform/src/commands/admin/antifoto.js
 55a0946719ea43c057c6234e207baaa3a2f69e02649adadb479dcb2cbba1642a  ./platform/src/commands/main/ler.js
 55e716402b78b68ed684a3216a49f66bdf578154d17bba86507493fc2ce4c9ae  ./platform/src/commands/admin/status.js
@@ -239,13 +240,13 @@
 97fe361221826b4037a108f5b4641b84a792738e4de934ad7ab79a359858d35c  ./android/tenant-app/app/src/main/res/layout/activity_main.xml
 982d5d0b203c1f9a36b13d0be16059dba4a50b96cc4ee75e42f0acbfa948ee45  ./platform/Dockerfile
 983e94397599e92cd9c8d04b74aefc53166075dbd042defb6a33a7d0a71edc68  ./platform/src/services/youtubeApiService.js
+9842fd5f94e926f348c433fbb21abec0f8b5f3ede5620ce33cb7eb0cc2115555  ./android/agent/README.md
 985dd6013f858c2f3aa667e3843d4eacd3ce5079be79bcd99ecf93beb865d429  ./platform/src/services/receiptDetectorService.js
 986966da8474e86d7b405d14d6067a8d49e1be3d9a829c952a49e50abd1b4c8b  ./platform/src/automation/routes/adminRoutes.js
 98852b663c0dceead9e3c89198ef95667bbdd5b71317e0b813c57c984c47791d  ./platform/src/commands/admin/pagamento.js
 99035473c5f58289fc475b15f5306d86baaed98992d5c836ce5b1d8d6d146e66  ./platform/src/services/healthAlertService.js
 990bba53716bfeedda96c49e640e6d3f598736e70d316530602ca57c38577b04  ./platform/src/commands/main/pair.js
 99332b687119e0dbef66fc2cd73bbabdd0d040c5f29387831d9d67362afcbaad  ./platform/src/services/menuMedia.js
-99f9573a594681ba723d5590448972a9aad869c1721e7e003f5037bf00495b29  ./README.md
 9a5f15c81d73b3b1263fb55e2440bc9d858a3e0cd1707e1ab9625fefd90a8f7e  ./platform/src/commands/admin/compras.js
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
 9aff61bd66a603516dc1013f5b5172dad5a422f1a12568892a78f2ca33e837ef  ./android/agent/app/src/main/AndroidManifest.xml
@@ -279,7 +280,6 @@ b42a8db9a08054431a2282da83a73014220262c8c98ca5d14ba68bbf2a6a4f41  ./platform/src
 b4c958b8dbe1fc3568aa86318b881197fe3cb1cd102263ea8832351342fc4edb  ./docs/RELATORIO-TECNICO-v1.1.1.md
 b500c3d30bd19edac4d18cc8622e2e806a1a813df3c1f0ee2f4d7147eb437965  ./platform/src/commands/main/ativar.js
 b67b9d25aa73ec669ec714b14207e6a33c2e06d06ffebc83303a94999f53b9df  ./platform/test/health-backup.test.js
-b732e8e5519f65805277f64ce4c9602c15cc6330e6f32ab33fc1e24eaa4bd183  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 b75047cadcd4c1a9eb28abaa8b1d70ca7941d2e762fcab65c801ee88065144cf  ./platform/src/commands/main/ytmp3.js
 b7e43eeacecf55323c31aff89debf23b6f414c5996420160dcb25c2f332c6143  ./platform/src/commands/admin/antipalavrao.js
 b7f046bab0cea3be37d42b29787e5ffbc7c34a6c795601e5f18a4dcb4064850a  ./platform/docs/PORTABILIDADE-E-INSTALACAO.md

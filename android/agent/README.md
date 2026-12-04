@@ -30,4 +30,4 @@ O Agent é o executor Android da plataforma. Ele deteta SIMs, publica telemetria
 
 ## Validação
 
-Em 27-11-2026, o workflow `Platform validation` concluiu com sucesso os testes unitários do Agent e a compilação dos APKs Debug do Agent e Tenant. Isto confirma apenas a compilação automatizada. A instalação física no Samsung Galaxy A04e, o contacto com o Wispbyte, a deteção de SIM Vodacom e a execução USSD/transação real continuam pendentes de aceitação no aparelho.
+Em 04-12-2026, a CI #691 concluiu com sucesso os testes Kotlin do Agent, a compilação dos APKs Debug do Agent e Tenant e a publicação do artefacto `URSINHO-X-APKs-DEBUG-TESTE`. A CI #693 está a validar uma correcção posterior do classificador de mensagens promocionais; por isso, para testar a última versão, instala apenas o artefacto da CI correspondente ao commit mais recente depois de esta concluir com sucesso. A instalação física no Samsung Galaxy A04e, a ligação ao Wispbyte, a deteção dos dois SIMs Vodacom e a execução USSD/transacção real continuam pendentes.
