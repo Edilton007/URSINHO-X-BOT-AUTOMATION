@@ -1340,6 +1340,34 @@ function reconciliarLiquidacoesFinanceiras() {
     }
     for (const [key, item] of Object.entries(fila)) {
         if (!item || item.estado !== "PENDENTE_REVISAO" || chavesActivas.has(key)) continue;
+
+        // Uma revisão não pode ser encerrada se a operação ou o pedido
+        // que originou a revisão desapareceu do armazenamento persistido.
+        const existeOperacao = Object.values(db.operations || {}).some(op =>
+            op && op.tenantId === item.tenantId &&
+            (op.financialOperationId || op.pedidoId || op.id) === item.financialOperationId
+        );
+        const existePedido = Object.values(db.pedidos || {}).some(pedido =>
+            pedido && pedido.tenantId === item.tenantId &&
+            (pedido.financialOperationId || pedido.id || pedido.externalOrderId) === item.financialOperationId
+        );
+        if (!existeOperacao && !existePedido) {
+            if (item.codigo !== "REGISTO_FINANCEIRO_AUSENTE") {
+                item.codigo = "REGISTO_FINANCEIRO_AUSENTE";
+                item.detalhe = "A revisão permanece aberta: não existe operação ou pedido persistido que permita provar a resolução. É necessária investigação humana.";
+                item.atualizadaEmMs = Date.now();
+                db.auditar?.({
+                    tenantId: item.tenantId,
+                    acao: "FINANCIAL_REVIEW_SOURCE_RECORD_MISSING",
+                    financialOperationId: item.financialOperationId,
+                    operationId: item.operationId || null
+                });
+                alterou = true;
+            }
+            chavesActivas.add(key);
+            continue;
+        }
+
         item.estado = "RESOLVIDO";
         item.resolvidaEmMs = Date.now();
         item.resolucao = "A reconciliação voltou a validar a operação e a reserva; não foi forçada qualquer captura/libertação manual.";

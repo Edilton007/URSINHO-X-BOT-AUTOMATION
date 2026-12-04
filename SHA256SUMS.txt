@@ -53,6 +53,7 @@
 1f2487ad6e4baddffa8cfcb8a8bdf1c9b0e6ff47adb6299933159b011e117430  ./platform/src/services/commandSuggestionService.js
 1f4cf5f8427f7399303fca661b187aa055d80614b6a9e3ba06e83ac97c2b7b04  ./platform/src/commands/owner/ensinar.js
 1f617fa419bfc8ffbaa48b2b12b7d57b08aaecb23a92e737008ab8083960e252  ./platform/test/receipt-detector-safety.test.js
+1fb185952870d795e0ab51f56e05c42df91e3760cc42d62e5c204801e0286b0e  ./platform/test/operation-financial-review-queue.test.js
 209f3a969b8455a3726963b4e33766ef025fc7489a5cff82fd605060ace68352  ./.github/workflows/platform-validation.yml
 20ccad1686acdd1a83ac5b3b0c3403432cd0a944a0df6e73cb00661b60b88812  ./platform/src/commands/main/ai.js
 22a0ff7f99d0393a8093481db930e9209131195cdc39723c093ca7ee977a89a3  ./platform/package-lock.json
@@ -125,7 +126,6 @@
 4b0cb7de8ec18511a384865bc69c2c9d1f61229aa3be44b96b87c189d48a579b  ./platform/src/services/protectionMiddlewareService.js
 4c2768cd5e671ceb46e84c40739f9ea68a79a120d7899cf872eb2ba0ba47c7c1  ./platform/src/services/messageService.js
 4cbcb0b257edbadb53b457592076e3dece74a1bc91c0b23d65ed00efc624beba  ./platform/test/whatsapp-payment-review.test.js
-4d99e97b851c294e6a8eb95a6f58fa48ee74948ff6281ffa29503ea014a190b9  ./platform/src/automation/services/operationService.js
 4e88c2182a42deec9f9618441ad806b7c185146699a82f1b9ec13957654c94eb  ./platform/src/automation/routes/deviceRoutes.js
 4f079deddeb34c9828bb0628e493af10aaa6a623bbd05e1cdaf20e438fab49ed  ./platform/src/services/statsService.js
 4f79580af0fe7bac39181a736126594436656ffcbe58d498a2aa0ceb3faef9a0  ./platform/src/commands/main/escrever.js
@@ -372,6 +372,7 @@ f1735f5abd60a69a3198f0ccad341c8a38bb51051a1b48f7f26374c0cd5e2c3f  ./docs/AVANCO-
 f1d64d88481afe85c4e4f948c31894f5caf1dbeaeaf4161be550357a9075719a  ./platform/src/automation/middleware/auth.js
 f253e412935333c4300d4dcef0b44d8b7986d5b59632f0c92a7ecc4903fded52  ./platform/test/tenant-panel-telemetry-and-refresh.test.js
 f28dd1c5589f5706407c0ff5d1cfbbb2e31dcbb8e12633b2c815b3fcc0b430e9  ./platform/src/services/downloadQueueService.js
+f2bc29bd515987d2f5234ee9e8cca945dcdd83a67a4bbe0a95f05b3d67c5b440  ./platform/src/automation/services/operationService.js
 f387aaa8c317cb996759a9a48690b5c298b2ebd028c0e25e91d24c3736f1b456  ./platform/src/automation/services/whatsappPaymentReviewService.js
 f4b338a4cabbb9ab2fa3db88eb295b138b3eebdd8508dd530b563b37e8aae289  ./platform/src/services/salesService.js
 f58eec1ba9dc2efbfff309f2f5315bd5fdfd8825cc5ed59947d8831f309d09ef  ./platform/src/services/infractionService.js
