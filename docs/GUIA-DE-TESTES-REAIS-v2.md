@@ -9,7 +9,7 @@
 - Verificação de código e manifesto SHA-256: aprovados na CI #699.
 - Android Agent/Tenant: CI #699 concluiu com sucesso os testes Kotlin, compilação dos dois APKs e publicação de `URSINHO-X-APKs-DEBUG-TESTE`. [CI #699 e artefactos](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47322214495). Este é o artefacto mais recente e corresponde ao último commit da branch.
 - Ledger: cada mutação adquire bloqueio exclusivo do ficheiro, recarrega o último estado persistido e grava por substituição atómica. Dois processos concorrentes foram incluídos nos testes.
-- Limite restante: `automationDb` continua a usar JSON sem transacções distribuídas. Executar **uma única instância Backend** sobre o volume persistente; não activar réplicas horizontais nem rolling deployment concorrente.
+- `automationDb` continua a usar JSON sem transacções distribuídas. O ficheiro `automation.json.instance.lock` agora impede uma segunda instância de abrir a mesma base. Executar **uma única instância Backend** sobre o volume persistente; não activar réplicas horizontais nem rolling deployment concorrente.
 - Execução USSD: `AUTOMATION_ALLOW_EXECUTION=false` permanece como padrão. Não foi feita chamada USSD real nem transferência real nesta validação de código.
 
 ## 1.1. Build aprovado para esta versão
@@ -19,6 +19,13 @@
 - Testes Backend: 211/211 aprovados.
 - APKs debug Agent/Tenant: compilados e publicados em `URSINHO-X-APKs-DEBUG-TESTE`.
 - Descarregar o artefacto pela página [CI #699](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47322214495), secção Artifacts. Não usar APK de execuções anteriores.
+
+### Bloqueios da base operacional
+
+- `automation.json.instance.lock` é criado durante a vida do Backend e removido no encerramento normal. Uma segunda instância sobre o mesmo ficheiro recebe `AUTOMATION_DB_INSTANCE_LOCKED` e deve permanecer parada.
+- O ledger usa um lock adicional com sufixo `.lock` em cada mutação. Bloqueios de escrita obsoletos ou ilegíveis falham fechados.
+- Depois de um encerramento abrupto, **não apagues o lock automaticamente**. Primeiro confirma que não existe processo Node a usar esse caminho (PID e argumentos no painel do servidor). Só remove o ficheiro exacto quando o PID/instância já não existir e não houver outro processo a usar o volume. Se não for possível validar o proprietário, não apagues; solicita verificação do operador do servidor.
+- Nunca apagues `automation.json`, `ledger.json`, backups ou locks para tentar resolver um arranque bloqueado. Faz cópia de segurança primeiro e investiga o proprietário do lock.
 
 ## 2. Pré-condições antes de instalar
 
