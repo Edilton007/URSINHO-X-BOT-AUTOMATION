@@ -320,7 +320,20 @@ function criarCodigoLigacaoCheckout(tenantId,jidInput,ttlMs=10*60*1000){
  const customerId=customerIdFor(jid),relation=db.customerTenantRelations[relationKey(customerId,tenantId)];
  if(!db.customers?.[customerId]||!relation||relation.customerId!==customerId||relation.tenantId!==tenantId)return{error:"Este contacto ainda não tem uma relação confirmada com a loja.",code:"CUSTOMER_NOT_LINKED"};
  const ttl=Number(ttlMs);if(!Number.isSafeInteger(ttl)||ttl<60000||ttl>15*60*1000)return{error:"A validade do código deve estar entre 1 e 15 minutos.",code:"TTL_INVALID"};
- db.system.storefrontCheckoutTokens||={};const codigo=crypto.randomBytes(6).toString("hex").toUpperCase(),hash=crypto.createHash("sha256").update(codigo).digest("hex"),agora=Date.now();
+ const tokens=db.system.storefrontCheckoutTokens||={};
+ const agora=Date.now(),retencaoMs=30*24*60*60*1000,janelaMs=15*60*1000;
+ for(const [tokenHash,token] of Object.entries(tokens)){
+  if(Number.isSafeInteger(token?.criadoEmMs)&&token.criadoEmMs<agora-retencaoMs)delete tokens[tokenHash];
+ }
+ const recentes=Object.values(tokens).filter(token=>
+  token?.tenantId===tenantId&&token?.customerId===customerId&&
+  Number.isSafeInteger(token.criadoEmMs)&&token.criadoEmMs>=agora-janelaMs
+ ).length;
+ if(recentes>=5){
+  db.save();
+  return{error:"Atingiste o limite de 5 códigos em 15 minutos. Aguarda antes de pedir outro.",code:"CHECKOUT_CODE_RATE_LIMITED",status:429};
+ }
+ const codigo=crypto.randomBytes(6).toString("hex").toUpperCase(),hash=crypto.createHash("sha256").update(codigo).digest("hex");
  db.system.storefrontCheckoutTokens[hash]={tenantId,customerId,estado:"PENDENTE",criadoEmMs:agora,expiraEmMs:agora+ttl,orderId:null};db.save();
  return{ok:true,codigo,expiraEmMs:agora+ttl};
 }

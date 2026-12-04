@@ -87,7 +87,6 @@
 3670b5a40520a58de00b6c41d1c1b5b5343be74432875c6e52c9293c4c90b34f  ./platform/src/commands/main/menuvendas.js
 36d549fd307f2afd3afc55ce139a026c92e5c15e1c09a668ce060933353e3483  ./platform/scripts/setup-ytdlp.js
 371298c8c71e26ac5262a53adaee3054dfd371805583ed78fc8b3c79be41c95a  ./platform/src/commands/main/agendar.js
-372cd184f096a752607373a58ddd17011f7be6ca73aec5b4f5817cda99cdf620  ./platform/test/wallet-checkout-financial.test.js
 384c36630d1609a06ace55ae0dabad626d5ffcbb7f782d271c0cdf0f347f9efc  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdResultadoClassifierTest.kt
 38aafdc023041a871ed8800693759ecdb8d5a039005dc8038ba47e4c7f631773  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/SaldoParser.kt
 38ce8bd08afaa049a305ac23c3bfca56d7de9ec55dc55993abc2a8107f65a030  ./platform/src/services/channelPostService.js
@@ -284,6 +283,7 @@ b7f046bab0cea3be37d42b29787e5ffbc7c34a6c795601e5f18a4dcb4064850a  ./platform/doc
 b82d2eaf4eccb8a238291836fef4a381e1f1eeaed7b96b07b6dc35b7ab8f9165  ./platform/src/commands/main/bloqueargrupo.js
 b8746db06ff0f32179c682d81ec551a3b298fe11789fa55ee7330b13fabc4007  ./android/tenant-app/app/src/main/res/drawable/bg_brand_mark.xml
 ba591d92cd57833de1adad6741b201764158df97d35866b99e38e2aa2ebab6a2  ./platform/src/services/youtubeMp3ApiService.js
+bb5553efa2f0e2484881d14fbcc968b49dc62330bcba56bfea0fe5496faa3bb9  ./platform/src/automation/services/customerIdentityService.js
 bb6083a726f16f164f51c0a18977e3db8af2b5a2167d1ae5f47179fda5fec3ca  ./platform/src/commands/admin/addpalavrao.js
 bc1190f757bc0bc44ce4911157ae4533d40bea361eacdb0572a65dc3fab95fc9  ./platform/src/core/events/index.js
 bcfca6eeba1c0336287dde2e06e1b25c4fffc34d3f439a97e681a7d3f67e1bce  ./platform/src/automation/middleware/rateLimit.js
@@ -357,6 +357,7 @@ e50165d34518548ba715aa54679a2c8191869c8b65d2a77f8fab84510c9a0aa8  ./platform/src
 e6d55da2e1a61e0c5d52d11bab0ad38c434607a2e3ffb17704b8577c62ab0a7a  ./platform/src/commands/main/gemini.js
 e6eaeac853a398ec7e7beb829165fd28bb3fb29edc333498f07250a2f12fbd04  ./platform/src/services/settingsService.js
 e7936542e0fa0e49158300afb2a0993f5565e95936d9f89db971155a8e8b003e  ./platform/test/receipt-tenant-account.test.js
+e7c4710106102866e716e318901fada5d1694771e7e13d84d4a98bdb75f90e97  ./platform/test/wallet-checkout-financial.test.js
 e7e9737df0e35d46d9ea6cf5717fcfafced1dfcb1910e73bf9778bb380b31dca  ./android/tenant-app/README.md
 e9f354805258c50d19c39eb917c96c8d2c5f2f9c27ec69e60eee69b69cca067a  ./platform/src/services/menuService.js
 ebf1c40aa484729688442d9e7638750b302e18cf16506bcdf11a917315f7769f  ./platform/src/services/rentalGuardService.js

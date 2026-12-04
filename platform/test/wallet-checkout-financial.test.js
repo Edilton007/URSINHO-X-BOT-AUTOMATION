@@ -24,3 +24,22 @@ test("scripts inline de Master e checkout público têm sintaxe válida",()=>{
 });
 
 test("pedido de carteira sem Agent não é marcado como pago nem reserva saldo",()=>{const f=fixture(false);wallet.depositarCarteira({tenantId:f.tenant.id,customerId:f.customerId,valorCentavos:5000,referenciaPagamento:"MPESA-NO-DEVICE",metodoPagamento:"MPESA",pagamentoVerificado:true,por:"admin",motivo:"Entrada confirmada no histórico M-Pesa."});const store=storefront.configurarLoja(f.tenant.id,{slug:"wallet-no-device-"+seq,nome:"Wallet sem Agent",publicado:true,metodosPagamento:[{id:"wallet-method",tipo:"CARTEIRA_INTERNA",nome:"Carteira URSINHO X",ativo:true}]});const product=storefront.criarProduto(f.tenant.id,{nome:"Pacote 500 MB",precoMT:25,quantidadeMB:500,categoria:"MENSAL",ativo:true});f.slug=store.loja.slug;f.productId=product.produto.id;const code=identity.criarCodigoLigacaoCheckout(f.tenant.id,f.jid);const created=createOrder(f,code.codigo,"wallet-no-device-order");assert.equal(created.ok,true);assert.equal(created.pedido.pagamentoEstado,"RESERVA_CARTEIRA_PENDENTE");const order=db.storeOrders[created.pedido.id];order.destino="841234567";const result=fulfillment.cumprirPedidoPago(order.id,f.tenant.id);assert.equal(result.code,"DEVICE_NOT_ASSOCIATED");assert.equal(order.pagamentoEstado,"RESERVA_CARTEIRA_PENDENTE");assert.equal(wallet.consultarCarteira(f.tenant.id,f.customerId).saldo.disponivelCentavos,5000);assert.equal(wallet.consultarCarteira(f.tenant.id,f.customerId).saldo.reservadoCentavos,0);});
+
+
+test("códigos WhatsApp têm limite de emissão e limpeza após 30 dias",()=>{
+ const f=fixture();
+ for(let i=0;i<5;i++)assert.equal(identity.criarCodigoLigacaoCheckout(f.tenant.id,f.jid).ok,true);
+ assert.equal(identity.criarCodigoLigacaoCheckout(f.tenant.id,f.jid).code,"CHECKOUT_CODE_RATE_LIMITED");
+ const now=Date.now();
+ for(const token of Object.values(db.system.storefrontCheckoutTokens)){
+  if(token.tenantId===f.tenant.id&&token.customerId===f.customerId){
+   token.criadoEmMs=now-31*24*60*60*1000;
+   token.expiraEmMs=now-31*24*60*60*1000;
+  }
+ }
+ db.save();
+ assert.equal(identity.criarCodigoLigacaoCheckout(f.tenant.id,f.jid).ok,true);
+ assert.equal(Object.values(db.system.storefrontCheckoutTokens).filter(token=>
+  token.tenantId===f.tenant.id&&token.customerId===f.customerId
+ ).length,1);
+});
