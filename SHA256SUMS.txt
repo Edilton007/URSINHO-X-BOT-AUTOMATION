@@ -169,6 +169,7 @@
 69f1c00e1259fa65b54129e4a18cb76d27c6affd6d4191db766cfe1d321b62c4  ./platform/scripts/check-source.js
 6c0641176bebe808c19497d8f59a43b4453e24121db52ad2a2d0a3bab5bd5d1d  ./android/agent/app/src/main/res/drawable/bg_button_primary.xml
 6c0641176bebe808c19497d8f59a43b4453e24121db52ad2a2d0a3bab5bd5d1d  ./android/tenant-app/app/src/main/res/drawable/bg_button_primary.xml
+6c3c9ed1597f5744f5cbc1407b92eceee40fec8fd2cfe4fdb90c8a5366bc8adc  ./platform/test/wallet-checkout-financial.test.js
 6c9b0af8bfc2acb8dc85b48c2a03a332dde777b9a437155fba4f4bd004e9cbe2  ./platform/src/lib/vendasMenuBuilder.js
 6cb0fb427aad3ef73ade1eb08fdd7a4b67ccf778ad2138f72524ee8e0d7b0a00  ./platform/src/commands/admin/listaauto.js
 6d30ab4f6062830d24f914b42528d28697d20be8422667376b6af9f7330dd3d9  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdSender.kt
@@ -357,7 +358,6 @@ e50165d34518548ba715aa54679a2c8191869c8b65d2a77f8fab84510c9a0aa8  ./platform/src
 e6d55da2e1a61e0c5d52d11bab0ad38c434607a2e3ffb17704b8577c62ab0a7a  ./platform/src/commands/main/gemini.js
 e6eaeac853a398ec7e7beb829165fd28bb3fb29edc333498f07250a2f12fbd04  ./platform/src/services/settingsService.js
 e7936542e0fa0e49158300afb2a0993f5565e95936d9f89db971155a8e8b003e  ./platform/test/receipt-tenant-account.test.js
-e7c4710106102866e716e318901fada5d1694771e7e13d84d4a98bdb75f90e97  ./platform/test/wallet-checkout-financial.test.js
 e7e9737df0e35d46d9ea6cf5717fcfafced1dfcb1910e73bf9778bb380b31dca  ./android/tenant-app/README.md
 e9f354805258c50d19c39eb917c96c8d2c5f2f9c27ec69e60eee69b69cca067a  ./platform/src/services/menuService.js
 ebf1c40aa484729688442d9e7638750b302e18cf16506bcdf11a917315f7769f  ./platform/src/services/rentalGuardService.js

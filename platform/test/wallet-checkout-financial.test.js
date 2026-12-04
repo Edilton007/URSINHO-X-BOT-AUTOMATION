@@ -43,3 +43,26 @@ test("códigos WhatsApp têm limite de emissão e limpeza após 30 dias",()=>{
   token.tenantId===f.tenant.id&&token.customerId===f.customerId
  ).length,1);
 });
+
+
+test("comando WhatsApp privado liga o checkout ao customerId interno sem expor esse ID",async()=>{
+ const f=fixture();
+ const privateChat=require("../src/automation/services/tenantPrivateChatService");
+ const sent=[];
+ const sock={sendMessage:async(...args)=>sent.push(args)};
+ const message={key:{remoteJid:f.jid,fromMe:false}};
+ const handled=await privateChat.handle(sock,message,f.jid,"ligar checkout");
+ assert.equal(handled,true);
+ assert.equal(sent.length,1);
+ assert.equal(sent[0][0],f.jid);
+ assert.match(sent[0][1].text,/Código de ligação à loja/);
+ const code=sent[0][1].text.match(/\b[A-F0-9]{12}\b/)?.[0];
+ assert.ok(code);
+ const resolved=identity.resolverCodigoLigacaoCheckout(f.tenant.id,code);
+ assert.equal(resolved.ok,true);
+ assert.equal(resolved.customerId,f.customerId);
+ assert.equal(sent[0][1].text.includes(f.customerId),false);
+ const hash=crypto.createHash("sha256").update(code).digest("hex");
+ assert.ok(db.system.storefrontCheckoutTokens[hash]);
+ assert.equal(db.system.storefrontCheckoutTokens[hash].customerId,f.customerId);
+});
