@@ -1343,18 +1343,30 @@ function reconciliarLiquidacoesFinanceiras() {
 
         // Uma revisão não pode ser encerrada se a operação ou o pedido
         // que originou a revisão desapareceu do armazenamento persistido.
-        const existeOperacao = Object.values(db.operations || {}).some(op =>
+        const operacaoFonte = Object.values(db.operations || {}).find(op =>
             op && op.tenantId === item.tenantId &&
             (op.financialOperationId || op.pedidoId || op.id) === item.financialOperationId
         );
-        const existePedido = Object.values(db.pedidos || {}).some(pedido =>
+        const pedidoFonte = Object.values(db.pedidos || {}).find(pedido =>
             pedido && pedido.tenantId === item.tenantId &&
             (pedido.financialOperationId || pedido.id || pedido.externalOrderId) === item.financialOperationId
         );
-        if (!existeOperacao && !existePedido) {
-            if (item.codigo !== "REGISTO_FINANCEIRO_AUSENTE") {
-                item.codigo = "REGISTO_FINANCEIRO_AUSENTE";
-                item.detalhe = "A revisão permanece aberta: não existe operação ou pedido persistido que permita provar a resolução. É necessária investigação humana.";
+        const reservaFonte = ledger.obterReserva({
+            tenantId: item.tenantId,
+            operationId: item.financialOperationId
+        });
+        const existeFonte = Boolean(operacaoFonte || pedidoFonte);
+        const fonteFinanceiraIdentificada = operacaoFonte?.financialRequired === true ||
+            pedidoFonte?.financialRequired === true || Boolean(reservaFonte);
+        if (!existeFonte || !fonteFinanceiraIdentificada) {
+            const codigoSemFonte = existeFonte
+                ? "METADADOS_FINANCEIROS_AUSENTES"
+                : "REGISTO_FINANCEIRO_AUSENTE";
+            if (item.codigo !== codigoSemFonte) {
+                item.codigo = codigoSemFonte;
+                item.detalhe = existeFonte
+                    ? "A revisão permanece aberta: existe um registo operacional, mas não há metadados de financiamento nem reserva no ledger para provar a sua resolução."
+                    : "A revisão permanece aberta: não existe operação ou pedido persistido que permita provar a resolução. É necessária investigação humana.";
                 item.atualizadaEmMs = Date.now();
                 db.auditar?.({
                     tenantId: item.tenantId,

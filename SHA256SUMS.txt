@@ -22,6 +22,7 @@
 10d58759c603d1684758b3ec9cfd0b797b1123f7d5a03a5774531560a5877c06  ./platform/src/commands/info/ping.js
 10e2323a7a65ca179e746cec529957a0cb6e3cb49138b68a36266cee2cc4b067  ./platform/src/services/groupScheduleService.js
 116d0fed4011baedcb6fcb761dedaf074a93e84a8f8717e36326c6027fba189b  ./platform/src/commands/admin/antivideo.js
+1293b3e436eeb8387ec51dece675ace1eca652ff41a93f21668559909cec7ef5  ./platform/test/operation-financial-review-queue.test.js
 13289d7d0c2340e00d99175d40a57ffa24fa799cb87f76282f47d011040be96f  ./platform/src/services/offsiteBackupService.js
 13b4bd5c2fe9e477e4540143cf0d9996ab2cf5cb23803bcac178335dc7586558  ./platform/src/commands/main/statusaluguel.js
 13bdb5c63f5617a1ac0e195d6d88da448a066a6be1221a81ddb63451d8e34677  ./platform/src/automation/services/tenantService.js
@@ -53,7 +54,6 @@
 1f2487ad6e4baddffa8cfcb8a8bdf1c9b0e6ff47adb6299933159b011e117430  ./platform/src/services/commandSuggestionService.js
 1f4cf5f8427f7399303fca661b187aa055d80614b6a9e3ba06e83ac97c2b7b04  ./platform/src/commands/owner/ensinar.js
 1f617fa419bfc8ffbaa48b2b12b7d57b08aaecb23a92e737008ab8083960e252  ./platform/test/receipt-detector-safety.test.js
-1fb185952870d795e0ab51f56e05c42df91e3760cc42d62e5c204801e0286b0e  ./platform/test/operation-financial-review-queue.test.js
 209f3a969b8455a3726963b4e33766ef025fc7489a5cff82fd605060ace68352  ./.github/workflows/platform-validation.yml
 20ccad1686acdd1a83ac5b3b0c3403432cd0a944a0df6e73cb00661b60b88812  ./platform/src/commands/main/ai.js
 22a0ff7f99d0393a8093481db930e9209131195cdc39723c093ca7ee977a89a3  ./platform/package-lock.json
@@ -372,10 +372,10 @@ f1735f5abd60a69a3198f0ccad341c8a38bb51051a1b48f7f26374c0cd5e2c3f  ./docs/AVANCO-
 f1d64d88481afe85c4e4f948c31894f5caf1dbeaeaf4161be550357a9075719a  ./platform/src/automation/middleware/auth.js
 f253e412935333c4300d4dcef0b44d8b7986d5b59632f0c92a7ecc4903fded52  ./platform/test/tenant-panel-telemetry-and-refresh.test.js
 f28dd1c5589f5706407c0ff5d1cfbbb2e31dcbb8e12633b2c815b3fcc0b430e9  ./platform/src/services/downloadQueueService.js
-f2bc29bd515987d2f5234ee9e8cca945dcdd83a67a4bbe0a95f05b3d67c5b440  ./platform/src/automation/services/operationService.js
 f387aaa8c317cb996759a9a48690b5c298b2ebd028c0e25e91d24c3736f1b456  ./platform/src/automation/services/whatsappPaymentReviewService.js
 f4b338a4cabbb9ab2fa3db88eb295b138b3eebdd8508dd530b563b37e8aae289  ./platform/src/services/salesService.js
 f58eec1ba9dc2efbfff309f2f5315bd5fdfd8825cc5ed59947d8831f309d09ef  ./platform/src/services/infractionService.js
+f6dbf6b0821f31eca76fab6508aa079ee3a617c94451318561fb94bd389ea817  ./platform/src/automation/services/operationService.js
 f6e077b9475efe76dd278dc7a1358c16a96c2440b9a5df53b09dbd46ac65bf9d  ./platform/src/services/claudeService.js
 f6f4d876d2bf6de037cd22e557fadf9005bc0b16def7db97ce85ed19b48fa8ab  ./android/agent/app/src/main/res/drawable/bg_inset.xml
 f781e16d0ca2dbc0184839d092139f3b47b47b2880578fe1582e2d6dc26aa631  ./platform/src/lib/menuBuilder.js

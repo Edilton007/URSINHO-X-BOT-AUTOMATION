@@ -42,3 +42,31 @@ test("fecha revisão quando a operação persistida e a captura são coerentes",
  assert.equal(db.system.financialReviewQueue[key].estado,"RESOLVIDO");
  assert.equal(ledger.obterReserva({tenantId,operationId:financialOperationId}).estado,"CAPTURADA");
 });
+
+
+test("não fecha revisão quando existe operação comum sem metadados financeiros nem reserva", () => {
+    const tenantId = "TENANT-NONFINANCIAL";
+    const operationId = "ORDINARY-OPERATION";
+    db.operations[operationId] = {
+        id: operationId,
+        tenantId,
+        estado: "CONCLUIDA",
+        financialRequired: false
+    };
+    const key = tenantId + "|" + operationId;
+    db.system.financialReviewQueue[key] = {
+        tenantId,
+        financialOperationId: operationId,
+        operationId,
+        codigo: "REVISAO_ANTIGA",
+        detalhe: "Revisão sem metadados financeiros.",
+        estado: "PENDENTE_REVISAO",
+        criadaEmMs: Date.now() - 60000
+    };
+    db.save();
+
+    operationService.reconciliarLiquidacoesFinanceiras();
+
+    assert.equal(db.system.financialReviewQueue[key].estado, "PENDENTE_REVISAO");
+    assert.equal(db.system.financialReviewQueue[key].codigo, "METADADOS_FINANCEIROS_AUSENTES");
+});
