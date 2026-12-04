@@ -314,6 +314,34 @@ function resolverTenantPrivado(jidInput, tenantSelecionado = null) {
     return { ok: false, code: "STORE_SELECTION_REQUIRED", tenants: [] };
 }
 
+function criarCodigoLigacaoCheckout(tenantId,jidInput,ttlMs=10*60*1000){
+ ensureCollections();if(!tenantExiste(tenantId))return{error:"Tenant inexistente ou desactivado.",code:"TENANT_NOT_FOUND"};
+ const jid=normalizarJid(jidInput);if(!jid)return{error:"Contacto WhatsApp inválido.",code:"WHATSAPP_ID_INVALID"};
+ const customerId=customerIdFor(jid),relation=db.customerTenantRelations[relationKey(customerId,tenantId)];
+ if(!db.customers?.[customerId]||!relation||relation.customerId!==customerId||relation.tenantId!==tenantId)return{error:"Este contacto ainda não tem uma relação confirmada com a loja.",code:"CUSTOMER_NOT_LINKED"};
+ const ttl=Number(ttlMs);if(!Number.isSafeInteger(ttl)||ttl<60000||ttl>15*60*1000)return{error:"A validade do código deve estar entre 1 e 15 minutos.",code:"TTL_INVALID"};
+ db.system.storefrontCheckoutTokens||={};const codigo=crypto.randomBytes(6).toString("hex").toUpperCase(),hash=crypto.createHash("sha256").update(codigo).digest("hex"),agora=Date.now();
+ db.system.storefrontCheckoutTokens[hash]={tenantId,customerId,estado:"PENDENTE",criadoEmMs:agora,expiraEmMs:agora+ttl,orderId:null};db.save();
+ return{ok:true,codigo,expiraEmMs:agora+ttl};
+}
+function resolverCodigoLigacaoCheckout(tenantId,codigoInput){
+ ensureCollections();const codigo=clean(codigoInput,40).toUpperCase();if(!/^[A-F0-9]{12}$/.test(codigo))return{error:"Código de ligação inválido.",code:"CHECKOUT_CODE_INVALID"};
+ const hash=crypto.createHash("sha256").update(codigo).digest("hex"),token=db.system.storefrontCheckoutTokens?.[hash];
+ if(!token||token.tenantId!==tenantId)return{error:"Código de ligação inválido para esta loja.",code:"CHECKOUT_CODE_INVALID"};
+ if(token.estado==="PENDENTE"&&(!Number.isSafeInteger(token.expiraEmMs)||token.expiraEmMs<=Date.now())){token.estado="EXPIRADO";db.save();return{error:"O código de ligação expirou. Gera um novo no WhatsApp.",code:"CHECKOUT_CODE_EXPIRED"};}
+ const relation=db.customerTenantRelations?.[relationKey(token.customerId,tenantId)];
+ if(!db.customers?.[token.customerId]||!relation||relation.customerId!==token.customerId||relation.tenantId!==tenantId)return{error:"A relação do cliente com esta loja já não está válida.",code:"CUSTOMER_NOT_LINKED"};
+ if(!["PENDENTE","CONSUMIDO"].includes(token.estado))return{error:"Este código já não pode ser utilizado.",code:"CHECKOUT_CODE_USED"};
+ return{ok:true,customerId:token.customerId,tokenHash:hash,estado:token.estado,orderId:token.orderId||null};
+}
+function consumirCodigoLigacaoCheckout(tenantId,codigoInput,orderId,{persist=true}={}){
+ const resolved=resolverCodigoLigacaoCheckout(tenantId,codigoInput);if(resolved.error)return resolved;
+ const idPedido=clean(orderId,160);if(!idPedido)return{error:"orderId obrigatório.",code:"ORDER_ID_REQUIRED"};
+ const token=db.system.storefrontCheckoutTokens[resolved.tokenHash];
+ if(token.estado==="CONSUMIDO")return token.orderId===idPedido?{ok:true,idempotente:true,customerId:token.customerId}:{error:"Este código já foi utilizado noutro pedido.",code:"CHECKOUT_CODE_USED"};
+ token.estado="CONSUMIDO";token.orderId=idPedido;token.consumidoEmMs=Date.now();if(persist)db.save();
+ return{ok:true,idempotente:false,customerId:token.customerId};
+}
 module.exports = {
     registarContacto,
     criarCodigoAssociacaoGrupo,
@@ -327,5 +355,8 @@ module.exports = {
     atualizarMembroGrupo,
     sincronizarMembrosGrupo,
     listarTenantsDoCliente,
-    resolverTenantPrivado
+    resolverTenantPrivado,
+    criarCodigoLigacaoCheckout,
+    resolverCodigoLigacaoCheckout,
+    consumirCodigoLigacaoCheckout
 };

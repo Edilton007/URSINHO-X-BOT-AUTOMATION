@@ -114,9 +114,23 @@ async function handle(sock, message, sender, text) {
 
     if (!tenantId) return false;
 
+    if (/^(?:ligar checkout|codigo checkout|código checkout)$/i.test(cleanText)) {
+        const issued = identity.criarCodigoLigacaoCheckout(tenantId, sender);
+        if (issued.error) {
+            await sock.sendMessage(message.key.remoteJid, { text: issued.error }, { quoted: message });
+            return true;
+        }
+        await sock.sendMessage(message.key.remoteJid, {
+            text: "🔐 *Código de ligação à loja*\n\n" + issued.codigo + "\n\nIntroduz este código no checkout da loja seleccionada. É válido por 10 minutos e só pode ser usado uma vez. Não partilhes o código com ninguém."
+        }, { quoted: message });
+        return true;
+    }
+
+
+
     if (/^(?:\.ursinho\s+)?(?:ajuda loja|ajuda da loja)$/i.test(cleanText)) {
         await sock.sendMessage(message.key.remoteJid, {
-            text: `🏬 *${tenantLabel(tenantId)}*\n\n• *catalogo* para consultar produtos\n• *lojas* para trocar de loja\n\nPara pagamentos, segue apenas as instruções apresentadas no pedido. Nunca envies PIN ou código secreto.`
+            text: `🏬 *${tenantLabel(tenantId)}*\n\n• *catalogo* para consultar produtos\n• *ligar checkout* para gerar um código de ligação seguro\n• *lojas* para trocar de loja\n\nPara pagamentos, segue apenas as instruções apresentadas no pedido. Nunca envies PIN ou código secreto.`
         }, { quoted: message });
         return true;
     }
