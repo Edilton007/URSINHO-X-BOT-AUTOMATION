@@ -317,10 +317,10 @@ function criarPedidoPublico(slug, input = {}, idempotencyKey = null) {
             conta: metodoPagamento.conta, numero: metodoPagamento.conta, banco: metodoPagamento.banco || "", titular: metodoPagamento.titular,
             instrucoes: metodoPagamento.instrucoes
         } : null,
-        estado: usaCarteira ? "PAGO" : "AGUARDANDO_PAGAMENTO",
-        pagamentoEstado: usaCarteira ? "CONFIRMADO_AUTOMATICAMENTE" : "PENDENTE_VERIFICACAO",
+        estado: usaCarteira ? "AGUARDANDO_RESERVA_CARTEIRA" : "AGUARDANDO_PAGAMENTO",
+        pagamentoEstado: usaCarteira ? "RESERVA_CARTEIRA_PENDENTE" : "PENDENTE_VERIFICACAO",
         idempotencyKey: key || null, criadoEmMs: now, atualizadoEmMs: now,
-        revisaoPagamento: usaCarteira ? { decisao: "CONFIRMADO", por: "CARTEIRA_INTERNA", emMs: now, valorCentavos: Math.round(totalMT * 100) } : null
+        revisaoPagamento: null
     };
     db.storeOrders[order.id] = order;
     if (codigoLigacao) {

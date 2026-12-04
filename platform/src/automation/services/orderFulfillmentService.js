@@ -2,10 +2,12 @@
 
 const db = require("../database/automationDb");
 const operationService = require("./operationService");
+const operationSettlementService = require("./operationSettlementService");
 
 const ESTADOS_PAGAMENTO_AUTORIZADOS = new Set([
     "CONFIRMADO_MANUALMENTE",
-    "CONFIRMADO_AUTOMATICAMENTE"
+    "CONFIRMADO_AUTOMATICAMENTE",
+    "RESERVA_CARTEIRA_PENDENTE"
 ]);
 
 function normalizarDestinoVodacom(valor) {
@@ -69,6 +71,39 @@ function operacoesVinculadasAoPedido(order) {
  * É chamado nas leituras de pedidos do Tenant/Master e na recuperação de
  * pedidos que ficaram PROCESSANDO após uma interrupção do processo.
  */
+function sincronizarPagamentoCarteira(order, operacoes) {
+    if (order.pagamentoMetodo?.tipo !== "CARTEIRA_INTERNA") return { ok: true, mudou: false };
+    const esperado = Math.round(Number(order.totalMT) * 100);
+    const operation = (operacoes || []).find(item => item?.financialRequired === true &&
+        item.financialCustomerId === order.customerId && item.financialAmountCentavos === esperado);
+    if (!operation || !Number.isSafeInteger(esperado) || esperado <= 0) {
+        return { ok: false, error: "A operação não apresenta os dados financeiros internos esperados.", code: "WALLET_RESERVATION_METADATA_INVALID" };
+    }
+    const financialOperationId = operation.financialOperationId || operation.pedidoId || operation.id;
+    const reserva = operationSettlementService.obterLedger().obterReserva({ tenantId: order.tenantId, operationId: financialOperationId });
+    if (!reserva || reserva.customerId !== order.customerId || reserva.valorCentavos !== esperado) {
+        return { ok: false, error: "O ledger não confirma uma reserva correspondente ao cliente e valor do pedido.", code: "WALLET_RESERVATION_NOT_CONFIRMED" };
+    }
+    const agora = Date.now();
+    if (reserva.estado === "LIBERTADA") {
+        const mudou = order.pagamentoEstado !== "SALDO_CARTEIRA_LIBERTADO" || order.estado !== "PAGAMENTO_LIBERTADO";
+        order.pagamentoEstado = "SALDO_CARTEIRA_LIBERTADO";
+        order.estado = "PAGAMENTO_LIBERTADO";
+        order.revisaoPagamento = { decisao: "LIBERTADO", por: "CARTEIRA_INTERNA", emMs: agora, valorCentavos: esperado, financialOperationId };
+        return { ok: true, mudou };
+    }
+    if (!["ATIVA", "CAPTURADA"].includes(reserva.estado)) {
+        return { ok: false, error: "O estado da reserva financeira não permite confirmar o pagamento.", code: "WALLET_RESERVATION_STATE_INVALID" };
+    }
+    const mudou = order.pagamentoEstado !== "CONFIRMADO_AUTOMATICAMENTE" || order.estado !== "PAGO";
+    order.pagamentoEstado = "CONFIRMADO_AUTOMATICAMENTE";
+    order.estado = "PAGO";
+    order.revisaoPagamento = { decisao: "CONFIRMADO", por: "CARTEIRA_INTERNA",
+        emMs: order.revisaoPagamento?.emMs || agora, valorCentavos: esperado,
+        financialOperationId, reservationEntryId: reserva.entryId };
+    return { ok: true, mudou };
+}
+
 function sincronizarEstadoPedido(order) {
     // Este estado exige decisão humana; uma leitura de operação não o elimina.
     if (order.fulfillmentStatus === "REVISAO_NECESSARIA") return false;
@@ -93,13 +128,23 @@ function sincronizarEstadoPedido(order) {
     }
     if (!operacoes.length) return false;
 
+    const pagamentoCarteira = sincronizarPagamentoCarteira(order, operacoes);
+    if (!pagamentoCarteira.ok) {
+        order.fulfillmentStatus = "REVISAO_NECESSARIA";
+        order.fulfillmentError = pagamentoCarteira.error;
+        order.fulfillmentUpdatedAtMs = Date.now();
+        order.atualizadoEmMs = Date.now();
+        db.auditar?.({ tenantId: order.tenantId, acao: "WALLET_PAYMENT_RESERVATION_REVIEW", orderId: order.id, code: pagamentoCarteira.code });
+        return true;
+    }
+
     const ids = operacoes.map(operation => operation.id);
     const estadoAtual = order.fulfillmentStatus;
     const novoEstado = classificarEstadoFulfillment(
         operacoes[0].estado,
         operacoes.slice(1).map(operation => operation.estado)
     );
-    const mudou = estadoAtual !== novoEstado ||
+    const mudou = pagamentoCarteira.mudou || estadoAtual !== novoEstado ||
         !Array.isArray(order.operationIds) ||
         order.operationIds.length !== ids.length ||
         ids.some(id => !order.operationIds.includes(id));
@@ -367,6 +412,19 @@ function cumprirPedidoPago(orderId, tenantId) {
 
     order.operationId = operation?.id || operationIds[0] || null;
     order.operationIds = operationIds;
+    const operacoesVinculadas = operacoesVinculadasAoPedido(order);
+    if (order.pagamentoMetodo?.tipo === "CARTEIRA_INTERNA") {
+        const pagamentoCarteira = operacoesVinculadas && sincronizarPagamentoCarteira(order, operacoesVinculadas);
+        if (!pagamentoCarteira?.ok) {
+            order.fulfillmentStatus = "REVISAO_NECESSARIA";
+            order.fulfillmentError = pagamentoCarteira?.error || "Não foi possível reconciliar a reserva financeira após criar a operação.";
+            order.fulfillmentUpdatedAtMs = Date.now();
+            order.atualizadoEmMs = Date.now();
+            db.auditar?.({ tenantId, acao: "WALLET_PAYMENT_RESERVATION_REVIEW", orderId: order.id, code: pagamentoCarteira?.code || "WALLET_RESERVATION_NOT_CONFIRMED" });
+            db.save();
+            return { error: order.fulfillmentError, code: pagamentoCarteira?.code || "WALLET_RESERVATION_NOT_CONFIRMED", status: 409 };
+        }
+    }
     const estadosSuboperacoes = pedido?.suboperacoes?.map(item => item.estado) || [];
     order.fulfillmentStatus = classificarEstadoFulfillment(operation?.estado, estadosSuboperacoes);
     order.fulfillmentStartedAtMs ||= Date.now();

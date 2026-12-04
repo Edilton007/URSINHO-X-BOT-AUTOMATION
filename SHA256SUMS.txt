@@ -72,7 +72,6 @@
 2d134de4d1647eede443f9351a6223f33f4530ffa884a1fdd0c01f02261f96d2  ./platform/src/automation/services/operationSettlementService.js
 2d7a02902a4e59a5a4923e2d44fff85b42fdb27edaa64de3aef05f284eaee513  ./platform/src/commands/admin/antiaudio.js
 2e6879ae02dce8d7522cedb1bcce2fb6b5a3ea790796f15b8f34128c5588f031  ./platform/master-admin/index.html
-2f94d1024ae9b2e0845bcf416000f8968de38ae958831dfed6a4b01adc04142c  ./platform/src/automation/services/orderFulfillmentService.js
 303b281bfe8b481b247ad7ba0ac49d8c86b0593ded3acd79fcc1057df7d9f43f  ./platform/automation/painel/loja.html
 30600cc8bbbec696ab72aa016220f7786163ba08e3e131afb4ef56c73b2cd1d4  ./platform/src/commands/main/menuvendaia.js
 30d3d956637798ea2066c4d2ee0763a3f28d9250fa07d09de3b6b2138f2fa2b5  ./platform/src/commands/admin/contas.js
@@ -124,6 +123,7 @@
 4b0cb7de8ec18511a384865bc69c2c9d1f61229aa3be44b96b87c189d48a579b  ./platform/src/services/protectionMiddlewareService.js
 4c2768cd5e671ceb46e84c40739f9ea68a79a120d7899cf872eb2ba0ba47c7c1  ./platform/src/services/messageService.js
 4cbcb0b257edbadb53b457592076e3dece74a1bc91c0b23d65ed00efc624beba  ./platform/test/whatsapp-payment-review.test.js
+4cfdc0f492c1a55881838665ed97c8140d0776ca04f4f6fad94db1cbcd7407bc  ./platform/src/automation/services/storefrontService.js
 4d99e97b851c294e6a8eb95a6f58fa48ee74948ff6281ffa29503ea014a190b9  ./platform/src/automation/services/operationService.js
 4e88c2182a42deec9f9618441ad806b7c185146699a82f1b9ec13957654c94eb  ./platform/src/automation/routes/deviceRoutes.js
 4f079deddeb34c9828bb0628e493af10aaa6a623bbd05e1cdaf20e438fab49ed  ./platform/src/services/statsService.js
@@ -187,7 +187,6 @@
 76c89898b982fbe59bcd5f2e902b9a18323f876ef8a8bfb8bd7cb472d6516d1b  ./android/agent/app/src/main/res/values/strings.xml
 776152c3a8c78d4e093263e9ca7606239d34740e39c2175b0a5d14b86f66af7f  ./platform/src/database/schedulerDb.js
 78349ee95c94fd7d67b396c41316181b86f651137c64c404feb4f6bd00663343  ./platform/src/services/conversationSummaryService.js
-78bfec267c64b24235b1ded59389177a3bcba5b1395fd34bcb21e09113f05e3d  ./platform/test/wallet-checkout-financial.test.js
 78c0411ad2154e0cccb3bafaa3d69f75d45231fa54017abef9edde97252e70b5  ./platform/src/lib/interactiveMenu.js.carousel-working
 79722410c1f6572e627725657fbb4d706f39dd4fda8c4ca96026335113d491d0  ./platform/src/services/groqService.js
 798f77492005e6ca10543952263885a0b0aa6c9b77bff9fe0bf6b25e53c0e3a8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdOperacoes.kt
@@ -218,6 +217,7 @@
 8beca5f7bebb7611b4bbb184c66a5a686da195330c19ef82ee6deea7788026df  ./platform/src/services/webSearchService.js
 8bed586a188dfcefb35b52283a56d6630a8bc120068467c4bbc99ac04945b1c6  ./platform/src/api/server.js
 8c587c2d224d96003907af8f5a837a375e9576a83303cae2bdc32fba4b4d8de7  ./platform/src/commands/main/licencas.js
+8cd428ac85937d475089b3d41c386b79993bc9fd4d33f62bca8bfd1d7f0728b6  ./platform/src/automation/services/orderFulfillmentService.js
 8d245b65e3d062eed8a600f70edb7f34f199af5189d16f151b014edc7d3f5094  ./platform/src/services/floodService.js
 8dfe2474584e844f01a9da776aa4e08da10f8ea699b115a07766b8027bf90949  ./platform/src/services/supportService.js
 8e8f9b4b503f5598708f9d8b2f4ae3df3b967b070a4770fdb078ca5da1a6a5cd  ./docs/TESTE-CONTROLADO-WISPBYTE-AGENT.md
@@ -319,7 +319,6 @@ d1f22e82a781ede107f8829cf457ca0178afb0165d1f4b5853e9a74a82ad664a  ./platform/src
 d22a92dcb1aac72fd18f2414094fff9458b264f9f75aab598aeeef5c575a83d0  ./platform/src/services/responseService.js
 d23badfa17c887f701d36a5c7609ae3e7565b321e935502b2f2145a6f3a2d58f  ./platform/src/services/mediaFallbackService.js
 d2746c7f69088ec679745c4a88f631fb22a51958da8ab5ae47c13d23f7f717b5  ./android/agent/app/src/main/res/xml/accessibility_service_config.xml
-d2aa47557ed7de2c7b5ae537110ee5517a7499f3b5606204821954ecff3c3627  ./platform/src/automation/services/storefrontService.js
 d2c41c88a9967714929737c96f7bef1ea23a4af321c0370e5497c9b03d81b107  ./platform/src/services/imageSearchService.js
 d35fe71903c9cefb2970ef7f88912e88de823d2e659827e2de0f2dcc297beb4d  ./platform/src/commands/admin/concorrente.js
 d3a739d5c1a8b7583a61ef87fe51b96f108ff81a1dce3dd3c0c4ae5c2770505f  ./platform/src/lib/logger.js
@@ -389,4 +388,5 @@ fc7ee06ec7b9c9f4f4ad43b172952806eae0b71c74066e8213d24f5dc801b29e  ./platform/src
 fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/commands/main/ytmp4.js
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
 ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/commands/jogos/ranking.js
+ff71b3956bf935381ff69103430ef880c65eeabd1093085c2c777b174c3cb8b5  ./platform/test/wallet-checkout-financial.test.js
 ff9f34d1b00e1ba4a4b0139e62fe94cb37927edd4057ccb750dbdd492436ee7a  ./platform/src/services/timeService.js
