@@ -41,6 +41,7 @@
 17bbbd23ae74020debee547fdc02bcf67f6c4f21b61cd8a6262ec736697aeb9d  ./docs/PLANO-DE-VALIDACAO.md
 189c1b406946adcf4896cd0b62e2449d13774bda418725b016f4eada455b3456  ./docs/RELATORIO-DE-ENTREGA.md
 18cc174b59d1daaac997c9986f38bf7603d16ae316a0faf53e9f8781e8e4b094  ./platform/src/automation/routes/storefrontRoutes.js
+19699e94851000c84b6aba83545b7b61e59090773d8c5bf39c7ac83823632856  ./platform/test/financial-review-service.test.js
 1980335efe4df6ae743f4602e39597b3aa2f05abd429b07cd7da8a4a715c2580  ./platform/src/commands/admin/x9.js
 1a30c1e26d62e9c6a7adaae317d52e4ebaaa45c5a4c112423f71603a9f3e8f50  ./platform/src/database/autoresponderDb.js
 1a95d41f6d10cd9e29f79d0dc8d328012d7e33864859c99457175aeaa79c9872  ./docs/PLANO-DE-EXECUCAO-E-IMPLANTACAO-v1.1.1.md
@@ -207,6 +208,7 @@
 85f5ed8e5c23109b9757fa3052aeed6940b088e2edce71f7a17fe810b8b9856d  ./platform/test/agent-native-navigation.test.js
 870b9f85122e3e0d706ddfa5c92998466ab1910bba0135982d1050919b17f0d4  ./platform/site/termos.html
 87b3ccbb7f2dd6a931c29b1dcb4c76e16c3287b253605efdc4ebdf17db85f95f  ./platform/src/commands/admin/saida.js
+8813192ff30cd9ab6e8c2b5c76b25a348661928b7c6ea11fa0d86cb4f72eacdc  ./platform/src/automation/services/financialReviewService.js
 88c6db0c085248532e643aca0581bfade495cbe5bff556789ec5edc9ae2c494a  ./docs/MAPA-OFICIAL-SERVIDOR-WISPBYTE.md
 88d86ddfa57404ed88911f4475c1004c0c2c0835d05853a424653a35fa51700b  ./platform/src/commands/admin/listadmins.js
 88e4d684269bb42273eeff26af0e7071cef5b1e9ea7d48157a61a91cfc9bb458  ./docs/ci-templates/backend-ci.yml
