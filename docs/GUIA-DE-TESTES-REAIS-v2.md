@@ -4,14 +4,21 @@
 
 ## 1. Estado técnico verificado
 
-- Backend: testes de plataforma **207/207 aprovados** na CI #691.
-- Dependências de produção: auditoria aprovada na CI #691.
-- Verificação de código e manifesto SHA-256: aprovados na CI #691.
-- Android Agent/Tenant: CI #691 concluiu com sucesso os testes Kotlin, compilação de ambos os APKs e publicação de `URSINHO-X-APKs-DEBUG-TESTE`.
-- CI #693 concluiu com sucesso e inclui a regra mais restritiva para mensagens promocionais desconhecidas. O artefacto `URSINHO-X-APKs-DEBUG-TESTE` foi publicado para esse commit: [CI #693 e artefactos](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47320286424). O commit actual da branch contém apenas actualizações documentais posteriores; usar o artefacto #693 para este código.
+- Backend: testes de plataforma **211/211 aprovados** na CI #699 (0 falhas).
+- Dependências de produção: auditoria aprovada na CI #699.
+- Verificação de código e manifesto SHA-256: aprovados na CI #699.
+- Android Agent/Tenant: CI #699 concluiu com sucesso os testes Kotlin, compilação dos dois APKs e publicação de `URSINHO-X-APKs-DEBUG-TESTE`. [CI #699 e artefactos](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47322214495). Este é o artefacto mais recente e corresponde ao último commit da branch.
 - Ledger: cada mutação adquire bloqueio exclusivo do ficheiro, recarrega o último estado persistido e grava por substituição atómica. Dois processos concorrentes foram incluídos nos testes.
 - Limite restante: `automationDb` continua a usar JSON sem transacções distribuídas. Executar **uma única instância Backend** sobre o volume persistente; não activar réplicas horizontais nem rolling deployment concorrente.
 - Execução USSD: `AUTOMATION_ALLOW_EXECUTION=false` permanece como padrão. Não foi feita chamada USSD real nem transferência real nesta validação de código.
+
+## 1.1. Build aprovado para esta versão
+
+- Commit: `ce47877842d27c1ec71ddce9b54f288562fd20d8`.
+- CI: #699, concluída com sucesso.
+- Testes Backend: 211/211 aprovados.
+- APKs debug Agent/Tenant: compilados e publicados em `URSINHO-X-APKs-DEBUG-TESTE`.
+- Descarregar o artefacto pela página [CI #699](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47322214495), secção Artifacts. Não usar APK de execuções anteriores.
 
 ## 2. Pré-condições antes de instalar
 

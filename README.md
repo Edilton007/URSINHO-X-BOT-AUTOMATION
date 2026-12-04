@@ -119,9 +119,7 @@ A consulta geral `*100#`, o menu de Internet `*162#` e o início do menu de tran
 
 ## Estado actualizado da branch de desenvolvimento — 04-12-2026
 
-- CI #691 concluiu com sucesso: 207/207 testes da plataforma, auditoria de dependências, verificação de código, manifesto SHA-256, testes Kotlin/Agent e compilação dos APKs Agent e Tenant.
-- CI #692 concluiu com sucesso para o guia de testes e manifesto.
-- CI #693 concluiu com sucesso no commit `4de5c434fa7675a7be69ed9cbbe782ce4886a309`: plataforma, testes Kotlin do Agent, compilação dos APKs Agent/Tenant e publicação do artefacto `URSINHO-X-APKs-DEBUG-TESTE`. [Ver CI #693](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47320286424).
-- O commit actual da branch contém apenas actualizações documentais posteriores ao código aprovado na CI #693. A CI #694 está a validar esses documentos e o manifesto. Para testar a última versão de código, usar o artefacto da CI #693.
-- O guia de testes reais integrado está em `docs/GUIA-DE-TESTES-REAIS-v2.md`.
+- CI #699 concluiu com sucesso no commit `ce47877842d27c1ec71ddce9b54f288562fd20d8`: **211/211 testes da plataforma, zero falhas**, auditoria de dependências, verificação de código, manifesto SHA-256, testes Kotlin do Agent, compilação dos APKs Agent/Tenant e publicação do artefacto `URSINHO-X-APKs-DEBUG-TESTE`. [Ver CI #699 e artefactos](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47322214495).
+- Esta versão inclui ledger com serialização de movimentos entre processos, revisão financeira fail-closed, códigos privados de checkout com limite de emissão e retenção, checkout ligado a identidade interna e classificador USSD promocional mais restritivo.
+- O guia de testes reais integrado está em `docs/GUIA-DE-TESTES-REAIS-v2.md` e aponta para o artefacto #699.
 - Não houve ainda instalação física, sessão WhatsApp real, telemetria de SIM real nem transferência USSD real. Manter `AUTOMATION_ALLOW_EXECUTION=false` até concluir a validação não destrutiva e preparar o teste supervisionado.

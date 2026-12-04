@@ -26,6 +26,7 @@
 13289d7d0c2340e00d99175d40a57ffa24fa799cb87f76282f47d011040be96f  ./platform/src/services/offsiteBackupService.js
 13b4bd5c2fe9e477e4540143cf0d9996ab2cf5cb23803bcac178335dc7586558  ./platform/src/commands/main/statusaluguel.js
 13bdb5c63f5617a1ac0e195d6d88da448a066a6be1221a81ddb63451d8e34677  ./platform/src/automation/services/tenantService.js
+13dbdf5c3deb459dc212b9894abc57aa8a8c123b2bec7d88f8a4aa954716416e  ./android/agent/README.md
 13dfa6d27f68db005c8a5d2829212c45047748f2c85a1a767fd246904a45ed97  ./platform/src/commands/admin/addbim.js
 13eb05d18f97af653224e60e8821c855b71f53bd953c62713664be3ba8389df0  ./platform/src/commands/jogos/brincadeiras.js
 14135ba79767542379aa222e80153d60ceab5f08696f00733de0f042e07e1a5b  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/MainActivity.kt
@@ -83,6 +84,7 @@
 33d8e066c31ba949130bee33308fb63e605c1bfc4ae07858b36cb8f3d7eec4cc  ./android/tenant-app/app/src/main/res/values/colors.xml
 340032177c629aeaa5fe9e73be4e736562da5d21a32f8080b0e86e27a4f3691f  ./platform/src/commands/admin/delete.js
 349b2d842e07560fca6930b4bb355350e9f7da182753f3d2f19154aecd3a2981  ./platform/test/financial-operation-integration.test.js
+3539077ef1feeeb25aac2c37ea95d4d5a4df90fba5ea98b5fbb66ffbc5d4795a  ./docs/PLANO-DE-VALIDACAO.md
 3564239dfc0db5d4c93571de2b32fb838dbfdcc74d38ccdf9a82febd8c9f7ead  ./platform/src/services/userService.js
 3670b5a40520a58de00b6c41d1c1b5b5343be74432875c6e52c9293c4c90b34f  ./platform/src/commands/main/menuvendas.js
 36d549fd307f2afd3afc55ce139a026c92e5c15e1c09a668ce060933353e3483  ./platform/scripts/setup-ytdlp.js
@@ -96,7 +98,6 @@
 3a524d1034c9f3b50674b3b311bef4320245ad1a839d27416dc50669c629e07c  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/BackendClient.kt
 3a6d28a4438d3202b3f1f421be1be08bdc9dc84d1c6261b4547a547d5ccfc29f  ./docs/RELATORIO-CORRECOES-v1.1.2.md
 3b1e7374817cb1dbf875be03866d8911a73ec3ed26545e25a5697fa086d51f36  ./platform/src/services/commandPermissionService.js
-3b29ae0782b8aa88c8dda80da25f9d970beafc87b070e3bfa66a26cf8c811590  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 3b6de4fa9c74db09763de291298650c760223079dbd711501ce1892a84581643  ./android/agent/app/src/main/res/drawable/bg_field.xml
 3c3ef288075f05fb512e2ed0c1308ec82d9cb25ce2f7cbf421e72c4da9d3b02e  ./platform/src/lib/interactiveMenu.js
 3d4f54431dcb82d42829530198891d71a5eb869716c8db5571d8d5e76a7de11c  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
@@ -207,7 +208,6 @@
 870b9f85122e3e0d706ddfa5c92998466ab1910bba0135982d1050919b17f0d4  ./platform/site/termos.html
 87b3ccbb7f2dd6a931c29b1dcb4c76e16c3287b253605efdc4ebdf17db85f95f  ./platform/src/commands/admin/saida.js
 8813192ff30cd9ab6e8c2b5c76b25a348661928b7c6ea11fa0d86cb4f72eacdc  ./platform/src/automation/services/financialReviewService.js
-8850ea3474665e25454ee75d09cbf0610d10ecfa87bdb7d9d263d2607ddfe554  ./android/agent/README.md
 88c6db0c085248532e643aca0581bfade495cbe5bff556789ec5edc9ae2c494a  ./docs/MAPA-OFICIAL-SERVIDOR-WISPBYTE.md
 88d86ddfa57404ed88911f4475c1004c0c2c0835d05853a424653a35fa51700b  ./platform/src/commands/admin/listadmins.js
 88e4d684269bb42273eeff26af0e7071cef5b1e9ea7d48157a61a91cfc9bb458  ./docs/ci-templates/backend-ci.yml
@@ -302,11 +302,11 @@ c595447a2d996b5699c8b9c5ce0ab703853ee35383653b979b89f25e83507a6d  ./android/tena
 c64e67a001bfa50f6dbd35dd00c68661d8f56c30d78606ad59c3c77e586d6fef  ./platform/src/commands/main/chat.js
 c92152bc0c005b1aaeba9bb1f7d64189a259c5f00157e3bcec32eed770d0c612  ./platform/src/services/ttsService.js
 c9524f5e5ef3cbeb1e0c0124ce808b2917b6341f0cb5dcbf9e29a431362cd2f4  ./platform/.gitignore
-ca1f3eec54e74b15c68493fa013d20482ebb28b45809e92aafac92405ad1fb5a  ./README.md
 cb1bde327789cead75a74ab7bc0bd5f7fd19f63050f28b77bbc498ed74bbd6d0  ./platform/src/commands/admin/tabela.js
 cb302d057059581c4e5240e44cadcebab5c2b17106bdd5d6d794264caa82ef9e  ./platform/src/services/safeJsonStore.js
 cb765e10117c8c369e947a222bffd98cbce43bb00446b86fec58e14eb8153cdf  ./platform/src/commands/admin/autoresponder.js
 ccfc1dbb2a65ea89d9f4a30b17caf4bd64be9151bfd90a5785047917e7b89e9c  ./platform/src/commands/admin/antilink.js
+cd899b9e8c1f245126f7bcbfe78fbb338b9965b52ca7cb0da95ce94f411a904c  ./README.md
 cd9a771cb2ca6bf46798b93491ae548f46b17736be28e57be2ec313bc64b871e  ./android/agent/build.gradle.kts
 ced30324c7be308e9ad54e5827d5afc4ea274a3e9de1bbc26cec80ded20cd4ea  ./platform/src/assets/menus/seguranca.mp4
 cf683a05f6b751ce43a82cb726a87727041a4b887562424f50585c45629f5640  ./platform/src/commands/jogos/verdadeoudesafio.js
@@ -346,6 +346,7 @@ dc8669bb7ee54883de9c62ab68aa90e7fa8fb8fec81e50255d170ca412b20581  ./platform/tes
 df02b775eaccb3c8d9f8928fdc7d43dbf5fc2a8ebedf9b6ee65a0a5461c397df  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdAccessibilityService.kt
 df5b22dd903e9e9b5afb0dd075677178aabf035f4cc744f5d370009c477bd37d  ./platform/src/index.js
 dfb6c6210e089425a36f6761e13da05d4c80457643f7c90a919057adc4923867  ./platform/src/services/aiRules.js
+e089def37a504682d4dd1c65d1d20693b697499249f976797954340facae6adf  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 e0fdcaf59ad0121dff04f77997e833913ccf2636d78288bbc212c183ca3b6ae5  ./platform/test/whatsapp-order-binding.test.js
 e10f1f604b14f98e1887af1d778027b80544da33efd9eb6ff125ab8d9d2fb6d4  ./platform/src/services/stickerService.js
 e1ab9f642b56b22db3b1faea2d086680beff21d138c652754e906710063fecb9  ./platform/src/services/competitorScoring.js
@@ -393,6 +394,5 @@ fc7ee06ec7b9c9f4f4ad43b172952806eae0b71c74066e8213d24f5dc801b29e  ./platform/src
 fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/commands/main/ytmp4.js
 fdb07887d14910f96ab34d193badf103b4ad196cdf8b9cd8671239dc7e25ead8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
-fee05ade670379222f50c2bdaedef972f8f06c4204c6ca30e18f70a0aad3d7e2  ./docs/PLANO-DE-VALIDACAO.md
 ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/commands/jogos/ranking.js
 ff9f34d1b00e1ba4a4b0139e62fe94cb37927edd4057ccb750dbdd492436ee7a  ./platform/src/services/timeService.js
