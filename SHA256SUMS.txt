@@ -280,6 +280,7 @@ b42a8db9a08054431a2282da83a73014220262c8c98ca5d14ba68bbf2a6a4f41  ./platform/src
 b4c958b8dbe1fc3568aa86318b881197fe3cb1cd102263ea8832351342fc4edb  ./docs/RELATORIO-TECNICO-v1.1.1.md
 b500c3d30bd19edac4d18cc8622e2e806a1a813df3c1f0ee2f4d7147eb437965  ./platform/src/commands/main/ativar.js
 b67b9d25aa73ec669ec714b14207e6a33c2e06d06ffebc83303a94999f53b9df  ./platform/test/health-backup.test.js
+b732e8e5519f65805277f64ce4c9602c15cc6330e6f32ab33fc1e24eaa4bd183  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 b75047cadcd4c1a9eb28abaa8b1d70ca7941d2e762fcab65c801ee88065144cf  ./platform/src/commands/main/ytmp3.js
 b7e43eeacecf55323c31aff89debf23b6f414c5996420160dcb25c2f332c6143  ./platform/src/commands/admin/antipalavrao.js
 b7f046bab0cea3be37d42b29787e5ffbc7c34a6c795601e5f18a4dcb4064850a  ./platform/docs/PORTABILIDADE-E-INSTALACAO.md
