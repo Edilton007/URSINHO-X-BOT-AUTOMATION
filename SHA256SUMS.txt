@@ -86,6 +86,7 @@
 3670b5a40520a58de00b6c41d1c1b5b5343be74432875c6e52c9293c4c90b34f  ./platform/src/commands/main/menuvendas.js
 36d549fd307f2afd3afc55ce139a026c92e5c15e1c09a668ce060933353e3483  ./platform/scripts/setup-ytdlp.js
 371298c8c71e26ac5262a53adaee3054dfd371805583ed78fc8b3c79be41c95a  ./platform/src/commands/main/agendar.js
+372cd184f096a752607373a58ddd17011f7be6ca73aec5b4f5817cda99cdf620  ./platform/test/wallet-checkout-financial.test.js
 373fa611196ad119dcf716660bc1b62da67808c2389e9c01c37cd608acf6270c  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 384c36630d1609a06ace55ae0dabad626d5ffcbb7f782d271c0cdf0f347f9efc  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdResultadoClassifierTest.kt
 38aafdc023041a871ed8800693759ecdb8d5a039005dc8038ba47e4c7f631773  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/SaldoParser.kt
@@ -123,7 +124,6 @@
 4b0cb7de8ec18511a384865bc69c2c9d1f61229aa3be44b96b87c189d48a579b  ./platform/src/services/protectionMiddlewareService.js
 4c2768cd5e671ceb46e84c40739f9ea68a79a120d7899cf872eb2ba0ba47c7c1  ./platform/src/services/messageService.js
 4cbcb0b257edbadb53b457592076e3dece74a1bc91c0b23d65ed00efc624beba  ./platform/test/whatsapp-payment-review.test.js
-4cfdc0f492c1a55881838665ed97c8140d0776ca04f4f6fad94db1cbcd7407bc  ./platform/src/automation/services/storefrontService.js
 4d99e97b851c294e6a8eb95a6f58fa48ee74948ff6281ffa29503ea014a190b9  ./platform/src/automation/services/operationService.js
 4e88c2182a42deec9f9618441ad806b7c185146699a82f1b9ec13957654c94eb  ./platform/src/automation/routes/deviceRoutes.js
 4f079deddeb34c9828bb0628e493af10aaa6a623bbd05e1cdaf20e438fab49ed  ./platform/src/services/statsService.js
@@ -378,6 +378,7 @@ f781e16d0ca2dbc0184839d092139f3b47b47b2880578fe1582e2d6dc26aa631  ./platform/src
 f7fa4ede87af9c8061d7965da9d287cf7b5249101ba77ab668cd5f631ee6d1a5  ./android/agent/app/src/main/res/values/themes.xml
 f84829eb4120991a4142c33f033b44562992f0eec4b299e3afce055603593c6a  ./platform/test/tenant-whatsapp-payment-review-route.test.js
 f88f2389a28f0ca95a1624ff3e2376e2f38bb789041eff218bc24f9c9beb1ed6  ./platform/src/commands/jogos/cantada.js
+f8cbf80ff177fb91684fb7db97e4a7a8a8a4b078e118ae1a7ca6d1a5a1485c72  ./platform/src/automation/services/storefrontService.js
 f91ccf3c1f9e343c69d8ac02041498ed01997c256ea975db2538f9a27c17236c  ./platform/src/assets/menus/owner.mp4
 f92c517a94562e7cde0489958ece05afec65a6ed160e2001e9a8204032425da8  ./platform/src/commands/admin/todos.js
 f9398854bb5c443e32b40c0cd4b62e53b74f8e9016f83f8d60e01a4283c97188  ./platform/src/commands/admin/ban.js
@@ -388,5 +389,4 @@ fc7ee06ec7b9c9f4f4ad43b172952806eae0b71c74066e8213d24f5dc801b29e  ./platform/src
 fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/commands/main/ytmp4.js
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
 ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/commands/jogos/ranking.js
-ff71b3956bf935381ff69103430ef880c65eeabd1093085c2c777b174c3cb8b5  ./platform/test/wallet-checkout-financial.test.js
 ff9f34d1b00e1ba4a4b0139e62fe94cb37927edd4057ccb750dbdd492436ee7a  ./platform/src/services/timeService.js

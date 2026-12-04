@@ -282,13 +282,6 @@ function criarPedidoPublico(slug, input = {}, idempotencyKey = null) {
     if (identidadeCheckout?.error) return identidadeCheckout;
     const usaCarteira = metodoPagamento?.tipo === "CARTEIRA_INTERNA";
     if (usaCarteira && !identidadeCheckout?.customerId) return { error: "Para pagar com a carteira, liga primeiro a tua conta pelo WhatsApp usando o comando ligar checkout.", code: "CUSTOMER_LINK_REQUIRED", status: 403 };
-    if (usaCarteira) {
-        const wallet = walletService.consultarCarteira(loja.tenantId, identidadeCheckout.customerId);
-        if (wallet.error) return wallet;
-        const valorCentavos = Math.round(totalMT * 100);
-        if (!Number.isSafeInteger(valorCentavos) || valorCentavos <= 0) return { error: "O valor do pedido não pode ser convertido com segurança para centavos.", code: "ORDER_AMOUNT_INVALID" };
-        if (wallet.saldo.disponivelCentavos < valorCentavos) return { error: "Saldo insuficiente na carteira.", code: "WALLET_INSUFFICIENT_FUNDS", status: 409 };
-    }
 
     const key = cleanText(idempotencyKey, 120);
     if (key.length < 8) return { error: "Cabeçalho x-idempotency-key obrigatório (mínimo 8 caracteres)." };
@@ -304,6 +297,13 @@ function criarPedidoPublico(slug, input = {}, idempotencyKey = null) {
     }
     if (identidadeCheckout?.estado === "CONSUMIDO") return { error: "Este código já foi utilizado noutro pedido. Gera um novo código no WhatsApp.", code: "CHECKOUT_CODE_USED", status: 409 };
 
+    if (usaCarteira) {
+        const wallet = walletService.consultarCarteira(loja.tenantId, identidadeCheckout.customerId);
+        if (wallet.error) return wallet;
+        const valorCentavos = Math.round(totalMT * 100);
+        if (!Number.isSafeInteger(valorCentavos) || valorCentavos <= 0) return { error: "O valor do pedido não pode ser convertido com segurança para centavos.", code: "ORDER_AMOUNT_INVALID" };
+        if (wallet.saldo.disponivelCentavos < valorCentavos) return { error: "Saldo insuficiente na carteira.", code: "WALLET_INSUFFICIENT_FUNDS", status: 409 };
+    }
     const now = Date.now();
     const order = {
         id: id("ORDER"), reference: `UX-${crypto.randomBytes(5).toString("hex").toUpperCase()}`,
