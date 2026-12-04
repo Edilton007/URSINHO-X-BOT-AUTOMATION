@@ -212,7 +212,7 @@ test("dois processos concorrentes não perdem depósitos nem referências", asyn
     'const { createLedger } = require(' + JSON.stringify(modulePath) + ');',
     'const ledger = createLedger({ file: ' + JSON.stringify(file) + ', lockTimeoutMs: 10000 });',
     'for (let i = 0; i < 12; i += 1) ledger.depositar({ tenantId: "T", customerId: "C", valorCentavos: 100, referenciaPagamento: process.argv[1] + "-" + i });'
-  ].join("\\n");
+  ].join("\n");
   const start = (name) => new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ["-e", childCode, name], { stdio: ["ignore", "pipe", "pipe"] });
     let stderr = "";

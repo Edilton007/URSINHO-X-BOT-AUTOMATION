@@ -67,7 +67,6 @@
 276a85259e448e34c5e6bc061ab2bcc575ddd8e3e8ae406d434f8bb67f480872  ./platform/src/commands/main/gerarunlock.js
 27a59a94e923f1d641ec089b8cb724d05c920d7774fe563bef9a47c949984c3e  ./platform/src/commands/main/menuadmin.js
 286a0cd0cbe08704b885eda98f963b3dd2a18fcbeb00df8d18937c91bd665f10  ./platform/src/services/nativeButtonService.js
-2b7e21ef116b3e3bdb20c31beb8bb1d3104db50f2608f0b220c95768693a7d5b  ./platform/test/ledger-service.test.js
 2cbee3cc62ded6393a5bfac41871be06e74177a44a8b8af6f312913e6d82ce24  ./platform/src/commands/jogos/ppt.js
 2cc6a0fbba1a2df914306a0bd3102b2b5c7d7089b647e4c3adc8437f94017595  ./android/tenant-app/app/src/main/AndroidManifest.xml
 2d134de4d1647eede443f9351a6223f33f4530ffa884a1fdd0c01f02261f96d2  ./platform/src/automation/services/operationSettlementService.js
@@ -296,6 +295,7 @@ be28d2ce83518b4085ed9d3ffc277ea18b189ce5b582a600ca60961e088b4f49  ./android/agen
 be7d634ecf2a634da9c3a3a92302555f237eb5b049004bc08969d4a8726c670b  ./platform/test/execution-allowlist.test.js
 bedeecc267cd6be98b14e592dcae3f3f6dee9f7fee797da68c8b34c2ea07584d  ./docs/ci-templates/android-build.yml
 beff1f4c50599eb5ea209fa270f8e48d76f7274e1dfa172bf7bacce37f9095f9  ./platform/src/commands/main/imagem.js
+c094a27dde014796b08cb91df1624c5f127be0be97ac36b06b8228528709210a  ./platform/test/ledger-service.test.js
 c0b291f1c51fd1191250a2b235c6a75772429c0f14a0ecba77d4e2cfccf59731  ./platform/src/lib/securityMenuBuilder.js
 c294b13178617f0346c134c76378751d12c3e3ce69f04aae8a08a9ae97a569aa  ./platform/src/database/database.js
 c43d7f0e963fa793fef01c11e00c12ea0ca9cb4208721c5c8bc30ef375a5c81f  ./platform/src/services/commandService.js
