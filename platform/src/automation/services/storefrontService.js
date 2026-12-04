@@ -1,6 +1,8 @@
 "use strict";
 
 const crypto = require("crypto");
+const customerIdentityService = require("./customerIdentityService");
+const walletService = require("./walletService");
 const db = require("../database/automationDb");
 const orderFulfillmentService = require("./orderFulfillmentService");
 
@@ -42,13 +44,13 @@ function normalizarMetodosPagamento(input, atual = []) {
     const metodos = [];
     for (const item of input) {
         const tipo = String(item?.tipo || "").trim().toUpperCase();
-        if (!["MPESA", "EMOLA", "MKESH", "TRANSFERENCIA", "BANCO", "MANUAL"].includes(tipo)) return { error: "Tipo de pagamento não suportado." };
+        if (!["MPESA", "EMOLA", "MKESH", "TRANSFERENCIA", "BANCO", "MANUAL", "CARTEIRA_INTERNA"].includes(tipo)) return { error: "Tipo de pagamento não suportado." };
         const nome = cleanText(item?.nome || tipo, 60);
         const conta = String(item?.conta || item?.numero || "").replace(/[^0-9+]/g, "").slice(0, 30);
         const banco = cleanText(item?.banco, 80);
         const idMetodo = cleanText(item?.id || id("PAY"), 60);
         if (ids.has(idMetodo)) return { error: "IDs de métodos de pagamento duplicados." };
-        if (conta.length < 5) return { error: "Cada método precisa de um número ou conta válida." };
+        if (tipo !== "CARTEIRA_INTERNA" && conta.length < 5) return { error: "Cada método precisa de um número ou conta válida." };
         ids.add(idMetodo);
         metodos.push({
             id: idMetodo, tipo, nome, conta, numero: conta, banco,
@@ -275,33 +277,57 @@ function criarPedidoPublico(slug, input = {}, idempotencyKey = null) {
     const metodoPagamento = metodosAtivos.find(m => m.id === paymentMethodId);
     if (metodosAtivos.length && !metodoPagamento) return { error: "Método de pagamento indisponível para esta loja." };
 
+    const codigoLigacao = cleanText(input.codigoLigacaoCliente, 40).toUpperCase();
+    const identidadeCheckout = codigoLigacao ? customerIdentityService.resolverCodigoLigacaoCheckout(loja.tenantId, codigoLigacao) : null;
+    if (identidadeCheckout?.error) return identidadeCheckout;
+    const usaCarteira = metodoPagamento?.tipo === "CARTEIRA_INTERNA";
+    if (usaCarteira && !identidadeCheckout?.customerId) return { error: "Para pagar com a carteira, liga primeiro a tua conta pelo WhatsApp usando o comando ligar checkout.", code: "CUSTOMER_LINK_REQUIRED", status: 403 };
+    if (usaCarteira) {
+        const wallet = walletService.consultarCarteira(loja.tenantId, identidadeCheckout.customerId);
+        if (wallet.error) return wallet;
+        const valorCentavos = Math.round(totalMT * 100);
+        if (!Number.isSafeInteger(valorCentavos) || valorCentavos <= 0) return { error: "O valor do pedido não pode ser convertido com segurança para centavos.", code: "ORDER_AMOUNT_INVALID" };
+        if (wallet.saldo.disponivelCentavos < valorCentavos) return { error: "Saldo insuficiente na carteira.", code: "WALLET_INSUFFICIENT_FUNDS", status: 409 };
+    }
+
     const key = cleanText(idempotencyKey, 120);
     if (key.length < 8) return { error: "Cabeçalho x-idempotency-key obrigatório (mínimo 8 caracteres)." };
     const previous = Object.values(db.storeOrders).find(o => o.tenantId === loja.tenantId && o.idempotencyKey === key);
     if (previous) {
         const same = previous.telefone === telefone && previous.nome === nome &&
             JSON.stringify(previous.items) === JSON.stringify(items) &&
-            (previous.pagamentoMetodo?.id || null) === (metodoPagamento?.id || null);
-        if (!same) return { error: "A referência de idempotência já foi usada com outros dados.", code: "IDEMPOTENCY_CONFLICT", status: 409 };
+            (previous.pagamentoMetodo?.id || null) === (metodoPagamento?.id || null) &&
+            (previous.customerId || null) === (identidadeCheckout?.customerId || null) &&
+            (previous.checkoutTokenHash || null) === (identidadeCheckout?.tokenHash || null);
+        if (!same) return { error: "A referência de idempotência já foi usada com outros dados ou outra identidade.", code: "IDEMPOTENCY_CONFLICT", status: 409 };
         return { ok: true, idempotente: true, pedido: previous };
     }
+    if (identidadeCheckout?.estado === "CONSUMIDO") return { error: "Este código já foi utilizado noutro pedido. Gera um novo código no WhatsApp.", code: "CHECKOUT_CODE_USED", status: 409 };
 
     const now = Date.now();
     const order = {
         id: id("ORDER"), reference: `UX-${crypto.randomBytes(5).toString("hex").toUpperCase()}`,
         tenantId: loja.tenantId, storefrontId: loja.id, storeSlug: loja.slug,
         nome, telefone, nota: cleanText(input.nota, 500), items, totalMT,
+        customerId: identidadeCheckout?.customerId || null,
+        checkoutIdentityVerified: !!identidadeCheckout?.customerId,
+        checkoutTokenHash: identidadeCheckout?.tokenHash || null,
         pagamentoMetodo: metodoPagamento ? {
             id: metodoPagamento.id, tipo: metodoPagamento.tipo, nome: metodoPagamento.nome,
             conta: metodoPagamento.conta, numero: metodoPagamento.conta, banco: metodoPagamento.banco || "", titular: metodoPagamento.titular,
             instrucoes: metodoPagamento.instrucoes
         } : null,
-        estado: "AGUARDANDO_PAGAMENTO", pagamentoEstado: "PENDENTE_VERIFICACAO",
+        estado: usaCarteira ? "PAGO" : "AGUARDANDO_PAGAMENTO",
+        pagamentoEstado: usaCarteira ? "CONFIRMADO_AUTOMATICAMENTE" : "PENDENTE_VERIFICACAO",
         idempotencyKey: key || null, criadoEmMs: now, atualizadoEmMs: now,
-        revisaoPagamento: null
+        revisaoPagamento: usaCarteira ? { decisao: "CONFIRMADO", por: "CARTEIRA_INTERNA", emMs: now, valorCentavos: Math.round(totalMT * 100) } : null
     };
     db.storeOrders[order.id] = order;
-    db.auditar?.({ tenantId: loja.tenantId, acao: "STORE_ORDER_CREATED", orderId: order.id, totalMT });
+    if (codigoLigacao) {
+        const consumed = customerIdentityService.consumirCodigoLigacaoCheckout(loja.tenantId, codigoLigacao, order.id, { persist: false });
+        if (consumed.error) { delete db.storeOrders[order.id]; return consumed; }
+    }
+    db.auditar?.({ tenantId: loja.tenantId, acao: "STORE_ORDER_CREATED", orderId: order.id, totalMT, customerId: order.customerId || null, pagamentoMetodo: usaCarteira ? "CARTEIRA_INTERNA" : (metodoPagamento?.tipo || "LEGADO") });
     db.save();
     return { ok: true, idempotente: false, pedido: order };
 }

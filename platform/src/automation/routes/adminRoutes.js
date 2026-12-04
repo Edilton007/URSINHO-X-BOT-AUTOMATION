@@ -8,6 +8,8 @@ const operationService = require("../services/operationService");
 const storefrontService = require("../services/storefrontService");
 const orderFulfillmentService = require("../services/orderFulfillmentService");
 const db = require("../database/automationDb");
+const walletService = require("../services/walletService");
+const financialReviewService = require("../services/financialReviewService");
 
 router.use(autenticarAdmin);
 
@@ -220,6 +222,34 @@ router.get("/tenants/:tenantId/auditoria", (req, res) => {
         .slice(-200)
         .reverse();
     res.json({ ok: true, auditoria });
+});
+
+router.get("/financial-reviews", (req, res) => {
+    const revisoes = financialReviewService.listar({ incluirResolvidas: String(req.query?.incluirResolvidas || "") === "true" });
+    res.json({ ok: true, total: revisoes.length, revisoes });
+});
+router.post("/financial-reviews/:tenantId/:financialOperationId/reconcile", (req, res) => {
+    const result = financialReviewService.reconciliar({ tenantId: req.params.tenantId, financialOperationId: req.params.financialOperationId, por: "admin", motivo: req.body?.motivo || "" });
+    if (result.error) return res.status(result.status || 400).json({ ok: false, ...result });
+    res.json(result);
+});
+router.get("/wallets/:tenantId/customers", (req, res) => {
+    const result = walletService.listarClientesDoTenant(req.params.tenantId);
+    if (result.error) return res.status(result.code === "TENANT_NOT_FOUND" ? 404 : 400).json({ ok: false, ...result });
+    res.json(result);
+});
+router.get("/wallets/:tenantId/:customerId", (req, res) => {
+    const result = walletService.consultarCarteira(req.params.tenantId, req.params.customerId);
+    if (result.error) return res.status(result.code === "TENANT_NOT_FOUND" || result.code === "CUSTOMER_NOT_LINKED" ? 404 : 400).json({ ok: false, ...result });
+    res.json(result);
+});
+router.post("/wallets/deposits", (req, res) => {
+    const result = walletService.depositarCarteira({ tenantId: req.body?.tenantId, customerId: req.body?.customerId, valorCentavos: req.body?.valorCentavos, referenciaPagamento: req.body?.referenciaPagamento, metodoPagamento: req.body?.metodoPagamento, pagamentoVerificado: req.body?.pagamentoVerificado, por: "admin", motivo: req.body?.motivo });
+    if (result.error) {
+        const status = result.code === "CUSTOMER_NOT_LINKED" || result.code === "TENANT_NOT_FOUND" ? 404 : result.code === "IDEMPOTENCY_CONFLICT" ? 409 : 400;
+        return res.status(status).json({ ok: false, ...result });
+    }
+    res.status(result.repetido ? 200 : 201).json(result);
 });
 
 module.exports = router;

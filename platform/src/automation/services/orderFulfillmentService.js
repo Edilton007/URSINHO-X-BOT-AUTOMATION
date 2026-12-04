@@ -267,6 +267,12 @@ function cumprirPedidoPago(orderId, tenantId) {
         };
     }
 
+    if (order.pagamentoMetodo?.tipo === "CARTEIRA_INTERNA" &&
+        (!order.customerId || order.checkoutIdentityVerified !== true ||
+         !Number.isSafeInteger(Math.round(Number(order.totalMT) * 100)))) {
+        return { error: "O pedido de carteira não tem identidade interna verificada ou valor financeiro válido.", code: "WALLET_CUSTOMER_IDENTITY_INVALID", status: 409 };
+    }
+
     // Novos pedidos guardam o destino separadamente do contacto do cliente.
     // Pedidos antigos continuam compatíveis: telefone era o destino no modelo anterior.
     const destino = normalizarDestinoVodacom(order.destino || order.telefone);
@@ -314,7 +320,10 @@ function cumprirPedidoPago(orderId, tenantId) {
                 paymentReference: order.revisaoPagamento?.referencia || null,
                 paymentOperator: order.pagamentoMetodo?.tipo || null,
                 origem: "STOREFRONT",
-                pacotesSnapshot: calculo.pacotesSnapshot
+                pacotesSnapshot: calculo.pacotesSnapshot,
+                financiamento: order.pagamentoMetodo?.tipo === "CARTEIRA_INTERNA"
+                    ? { tipo: "CARTEIRA_INTERNA", customerId: order.customerId, valorCentavos: Math.round(Number(order.totalMT) * 100) }
+                    : null
             }
         );
     } catch (error) {

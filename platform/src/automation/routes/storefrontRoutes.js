@@ -6,6 +6,7 @@ const service = require("../services/storefrontService");
 const db = require("../database/automationDb");
 const tenantService = require("../services/tenantService");
 const operationService = require("../services/operationService");
+const orderFulfillmentService = require("../services/orderFulfillmentService");
 
 // Limitador simples em memória para pedidos públicos. Não depende de X-Forwarded-For.
 const attempts = new Map();
@@ -158,6 +159,11 @@ router.post("/:slug/orders", publicOrderLimit, (req, res) => {
     if (result.pedido) {
         result.pedido.destino = normalizarDestino(input.destino);
         db.save();
+    }
+    if (result.pedido?.pagamentoMetodo?.tipo === "CARTEIRA_INTERNA") {
+        const fulfillment = orderFulfillmentService.cumprirPedidoPago(result.pedido.id, storefront.tenantId);
+        if (fulfillment.error) return res.status(fulfillment.status || 409).json({ ok: false, code: fulfillment.code || "WALLET_FULFILLMENT_REVIEW", error: fulfillment.error, pedido: result.pedido });
+        return res.status(result.idempotente ? 200 : 201).json({ ...result, fulfillment });
     }
     res.status(result.idempotente ? 200 : 201).json(result);
 });

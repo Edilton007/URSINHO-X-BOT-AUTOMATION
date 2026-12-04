@@ -1299,10 +1299,12 @@ function listarOperacoes(tenantId) {
 function reconciliarLiquidacoesFinanceiras() {
     const resumo = operationSettlementService.liquidarOperacoes(db.operations, { pedidos: db.pedidos });
     const fila = db.system.financialReviewQueue ||= {};
+    const chavesActivas = new Set();
     let alterou = false;
     function guardar(issue) {
         const finId = issue.financialOperationId || issue.operationId || "SEM_ID";
         const key = `${issue.tenantId}|${finId}`;
+        chavesActivas.add(key);
         const anterior = fila[key];
         if (anterior?.estado === "PENDENTE_REVISAO" && anterior.codigo === issue.codigo) return;
         fila[key] = {
@@ -1335,6 +1337,15 @@ function reconciliarLiquidacoesFinanceiras() {
             db.pedidos?.[reserva.operationId]?.tenantId===reserva.tenantId;
         if(!ligada)guardar({tenantId:reserva.tenantId,operationId:null,financialOperationId:reserva.operationId,
             codigo:"RESERVA_SEM_OPERACAO",detalhe:"Existe reserva activa sem operação/pedido persistido. Mantida para revisão humana."});
+    }
+    for (const [key, item] of Object.entries(fila)) {
+        if (!item || item.estado !== "PENDENTE_REVISAO" || chavesActivas.has(key)) continue;
+        item.estado = "RESOLVIDO";
+        item.resolvidaEmMs = Date.now();
+        item.resolucao = "A reconciliação voltou a validar a operação e a reserva; não foi forçada qualquer captura/libertação manual.";
+        item.atualizadaEmMs = item.resolvidaEmMs;
+        db.auditar?.({ tenantId: item.tenantId, acao: "FINANCIAL_REVIEW_RESOLVED_BY_RECONCILIATION", financialOperationId: item.financialOperationId, operationId: item.operationId || null, codigo: item.codigo });
+        alterou = true;
     }
     if(alterou)db.save();
     return resumo;
