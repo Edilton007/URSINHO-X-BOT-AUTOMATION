@@ -1,5 +1,6 @@
 00f0d8cc30da83f182b11b7b0ea942e1ac157642d0edb3ee5bcc904718bfa9ca  ./android/agent/app/src/main/res/drawable/bg_button_secondary.xml
 017cf5caedabd8b4ec18f169d4b8721be75246f0bb4ddb00549505c6155bc057  ./platform/src/commands/jogos/abracar.js
+03e3b1a4acf63a91cdb82e0478556717b35b3b664cc58b175520239b38ecf78a  ./platform/test/ledger-service.test.js
 04cfbcbc9879571057d3c8c2df3ce6b5cca10c5005c7fa3fb8fda9844dc30409  ./platform/src/commands/jogos/jogodavelha.js
 04d52f355441aec0b2ded2f8b5579ef0d2acd5aa3059adeecafdbbad82e69755  ./platform/src/commands/jogos/forca.js
 06ab7a3f5f415cef438e2a9d68aa9020b96f05649658b8d5fd9cf19e1aa14b0b  ./platform/src/services/aiService.js
@@ -96,7 +97,6 @@
 3a14177189131c40566c3a801841ddf613e9944589c0b723ed646bce3df22ea0  ./docs/MODO-SEM-CUSTOS.md
 3a524d1034c9f3b50674b3b311bef4320245ad1a839d27416dc50669c629e07c  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/BackendClient.kt
 3a6d28a4438d3202b3f1f421be1be08bdc9dc84d1c6261b4547a547d5ccfc29f  ./docs/RELATORIO-CORRECOES-v1.1.2.md
-3ad599b6914208927167e36c98dcdb0adb93bdf1344daf8bce6397e8fd479206  ./platform/src/automation/services/ledgerService.js
 3b1e7374817cb1dbf875be03866d8911a73ec3ed26545e25a5697fa086d51f36  ./platform/src/services/commandPermissionService.js
 3b6de4fa9c74db09763de291298650c760223079dbd711501ce1892a84581643  ./android/agent/app/src/main/res/drawable/bg_field.xml
 3c3ef288075f05fb512e2ed0c1308ec82d9cb25ce2f7cbf421e72c4da9d3b02e  ./platform/src/lib/interactiveMenu.js
@@ -295,7 +295,7 @@ be28d2ce83518b4085ed9d3ffc277ea18b189ce5b582a600ca60961e088b4f49  ./android/agen
 be7d634ecf2a634da9c3a3a92302555f237eb5b049004bc08969d4a8726c670b  ./platform/test/execution-allowlist.test.js
 bedeecc267cd6be98b14e592dcae3f3f6dee9f7fee797da68c8b34c2ea07584d  ./docs/ci-templates/android-build.yml
 beff1f4c50599eb5ea209fa270f8e48d76f7274e1dfa172bf7bacce37f9095f9  ./platform/src/commands/main/imagem.js
-c094a27dde014796b08cb91df1624c5f127be0be97ac36b06b8228528709210a  ./platform/test/ledger-service.test.js
+bffdbaecdefb7b7b1783e48e9198af8db79b677980a65ba472aecc94890e43ea  ./platform/src/automation/services/ledgerService.js
 c0b291f1c51fd1191250a2b235c6a75772429c0f14a0ecba77d4e2cfccf59731  ./platform/src/lib/securityMenuBuilder.js
 c294b13178617f0346c134c76378751d12c3e3ce69f04aae8a08a9ae97a569aa  ./platform/src/database/database.js
 c43d7f0e963fa793fef01c11e00c12ea0ca9cb4208721c5c8bc30ef375a5c81f  ./platform/src/services/commandService.js

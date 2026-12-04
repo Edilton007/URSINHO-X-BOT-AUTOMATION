@@ -5,7 +5,6 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const os = require("node:os");
 const { spawn } = require("node:child_process");
 
 const { createLedger, LedgerError, mtParaCentavos } = require("../src/automation/services/ledgerService");

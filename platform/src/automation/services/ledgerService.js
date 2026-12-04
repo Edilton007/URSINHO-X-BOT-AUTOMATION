@@ -122,7 +122,8 @@ function createLedger({ file = null, now = Date.now, lockTimeoutMs = 5000, lockR
 
   function adquirirBloqueio() {
     if (!lockFile) return null;
-    fs.mkdirSync(path.dirname(lockFile), { recursive: true });
+    try { fs.mkdirSync(path.dirname(lockFile), { recursive: true }); }
+    catch (err) { throw new LedgerError("PERSISTENCIA_FALHOU", `Movimento não gravado: ${err.message}`); }
     const limite = Date.now() + Math.max(100, Number(lockTimeoutMs) || 5000);
     while (Date.now() <= limite) {
       let fd;
