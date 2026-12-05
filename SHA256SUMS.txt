@@ -390,10 +390,10 @@ fab5be9d8bdd03d03ddd343dc148dd9dc4610dac9bbc5d59c724f6512af021e4  ./platform/src
 fab5be9d8bdd03d03ddd343dc148dd9dc4610dac9bbc5d59c724f6512af021e4  ./platform/src/lib/reactions.js.
 fc35bf913a057073e5ec5735716bd8b93019fa9263486d7686cb3fa4357064ab  ./platform/src/assets/menus/principal.mp4
 fc7ee06ec7b9c9f4f4ad43b172952806eae0b71c74066e8213d24f5dc801b29e  ./platform/src/commands/admin/estatisticas.js
-fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/services/rentalService.js
+fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/commands/main/ytmp4.js
 fdb07887d14910f96ab34d193badf103b4ad196cdf8b9cd8671239dc7e25ead8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
 fe86a9bad5b9389cef7fd1b458f6e5fe72cafc39993cc0d1e8d733e54667ca4c  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 fe930edb84e6a8ca951734dbf72f554d399e46f8604b15f8471fb37b80e76938  ./platform/src/automation/database/automationDb.js
-ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/automation/services/ledgerService.js
+ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/commands/jogos/ranking.js
 ff9f34d1b00e1ba4a4b0139e62fe94cb37927edd4057ccb750dbdd492436ee7a  ./platform/src/services/timeService.js
