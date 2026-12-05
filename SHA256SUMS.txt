@@ -323,7 +323,7 @@ d23badfa17c887f701d36a5c7609ae3e7565b321e935502b2f2145a6f3a2d58f  ./platform/src
 d2746c7f69088ec679745c4a88f631fb22a51958da8ab5ae47c13d23f7f717b5  ./android/agent/app/src/main/res/xml/accessibility_service_config.xml
 d2c41c88a9967714929737c96f7bef1ea23a4af321c0370e5497c9b03d81b107  ./platform/src/services/imageSearchService.js
 d35fe71903c9cefb2970ef7f88912e88de823d2e659827e2de0f2dcc297beb4d  ./platform/src/commands/admin/concorrente.js
-d3a739d5c1a8b7583a61ef87fe51b96f108ff81a1adbda1ff6cb4c4bc9e839fcac6f75c1  ./platform/src/lib/logger.js
+d3a739d5c1a8b7583a61ef87fe51b96f108ff81a1dce3dd3c0c4ae5c2770505f  ./platform/src/lib/logger.js
 d3c48a22fae7f0fa57375a5a59a677e73a526c18474eb49690a7528d94414e78  ./platform/src/lib/interactiveMenu.js.carousel-type1-working
 d449b8b54b069ec43b327b82a7fb6aecff98fe4c761db0ad0fe10e299cefa596  ./platform/src/commands/admin/desmute.js
 d47bc6cb4f991aaa38c14eb374271c1d120c93fe594cb050c46d5d717a83b21f  ./android/tenant-app/settings.gradle.kts
