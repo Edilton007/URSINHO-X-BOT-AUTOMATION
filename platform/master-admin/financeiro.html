@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0E121B"><title>URSINHO X | Resolver revisões financeiras</title>
+<style>
+:root{color-scheme:dark;--bg:#07090F;--panel:#0E121B;--raised:#1C2331;--line:#30374A;--text:#F3F5F9;--muted:#9AA4B5;--accent:#8B7BFF;--accent2:#6E7BFF;--warn:#F5B544;--bad:#F26B6B}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+.wrap{max-width:900px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+h1{font-size:18px;margin:0}.muted{color:var(--muted);font-size:12px;line-height:1.5}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--text);padding:10px 12px;font-weight:700;font-size:12px;min-height:42px;cursor:pointer}
+.btn.primary{background:linear-gradient(120deg,var(--accent2),var(--accent));border-color:transparent}
+.btn.danger{color:#ffb4b4;border-color:#633333}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:3px 9px;font-size:10px;color:var(--muted)}
+.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.ok{color:#C8BCFF;border-color:rgba(181,160,255,.45)}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 10px;font-size:12px;margin:10px 0;overflow-wrap:anywhere}.kv span:nth-child(odd){color:var(--muted)}
+.note{border:1px solid var(--line);border-radius:12px;padding:10px;font-size:12px;color:var(--muted);margin-top:10px}
+.hide{display:none!important}code{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+</style>
+</head>
+<body><main class="wrap">
+<div class="top"><div><h1>Revisões financeiras</h1><div class="muted">Decisão humana sobre reservas que o sistema não fecha sozinho.</div></div>
+<div class="row"><a class="btn" href="/master/" style="text-decoration:none">VOLTAR AO MASTER</a><button id="refresh" class="btn">ACTUALIZAR</button><label class="muted"><input id="all" type="checkbox"> incluir resolvidas</label></div></div>
+<div id="auth" class="card hide"><b>Sessão não iniciada.</b><div class="muted">Entra primeiro no Master Control com a chave administrativa e volta a esta página.</div></div>
+<div class="card"><b>Como decidir</b>
+<div class="note"><b>CAPTURAR</b>: a transferência chegou ao cliente. O valor reservado fica consumido.<br><b>LIBERTAR</b>: a transferência não chegou. O valor volta ao saldo do cliente.<br><b>RECONHECER</b>: a reserva já está fechada e só regista que viste o caso.<br><b>RECONCILIAR</b>: volta a verificar sozinho, sem decidir por ti.<br>Nunca decidas sem confirmar no extracto da operadora. O motivo fica registado na auditoria.</div></div>
+<div id="list"></div>
+<div id="msg" class="note hide"></div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const key=sessionStorage.getItem('ux_master_key')||'';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,options={}){
+  const r=await fetch(path,{...options,headers:{'Content-Type':'application/json','x-admin-key':key,...(options.headers||{})},cache:'no-store'});
+  const t=await r.text();let d;try{d=t?JSON.parse(t):{}}catch{d={error:t}}
+  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;
+}
+function say(text){const m=$('msg');m.textContent=text;m.classList.remove('hide')}
+function money(c){return (Number(c||0)/100).toFixed(2)+' MT'}
+function render(items){
+  $('list').innerHTML=items.map(a=>{
+    const z=a.reserva;
+    const open=a.estado==='PENDENTE_REVISAO';
+    const reserve=z?(esc(z.estado)+' · '+money(z.valorCentavos)):'Sem reserva visível';
+    const res=a.resolucao?(esc(a.resolucao.decisao)+' por '+esc(a.resolucao.por)+': '+esc(a.resolucao.motivo)):'';
+    const key=esc(a.tenantId)+'|'+esc(a.financialOperationId);
+    return '<div class="card"><div class="row"><span class="pill '+(open?'warn':'ok')+'">'+esc(a.estado)+'</span><b>'+esc(a.codigo||'')+'</b></div>'+
+      '<div class="kv"><span>Tenant</span><code>'+esc(a.tenantId)+'</code><span>Operação</span><code>'+esc(a.financialOperationId)+'</code><span>Reserva</span><span>'+reserve+'</span><span>Detalhe</span><span>'+esc(a.detalhe||'')+'</span>'+(res?'<span>Resolução</span><span>'+res+'</span>':'')+'</div>'+
+      (open?'<div class="row"><button class="btn primary" data-act="CAPTURAR" data-k="'+key+'">CAPTURAR</button><button class="btn danger" data-act="LIBERTAR" data-k="'+key+'">LIBERTAR</button><button class="btn" data-act="RECONHECER" data-k="'+key+'">RECONHECER</button><button class="btn" data-act="RECONCILIAR" data-k="'+key+'">RECONCILIAR</button></div>':'')+'</div>';
+  }).join('')||'<div class="card muted">Não há revisões financeiras.</div>';
+}
+async function load(){
+  if(!key){$('auth').classList.remove('hide');return}
+  const d=await api('/admin/financial-reviews'+($('all').checked?'?incluirResolvidas=true':''));
+  render(d.revisoes||[]);
+}
+async function act(act,k){
+  const [tenantId,fid]=k.split('|');
+  const texto={CAPTURAR:'CAPTURAR o valor (a transferência chegou ao cliente)',LIBERTAR:'LIBERTAR o valor (a transferência NÃO chegou)',RECONHECER:'RECONHECER o caso (reserva já fechada)',RECONCILIAR:'RECONCILIAR (verificar de novo)'}[act];
+  const motivo=prompt('Vais '+texto+'.\nRegista o que verificaste (mínimo 10 caracteres):');
+  if(motivo===null)return;
+  if(motivo.trim().length<10)throw new Error('O motivo é demasiado curto.');
+  if(act!=='RECONCILIAR'&&!confirm('Confirmas? Esta decisão fica registada e não se desfaz aqui.'))return;
+  const base='/admin/financial-reviews/'+encodeURIComponent(tenantId)+'/'+encodeURIComponent(fid);
+  const r=act==='RECONCILIAR'
+    ?await api(base+'/reconcile',{method:'POST',body:JSON.stringify({motivo})})
+    :await api(base+'/resolve',{method:'POST',body:JSON.stringify({decisao:act,motivo})});
+  say(act==='RECONCILIAR'?(r.reconciliada?'Resolvida pela reconciliação.':'Continua aberta.'):'Decisão registada: '+act+'.');
+  await load();
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  try{await act(b.dataset.act,b.dataset.k)}catch(err){alert(err.message)}
+});
+$('refresh').onclick=()=>load().catch(e=>alert(e.message));
+$('all').onchange=()=>load().catch(e=>alert(e.message));
+load().catch(e=>say(e.message));
+</script></body></html>
