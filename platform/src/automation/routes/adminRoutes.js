@@ -10,6 +10,7 @@ const orderFulfillmentService = require("../services/orderFulfillmentService");
 const db = require("../database/automationDb");
 const walletService = require("../services/walletService");
 const financialReviewService = require("../services/financialReviewService");
+const financialResolutionService = require("../services/financialResolutionService");
 
 router.use(autenticarAdmin);
 
@@ -231,6 +232,19 @@ router.get("/financial-reviews", (req, res) => {
 router.post("/financial-reviews/:tenantId/:financialOperationId/reconcile", (req, res) => {
     const result = financialReviewService.reconciliar({ tenantId: req.params.tenantId, financialOperationId: req.params.financialOperationId, por: "admin", motivo: req.body?.motivo || "" });
     if (result.error) return res.status(result.status || 400).json({ ok: false, ...result });
+    res.json(result);
+});
+// Decisão humana (CAPTURAR, LIBERTAR ou RECONHECER) para casos que o sistema
+// não decide sozinho. Exige motivo e nunca contradiz o estado das operações.
+router.post("/financial-reviews/:tenantId/:financialOperationId/resolve", (req, res) => {
+    const result = financialResolutionService.resolver({
+        tenantId: req.params.tenantId,
+        financialOperationId: req.params.financialOperationId,
+        decisao: req.body?.decisao,
+        motivo: req.body?.motivo,
+        por: "admin"
+    });
+    if (result.error) return res.status(result.status || 400).json({ ok: false, code: result.code, error: result.error });
     res.json(result);
 });
 router.get("/wallets/:tenantId/customers", (req, res) => {

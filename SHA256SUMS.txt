@@ -71,7 +71,6 @@
 286a0cd0cbe08704b885eda98f963b3dd2a18fcbeb00df8d18937c91bd665f10  ./platform/src/services/nativeButtonService.js
 2cbee3cc62ded6393a5bfac41871be06e74177a44a8b8af6f312913e6d82ce24  ./platform/src/commands/jogos/ppt.js
 2cc6a0fbba1a2df914306a0bd3102b2b5c7d7089b647e4c3adc8437f94017595  ./android/tenant-app/app/src/main/AndroidManifest.xml
-2d134de4d1647eede443f9351a6223f33f4530ffa884a1fdd0c01f02261f96d2  ./platform/src/automation/services/operationSettlementService.js
 2d7a02902a4e59a5a4923e2d44fff85b42fdb27edaa64de3aef05f284eaee513  ./platform/src/commands/admin/antiaudio.js
 2e6879ae02dce8d7522cedb1bcce2fb6b5a3ea790796f15b8f34128c5588f031  ./platform/master-admin/index.html
 303b281bfe8b481b247ad7ba0ac49d8c86b0593ded3acd79fcc1057df7d9f43f  ./platform/automation/painel/loja.html
@@ -99,6 +98,7 @@
 3b1e7374817cb1dbf875be03866d8911a73ec3ed26545e25a5697fa086d51f36  ./platform/src/services/commandPermissionService.js
 3b6de4fa9c74db09763de291298650c760223079dbd711501ce1892a84581643  ./android/agent/app/src/main/res/drawable/bg_field.xml
 3c3ef288075f05fb512e2ed0c1308ec82d9cb25ce2f7cbf421e72c4da9d3b02e  ./platform/src/lib/interactiveMenu.js
+3cd8318127411710411a01f3b50d6f964b1d2025485a333ed4090e2ace951f1d  ./platform/src/automation/routes/adminRoutes.js
 3d4f54431dcb82d42829530198891d71a5eb869716c8db5571d8d5e76a7de11c  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 3d82e0d3d7ea3471ae3f716f5e02bc96fb759f27cde76830e3c88a69637d336b  ./android/tenant-app/app/src/main/res/drawable/ic_launcher.xml
 3de250f0d438a7d56a5cd9e143b97614631c2276320cec8206befb5ccc515305  ./platform/src/commands/admin/detector.js
@@ -239,7 +239,6 @@
 982d5d0b203c1f9a36b13d0be16059dba4a50b96cc4ee75e42f0acbfa948ee45  ./platform/Dockerfile
 983e94397599e92cd9c8d04b74aefc53166075dbd042defb6a33a7d0a71edc68  ./platform/src/services/youtubeApiService.js
 985dd6013f858c2f3aa667e3843d4eacd3ce5079be79bcd99ecf93beb865d429  ./platform/src/services/receiptDetectorService.js
-986966da8474e86d7b405d14d6067a8d49e1be3d9a829c952a49e50abd1b4c8b  ./platform/src/automation/routes/adminRoutes.js
 98852b663c0dceead9e3c89198ef95667bbdd5b71317e0b813c57c984c47791d  ./platform/src/commands/admin/pagamento.js
 99035473c5f58289fc475b15f5306d86baaed98992d5c836ce5b1d8d6d146e66  ./platform/src/services/healthAlertService.js
 990bba53716bfeedda96c49e640e6d3f598736e70d316530602ca57c38577b04  ./platform/src/commands/main/pair.js
@@ -349,6 +348,7 @@ df5b22dd903e9e9b5afb0dd075677178aabf035f4cc744f5d370009c477bd37d  ./platform/src
 dfb6c6210e089425a36f6761e13da05d4c80457643f7c90a919057adc4923867  ./platform/src/services/aiRules.js
 e0fdcaf59ad0121dff04f77997e833913ccf2636d78288bbc212c183ca3b6ae5  ./platform/test/whatsapp-order-binding.test.js
 e10f1f604b14f98e1887af1d778027b80544da33efd9eb6ff125ab8d9d2fb6d4  ./platform/src/services/stickerService.js
+e1750798790941622374df85a8ca0243f99d245eb58da749874b012f5031e2d2  ./platform/src/automation/services/operationSettlementService.js
 e1ab9f642b56b22db3b1faea2d086680beff21d138c652754e906710063fecb9  ./platform/src/services/competitorScoring.js
 e2e506b64d4c87f22c6d3b0ec021882e5adf16df89c9ceda5c306d5a2e4d8b9e  ./platform/painel/index.html
 e40b58676a6157fef0f7251191f46a1fb9eb3828a04967a36c13f0c89aa83bc3  ./platform/src/commands/main/menujogos.js

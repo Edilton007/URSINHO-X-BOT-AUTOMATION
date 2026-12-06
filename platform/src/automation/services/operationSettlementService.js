@@ -2,6 +2,7 @@
 
 const path = require("node:path");
 const { createLedger } = require("./ledgerService");
+const { assinaturaOperacoes } = require("./financialSignature");
 let instancia = null;
 
 function caminhoDoLedger() {
@@ -19,7 +20,7 @@ function inconsistencia(op, financialOperationId, codigo, detalhe) {
   }};
 }
 
-function resolverGrupoFinanceiro(ledger, op, operations, pedidos) {
+function resolverGrupoFinanceiroBase(ledger, op, operations, pedidos) {
   const finId=op.financialOperationId||op.pedidoId||op.id;
   const pedido=op.pedidoId?pedidos?.[op.pedidoId]:null;
   const reserva=ledger.obterReserva({tenantId:op.tenantId,operationId:finId});
@@ -73,17 +74,42 @@ function resolverGrupoFinanceiro(ledger, op, operations, pedidos) {
     return{resultado:"ERRO",erro:{tenantId:op.tenantId,operationId:op.id,financialOperationId:finId,detalhe:cause?.message||String(cause)}};
   }
 }
-function liquidarOperacao(ledger,op,{operations=null,pedidos={}}={}){
-  return resolverGrupoFinanceiro(ledger,op,operations||(op?.id?{[op.id]:op}:{}),pedidos);
+
+function filaFinanceira(fila) {
+  if (fila) return fila;
+  try { return require("../database/automationDb").system?.financialReviewQueue || null; }
+  catch { return null; }
 }
-function liquidarOperacoes(operations,{ledger=obterLedger(),pedidos={},jaLiquidadas=new Set()}={}){
+
+/**
+ * Uma inconsistência que um administrador já resolveu (RESOLVIDA) não volta a
+ * abrir enquanto as operações do grupo estiverem exactamente no estado que ele
+ * viu. Se alguma operação mudar (por exemplo evidência tardia), a inconsistência
+ * volta a ser reportada.
+ */
+function resolverGrupoFinanceiro(ledger, op, operations, pedidos, fila = null) {
+  const r = resolverGrupoFinanceiroBase(ledger, op, operations, pedidos);
+  if (r.resultado !== "INCONSISTENCIA_FINANCEIRA") return r;
+
+  const finId = op.financialOperationId || op.pedidoId || op.id;
+  const entrada = filaFinanceira(fila)?.[`${op.tenantId}|${finId}`];
+  if (entrada?.estado === "RESOLVIDA" && entrada.resolucao?.assinatura &&
+      entrada.resolucao.assinatura === assinaturaOperacoes(op.tenantId, finId, operations)) {
+    return { resultado: "JA_LIQUIDADA", financialOperationId: finId };
+  }
+  return r;
+}
+function liquidarOperacao(ledger,op,{operations=null,pedidos={},fila=null}={}){
+  return resolverGrupoFinanceiro(ledger,op,operations||(op?.id?{[op.id]:op}:{}),pedidos,fila);
+}
+function liquidarOperacoes(operations,{ledger=obterLedger(),pedidos={},jaLiquidadas=new Set(),fila=null}={}){
   const resumo={capturadas:0,libertadas:0,inconsistencias:[],erros:[]},processadas=new Set();
   for(const op of Object.values(operations||{})){
     if(!op?.id||!op.tenantId)continue;
     const finId=op.financialOperationId||op.pedidoId||op.id,key=`${op.tenantId}|${finId}`;
     if(processadas.has(key)||jaLiquidadas.has(key))continue;
     processadas.add(key);
-    const r=resolverGrupoFinanceiro(ledger,op,operations,pedidos);
+    const r=resolverGrupoFinanceiro(ledger,op,operations,pedidos,fila);
     if(r.resultado==="CAPTURADA")resumo.capturadas++;
     else if(r.resultado==="LIBERTADA")resumo.libertadas++;
     else if(r.resultado==="INCONSISTENCIA_FINANCEIRA")resumo.inconsistencias.push(r.inconsistencia);
