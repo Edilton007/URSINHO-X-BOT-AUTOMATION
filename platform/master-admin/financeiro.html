@@ -41,16 +41,21 @@ async function api(path,options={}){
 }
 function say(text){const m=$('msg');m.textContent=text;m.classList.remove('hide')}
 function money(c){return (Number(c||0)/100).toFixed(2)+' MT'}
+function resolucaoTexto(r){
+  if(!r)return '';
+  if(typeof r==='string')return esc(r);
+  return esc(r.decisao)+' por '+esc(r.por)+': '+esc(r.motivo);
+}
 function render(items){
   $('list').innerHTML=items.map(a=>{
     const z=a.reserva;
     const open=a.estado==='PENDENTE_REVISAO';
     const reserve=z?(esc(z.estado)+' · '+money(z.valorCentavos)):'Sem reserva visível';
-    const res=a.resolucao?(esc(a.resolucao.decisao)+' por '+esc(a.resolucao.por)+': '+esc(a.resolucao.motivo)):'';
-    const key=esc(a.tenantId)+'|'+esc(a.financialOperationId);
+    const res=resolucaoTexto(a.resolucao);
+    const k=esc(a.tenantId)+'|'+esc(a.financialOperationId);
     return '<div class="card"><div class="row"><span class="pill '+(open?'warn':'ok')+'">'+esc(a.estado)+'</span><b>'+esc(a.codigo||'')+'</b></div>'+
       '<div class="kv"><span>Tenant</span><code>'+esc(a.tenantId)+'</code><span>Operação</span><code>'+esc(a.financialOperationId)+'</code><span>Reserva</span><span>'+reserve+'</span><span>Detalhe</span><span>'+esc(a.detalhe||'')+'</span>'+(res?'<span>Resolução</span><span>'+res+'</span>':'')+'</div>'+
-      (open?'<div class="row"><button class="btn primary" data-act="CAPTURAR" data-k="'+key+'">CAPTURAR</button><button class="btn danger" data-act="LIBERTAR" data-k="'+key+'">LIBERTAR</button><button class="btn" data-act="RECONHECER" data-k="'+key+'">RECONHECER</button><button class="btn" data-act="RECONCILIAR" data-k="'+key+'">RECONCILIAR</button></div>':'')+'</div>';
+      (open?'<div class="row"><button class="btn primary" data-act="CAPTURAR" data-k="'+k+'">CAPTURAR</button><button class="btn danger" data-act="LIBERTAR" data-k="'+k+'">LIBERTAR</button><button class="btn" data-act="RECONHECER" data-k="'+k+'">RECONHECER</button><button class="btn" data-act="RECONCILIAR" data-k="'+k+'">RECONCILIAR</button></div>':'')+'</div>';
   }).join('')||'<div class="card muted">Não há revisões financeiras.</div>';
 }
 async function load(){
