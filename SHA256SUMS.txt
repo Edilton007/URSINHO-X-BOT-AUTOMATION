@@ -147,7 +147,7 @@
 5d72d2fd88bb231f57b177c646e449c7edeb0ffa8e52defcc6f5f4fa92a046cf  ./platform/src/commands/admin/vendatabela.js
 5dc5d8d640a212c9d6184921ba103b186f50e0fed9ee716c53e6b312b400d747  ./platform/eng.traineddata
 5dd6787874752a5214275e5431300fc57e83174e9272d89331b4e5c3b15d9d0e  ./platform/src/services/ocrService.js
-5e76afd01eaab11f30612a0328b2d65e22f51b80325d1f055100aee885ee6c3c  ./platform/scripts/check-release-hygiene.js
+af936a9eb83c59ed31e010d143a8a20a14c3fde8ae2dafd627ea94043ec42a2b  ./platform/scripts/check-release-hygiene.js
 5fde417aa5b313c63c70ffc6eb397b904a69f5cf1fb18beac23b8c717821367c  ./platform/src/services/profanityService.js
 5ff4359bb22b9436ec644207f9240f4e47b9a733fe03ba402c77944a05283574  ./android/agent/gradle.properties
 5ff4359bb22b9436ec644207f9240f4e47b9a733fe03ba402c77944a05283574  ./android/tenant-app/gradle.properties
@@ -224,7 +224,7 @@
 8e8f9b4b503f5598708f9d8b2f4ae3df3b967b070a4770fdb078ca5da1a6a5cd  ./docs/TESTE-CONTROLADO-WISPBYTE-AGENT.md
 8f397b15da565b3c73e367b221ae0be2ee74bcb5de19a106128bbb75d0af2450  ./platform/.dockerignore
 8fd7a32c9145ffee3564cc9c65096aa20fd1441feb80ae158163ff3d87f721a0  ./platform/test/receipt-automation-enabled.test.js
-90c41f4ffaad680156378e52ce151bcb6c72fd589ce7b68e5011b2e20e83b57d  ./platform/scripts/preflight.js
+b4ee60f53d33b64523a03ffbb01e36b29b47b5846dc2f30b61522e6818f3a5f0  ./platform/scripts/preflight.js
 91cece1289193c9c140fbc75c8646276decacd97a5d721361d177c357f69b9d1  ./platform/src/services/chatReactionService.js
 91d6cc4e59829972a780b8bca08f62acbbe93dd2e8fafff7f92e4021fee7604d  ./docs/ARQUITETURA-E-FLUXOS.md
 920bbbe99d4b7b15b07678d5c256fb732aa11c30be93a0458e64f96bd0fb099f  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/SaldoParserTest.kt
@@ -247,7 +247,7 @@
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
 9aff61bd66a603516dc1013f5b5172dad5a422f1a12568892a78f2ca33e837ef  ./android/agent/app/src/main/AndroidManifest.xml
 9ba1453ad0aaad60c28b29a61e9f5ecd4b0bc160a2db26e2c252dda81ac1e086  ./platform/src/services/vendaIAService.js
-9c524064347a546599ebd034b0d117d358978ef71fa6645cc71950aa7e01add7  ./platform/scripts/verify-sha256-manifest.js
+b34066ac0264da55db47b17ffcc70e519a562e6ea1a3f11c54477832388363fa  ./platform/scripts/verify-sha256-manifest.js
 9d0e0fef33a8a11cafce9aab7b13bcc5480e77ddb67d023975b6b592c51b8931  ./platform/src/commands/admin/delconta.js
 9f52cb10254c7f8b03f09b3bb92a0d5b92c1175ace4fda0054501bcffe314d97  ./platform/test/tenant-store-order-payment-review.test.js
 9f9f786648959dd21b820e53e48a329ec7f36fb50c2eef452b364ca05f9d094a  ./android/agent/app/src/main/res/drawable/bg_aurora_strip.xml
