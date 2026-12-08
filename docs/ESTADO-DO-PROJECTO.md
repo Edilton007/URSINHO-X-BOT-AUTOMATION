@@ -1,6 +1,6 @@
 # Estado do projecto e plano de continuação
 
-Actualizado em 06/12/2026. Branch de trabalho: `work/claude-continuation`, a partir de
+Actualizado em 07/12/2026. Branch de trabalho: `work/claude-deploy-package`, a partir de
 `feat/ledger-queue-recovery-foundation`.
 
 ## Regras que não mudam
@@ -14,13 +14,17 @@ Actualizado em 06/12/2026. Branch de trabalho: `work/claude-continuation`, a par
 - Trabalhar sempre por PR com a CI visível. Não copiar o manifesto à mão: um hash mal copiado
   parte o build. Depois de o alterar, comparar com o commit anterior (`get_commit` com
   `full_patch`) e confirmar que só mudaram as linhas pretendidas.
+- O pacote para o servidor (conteúdo de `platform/` achatado) leva `SHA256SUMS-PACOTE.txt`,
+  gerado por `node scripts/gerar-manifesto-pacote.js`, que recusa `.env`, sessões e bases.
+  No servidor, `npm run preflight` não corre testes e não lê `.env`, sessões nem bases.
 
 ## Protocolo USSD confirmado pelo proprietário
 
-- Consulta de saldos: `*100#`.
+- Consulta de saldos: `*100#` (Internet/MB, SMS, bónus, crédito; contam o saldo e os MB).
 - Transferência de megabytes: `*162# → 7 → 2 → quantidade → destino`.
-- Transferência de saldo monetário: `*100# → 11 → 4`. Os passos seguintes ainda não foram
-  especificados e não são automatizados.
+- Transferência de saldo monetário: `*111# → 11 → 4`, depois a entrada `VALOR NÚMERO` (valor, espaço,
+  número com ou sem 258; ex.: `10 857745014`). Máximo diário 20.000,00. Os textos dos ecrãs ainda não
+  foram observados e não é automatizada.
 
 ## O que existe
 
@@ -34,6 +38,7 @@ Actualizado em 06/12/2026. Branch de trabalho: `work/claude-continuation`, a par
   (`platform/test/financial-manual-resolution-e2e.test.js`): resultado parcial, decisão do
   admin, reconciliação que não reabre, evidência tardia que reabre sem mexer no dinheiro,
   isolamento entre Tenants, persistência em disco.
+- Scripts de higiene, preflight e integridade que funcionam no repositório e no pacote achatado.
 
 ## O que falta
 
@@ -45,5 +50,5 @@ Actualizado em 06/12/2026. Branch de trabalho: `work/claude-continuation`, a par
 3. Uma suboperação ausente da base continua a ser assinalada em cada reconciliação, mesmo
    depois de resolvida. É intencional: o registo continua em falta até haver investigação.
 4. Ledger em ficheiro JSON: serve para uma só instância do Backend.
-5. Passos seguintes do protocolo monetário `*100# → 11 → 4` por especificar.
+5. Textos dos ecrãs da transferência monetária `*111# → 11 → 4` por observar num ensaio supervisionado.
 6. Testes físicos no Samsung Galaxy A04e, só com autorização explícita.
