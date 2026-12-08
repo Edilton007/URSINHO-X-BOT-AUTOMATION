@@ -91,9 +91,11 @@ Protocolo confirmado para esta versão:
 
 ### 5.3 Transferência de saldo monetário
 
-Código e menu confirmados: `*100# → 11 → 4`.
+Código e menu confirmados pelo proprietário: `*111# → 11 → 4`. Depois da opção 4 a rede pede uma única entrada com o valor, um espaço e o número de destino, com ou sem `258`: `10 857745014` ou `10 258857745014`. A operadora indica um máximo de 20.000,00 por dia.
 
-O código antigo `*111#` foi corrigido. **Os passos seguintes ainda não estão especificados e esta versão não deve executar transferência monetária automaticamente.** A consulta e o menu parcial são o máximo que está validado por código.
+A consulta de saldos continua a ser `*100#` (Internet/MB, SMS, bónus e crédito); para este projecto contam o saldo e os MB.
+
+**Os textos dos ecrãs desta transferência ainda não foram observados e esta versão não deve executar transferência monetária automaticamente.** O código só tem validados o código `*111#`, as opções 11 e 4 e o formato da entrada.
 
 ## 6. Falhas obrigatórias a testar
 
