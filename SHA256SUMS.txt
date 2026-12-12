@@ -72,7 +72,7 @@
 2cbee3cc62ded6393a5bfac41871be06e74177a44a8b8af6f312913e6d82ce24  ./platform/src/commands/jogos/ppt.js
 2cc6a0fbba1a2df914306a0bd3102b2b5c7d7089b647e4c3adc8437f94017595  ./android/tenant-app/app/src/main/AndroidManifest.xml
 2d7a02902a4e59a5a4923e2d44fff85b42fdb27edaa64de3aef05f284eaee513  ./platform/src/commands/admin/antiaudio.js
-2e6879ae02dce8d7522cedb1bcce2fb6b5a3ea790796f15b8f34128c5588f031  ./platform/master-admin/index.html
+e7d565a92a8d2ba6210635cb0c790b83cb57e578035919b06881fad2561eda9f  ./platform/master-admin/index.html
 303b281bfe8b481b247ad7ba0ac49d8c86b0593ded3acd79fcc1057df7d9f43f  ./platform/automation/painel/loja.html
 30600cc8bbbec696ab72aa016220f7786163ba08e3e131afb4ef56c73b2cd1d4  ./platform/src/commands/main/menuvendaia.js
 30d3d956637798ea2066c4d2ee0763a3f28d9250fa07d09de3b6b2138f2fa2b5  ./platform/src/commands/admin/contas.js
