@@ -1,31 +1,60 @@
-# URSINHO X BOT AUTOMATION v1.1.2 — LEIA PRIMEIRO
+# URSINHO X BOT AUTOMATION 2.1.1 — LEIA PRIMEIRO
 
-Este pacote é um **candidato de validação controlada**. Ele integra o Bot WhatsApp V2, Backend Telecom, Tenant Panel, Master/Admin, Loja Pública, Android Agent, Tenant App, monitorização e backup Cloudflare opcional.
+Este pacote é um **candidato de validação controlada**, não uma autorização de produção. Integra WhatsApp Bot V2, Backend Telecom, Tenant Panel, Master/Admin, Loja Pública, Android Agent, Tenant App, monitorização e backup Cloudflare opcional.
 
 ## Estado de segurança
 
 - `AUTOMATION_ALLOW_EXECUTION=false` permanece obrigatório.
-- Não contém `.env` com credenciais, sessão Baileys, bases JSON de produção, `node_modules` nem APK pronto.
-- Não substitua o que já está no Wispbyte antes de guardar código, `.env`, `sessions/`, bases e logs atuais.
-- Preserve os caminhos existentes de bases. Os defaults desta versão seguem o layout histórico em `src/database/` e `src/automation/database/`.
-- Não apague nem recrie `sessions/principal`; é a autenticação do WhatsApp.
+- O pacote não contém `.env` privado, sessão Baileys, bases JSON operacionais, `node_modules` nem APKs.
+- Antes de actualizar o servidor, guardar uma cópia privada do código actual, `.env`, `sessions/`, bases, backups e logs.
+- Preservar os caminhos existentes das bases. Os defaults seguem o layout histórico em `src/database/` e `src/automation/database/`.
+- Não apagar nem recriar `sessions/principal/`; é a autenticação WhatsApp existente.
 
-## Arranque
+## Requisitos e arranque
 
-- Diretório de execução: conteúdo da pasta `platform/` deste pacote.
-- Requisitos: Node.js 20+ e npm.
+- Node.js 22 ou superior; Node 24 é suportado.
+- A pasta de trabalho do serviço é a raiz deste pacote, com `package.json` e `src/` directamente nela.
 - Ponto de entrada: `src/index.js`.
-- Comando recomendado: `npm start`.
+- Comando: `npm start`.
 - O servidor usa `PORT` do host, depois `API_PORT`, e faz bind em `0.0.0.0`.
-- Health básico: `/automation/health` (HTTPS público).
+- Health básico: `/automation/health` através de HTTPS público.
+- Executar uma única instância; as bases operacionais JSON são single-writer.
 
-## Verificação local/host
+## Instalação no Wispbyte
 
-Na raiz `platform/`, execute `npm ci` e `npm run preflight`. O candidato preparado passou 18 testes automatizados e 242 verificações sintáticas JavaScript. Isso não substitui teste HTTP integrado, teste de Cloudflare real, WhatsApp real, build de APK ou teste SIM/USSD.
+1. Fazer backup privado de todo o estado actual antes de substituir código.
+2. Extrair o conteúdo do ZIP directamente na pasta de trabalho da aplicação; não criar uma pasta extra `platform/`.
+3. Preservar o `.env` existente e confirmar os caminhos de `BOT_DB_FILE`, `SALES_DB_FILE`, `AUTOMATION_ORDERS_FILE`, `AUTOMATION_DB_FILE` e `BAILEYS_SESSION_DIR`.
+4. Não substituir bases nem sessão por ficheiros vazios. Não apagar `sessions/principal/`.
+5. Na raiz extraída, executar:
+
+```bash
+YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci
+npm run preflight
+npm run doctor
+npm start
+```
+
+6. Confirmar a porta atribuída pelo painel, HTTPS e armazenamento persistente.
+
+O `preflight` do pacote verifica sintaxe JavaScript, higiene e o manifesto SHA-256. No layout achatado do servidor, não executa testes automatizados. **Não executar `npm test` na pasta de produção**; os testes correm na CI/checkout isolado. A instalação normal não descarrega automaticamente o yt-dlp.
+
+## Validação técnica efectuada
+
+A CI da PR #12 executou com sucesso:
+
+- Auditoria de dependências: 0 vulnerabilidades.
+- Testes Node.js: 244/244 aprovados.
+- Sintaxe JavaScript: 259/259 ficheiros aprovados.
+- Manifesto do repositório: 399/399 ficheiros aprovados.
+- Manifesto do pacote: 334/334 ficheiros aprovados depois de extrair o ZIP.
+- Android Agent e Tenant: testes Kotlin e compilação dos dois APKs aprovados.
+
+Isto valida código, pacote e compilação. Não substitui testes HTTP no host, sessão WhatsApp real, telemetria Android, SIM Vodacom, menus USSD ou transferências supervisionadas.
 
 ## Bases e sessão preservadas
 
-Defaults históricos do `.env.example`:
+Defaults do `.env.example`:
 
 - `src/database/db.json` (Bot);
 - `src/database/sales.json` (vendas);
@@ -33,15 +62,14 @@ Defaults históricos do `.env.example`:
 - `src/automation/database/automation.json` (tenants, licenças, dispositivos, SIMs e operações);
 - `sessions/principal/` (WhatsApp Baileys).
 
-Se o `.env` atual apontar para outros caminhos, preserve esses valores e confirme onde estão os dados reais antes de iniciar.
+Se o `.env` actual apontar para outros caminhos, preservar esses valores e confirmar onde estão os dados reais antes de iniciar.
 
-## O que foi acrescentado
+## Segurança e limitações conhecidas
 
-- Agent offline após 120 s de heartbeat ausente.
-- Telemetria de SIM analisada individualmente, padrão de 45 min.
-- Alertas ao proprietário por conversa privada; nunca nos grupos dos clientes.
-- Endpoints de saúde e auditoria acrescentados sem remover as rotas anteriores.
-- Backup AES-256-GCM em KV, com verificação de chunks, retenção, listagem e restauração para staging.
-- Dashboard Bot V2 com login de sessão; nenhuma chave API embutida no frontend.
+- Manter `AUTOMATION_ALLOW_EXECUTION=false` durante instalação e validação.
+- Uma única instância Backend enquanto o armazenamento for JSON single-writer.
+- A transferência monetária `*111# → 11 → 4` não está automatizada; os textos dos ecrãs ainda precisam de observação supervisionada.
+- Nenhuma transferência real foi executada nesta validação.
+- A primeira validação física no Android e com SIM Vodacom ainda depende de ensaio supervisionado e autorização explícita.
 
-Leia `../docs/PLANO-DE-EXECUCAO-E-IMPLANTACAO-v1.1.2.md` antes de qualquer deploy.
+Leia [README.md](README.md) e [docs/PORTABILIDADE-E-INSTALACAO.md](docs/PORTABILIDADE-E-INSTALACAO.md) antes de instalar.
