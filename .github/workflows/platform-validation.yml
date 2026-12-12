@@ -63,6 +63,14 @@ jobs:
           npm run verify:release -- --pacote
           mkdir -p ../dist/wispbyte
           cp -a . ../dist/wispbyte/
+          # Perfil leve de servidor: os testes ficam na CI, não no servidor.
+          # Os modelos Tesseract são obtidos apenas quando OCR é realmente usado.
+          # Os vídeos de menu são omitidos; os carrosséis continuam interactivos,
+          # mas passam a usar cartões de texto e botões sem uploads de multimédia.
+          rm -rf ../dist/wispbyte/test
+          rm -f ../dist/wispbyte/eng.traineddata ../dist/wispbyte/por.traineddata
+          find ../dist/wispbyte/src/assets/menus -maxdepth 1 -type f -name '*.mp4' -delete
+          node ../dist/wispbyte/scripts/gerar-manifesto-pacote.js
           node ../dist/wispbyte/scripts/preflight.js
       - name: Publish Wispbyte deployment package
         uses: actions/upload-artifact@v7
