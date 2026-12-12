@@ -57,7 +57,7 @@
 1f617fa419bfc8ffbaa48b2b12b7d57b08aaecb23a92e737008ab8083960e252  ./platform/test/receipt-detector-safety.test.js
 209f3a969b8455a3726963b4e33766ef025fc7489a5cff82fd605060ace68352  ./.github/workflows/platform-validation.yml
 20ccad1686acdd1a83ac5b3b0c3403432cd0a944a0df6e73cb00661b60b88812  ./platform/src/commands/main/ai.js
-22a0ff7f99d0393a8093481db930e9209131195cdc39723c093ca7ee977a89a3  ./platform/package-lock.json
+036a4c4bb4b5185f895887fad441e50f73e73e5bd5d96ba98754d90ac8c04402  ./platform/package-lock.json
 22d79e4733df359387c222281d69e98af2fc1485e12553b3680d4a45b9bc98cc  ./platform/src/services/licenseService.js
 23da57ae32142871f0b1d1b8b1414c10d466977cd688ee74dcffb385187152cb  ./docs/RELATORIO-AUDITORIA-01.md
 24c99fb2b7f4c2ab0a4607431c5366ef6eb39719922627b944bb6eef732113c1  ./platform/src/core/commandLoader.js
