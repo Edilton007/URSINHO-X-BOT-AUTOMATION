@@ -15,7 +15,7 @@ Este pacote é preparado para começar sem sessões ou bases antigas. Não copie
 
 Na raiz do pacote, executa:
 
-YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci
+npm_config_jobs=1 YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund
 npm run setup:fresh
 
 O comando setup:fresh cria um .env privado, gera chaves aleatórias novas para API_KEY e ADMIN_API_KEY e prepara pastas vazias para dados e sessão WhatsApp. Não substitui um .env existente nem reutiliza sessions/principal.
