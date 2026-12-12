@@ -17,6 +17,13 @@ const PROIBIDAS = new Set([".git", "node_modules", "sessions", "downloads", "tmp
 const BASES = new Set(["db.json", "sales.json", "automation.json", "automationOrders.json", "usedReceipts.json", "ledger.json"]);
 const IGNORADOS = new Set([NOME, "package-lock.json"]);
 
+function eArtefactoOperacional(rel, nome) {
+  return BASES.has(nome)
+    || /(?:\\.bak(?:-|$)|\\.backup(?:-|$)|\\.tmp$|\\.corrompido-)/i.test(nome)
+    || /^src\\/automation\\/database\\/automation\\.json(?:$|[.-])/.test(rel)
+    || /^src\\/database\\/(?:db|sales|automationOrders|usedReceipts|ledger)\\.json(?:$|[.-])/.test(rel);
+}
+
 const proibidos = [];
 const ficheiros = [];
 
