@@ -1,13 +1,8 @@
 const {
-    generateWAMessageContent,
     generateWAMessageFromContent,
     proto,
     isJidGroup
 } = require("@whiskeysockets/baileys");
-
-const fs = require("fs");
-const axios = require("axios");
-const { resolveMenuMedia } = require("../services/menuMedia");
 
 /*
 ============================================================
@@ -275,224 +270,35 @@ async function sendButtons(
 CRIAR CARD DO CARROSSEL
 ============================================================
 */
-async function createCarouselCard(
-    sock,
-    card = {}
-) {
-    const buttons =
-        (card.buttons || [])
-            .map(button =>
-                createButton(
-                    button.name || "quick_reply",
-                    button.params || {}
-                )
-            );
+function createCarouselCard(card = {}) {
+    const buttons = (Array.isArray(card.buttons) ? card.buttons : [])
+        .slice(0, 3)
+        .map((button) => createButton(
+            button.name || "quick_reply",
+            button.params || {}
+        ));
 
-    /*
-    --------------------------------------------------------
-    MEDIA DO CARD
-    --------------------------------------------------------
-    */
-    let header;
-
-    const mediaType =
-        card.mediaType ||
-        card.type ||
-        null;
-
-    const media =
-        mediaType
-            ? resolveMenuMedia(mediaType)
-            : null;
-
-    if (
-        media &&
-        media.kind === "video" &&
-        fs.existsSync(media.path)
-    ) {
-        try {
-            const videoBuffer =
-                fs.readFileSync(media.path);
-
-            console.log(
-                `🎬 Card "${card.title || "sem título"}" → preparando vídeo: ${mediaType}`
-            );
-
-            /*
-            ------------------------------------------------
-            UPLOAD REAL DO BAILEYS
-            ------------------------------------------------
-            */
-            const mediaContent =
-                await generateWAMessageContent(
-                    {
-                        video: videoBuffer
-                    },
-                    {
-                        upload:
-                            sock.waUploadToServer
-                    }
-                );
-
-            const videoMessage =
-                mediaContent?.videoMessage;
-
-            if (!videoMessage) {
-                throw new Error(
-                    "Baileys não retornou videoMessage após o upload."
-                );
-            }
-
-            header =
-                proto.Message.InteractiveMessage.Header.create({
-                    title: card.title || "",
-                    subtitle: card.subtitle || "",
-                    hasMediaAttachment: true,
-                    videoMessage
-                });
-
-            console.log(
-                `✅ Card "${card.title || "sem título"}" → vídeo preparado com upload real`
-            );
-        } catch (error) {
-            console.error(
-                `❌ Erro ao preparar vídeo do card "${card.title || "sem título"}":`,
-                error?.message || error
-            );
-
-            throw error;
-        }
-    } else if (card.imageUrl) {
-        /*
-        --------------------------------------------------------
-        CAPA DA MÚSICA
-        --------------------------------------------------------
-        Usado pelo !play através de card.imageUrl.
-        --------------------------------------------------------
-        */
-        try {
-            console.log(
-                `🖼️ Card "${card.title || "sem título"}" → preparando capa`
-            );
-
-            const response = await axios.get(
-                card.imageUrl,
-                {
-                    responseType: "arraybuffer",
-                    timeout: 8000,
-                    maxContentLength: 5 * 1024 * 1024,
-                    headers: {
-                        "User-Agent": "Mozilla/5.0"
-                    }
-                }
-            );
-
-            const imageBuffer =
-                Buffer.from(response.data);
-
-            if (!imageBuffer.length) {
-                throw new Error(
-                    "A capa retornou um buffer vazio."
-                );
-            }
-
-            /*
-            ----------------------------------------------------
-            UPLOAD REAL DO BAILEYS
-            ----------------------------------------------------
-            */
-            const mediaContent =
-                await generateWAMessageContent(
-                    {
-                        image: imageBuffer
-                    },
-                    {
-                        upload:
-                            sock.waUploadToServer
-                    }
-                );
-
-            const imageMessage =
-                mediaContent?.imageMessage;
-
-            if (!imageMessage) {
-                throw new Error(
-                    "Baileys não retornou imageMessage após o upload."
-                );
-            }
-
-            header =
-                proto.Message.InteractiveMessage.Header.create({
-                    title: card.title || "",
-                    subtitle: card.subtitle || "",
-                    hasMediaAttachment: true,
-                    imageMessage
-                });
-
-            console.log(
-                `✅ Card "${card.title || "sem título"}" → capa preparada`
-            );
-
-        } catch (error) {
-            /*
-            ----------------------------------------------------
-            FALLBACK
-            ----------------------------------------------------
-            Uma capa com erro não derruba todo o Carousel.
-            ----------------------------------------------------
-            */
-            console.error(
-                `⚠️ Capa do card "${card.title || "sem título"}" falhou:`,
-                error?.message || error
-            );
-
-            header =
-                proto.Message.InteractiveMessage.Header.create({
-                    title: card.title || "",
-                    subtitle: card.subtitle || "",
-                    hasMediaAttachment: false
-                });
-        }
-
-    } else {
-        header =
-            proto.Message.InteractiveMessage.Header.create({
-                title: card.title || "",
-                subtitle: card.subtitle || "",
-                hasMediaAttachment: false
-            });
-
-        if (mediaType) {
-            console.log(
-                `ℹ️ Card "${card.title || "sem título"}" → mídia "${mediaType}" não encontrada`
-            );
-        }
-    }
+    // Perfil leve: os cartões são apenas texto + botões.
+    // Não descarrega imagens, não lê vídeos do disco e não faz uploads
+    // de multimédia durante a construção do carrossel.
+    const header = proto.Message.InteractiveMessage.Header.create({
+        title: String(card.title || "").slice(0, 80),
+        subtitle: String(card.subtitle || "").slice(0, 100),
+        hasMediaAttachment: false
+    });
 
     return proto.Message.InteractiveMessage.create({
         header,
-
-        body:
-            proto.Message.InteractiveMessage
-                .Body
-                .create({
-                    text: card.text || ""
-                }),
-
-        footer:
-            proto.Message.InteractiveMessage
-                .Footer
-                .create({
-                    text: card.footer || ""
-                }),
-
-        nativeFlowMessage:
-            proto.Message.InteractiveMessage
-                .NativeFlowMessage
-                .create({
-                    buttons,
-                    messageVersion: 1
-                })
+        body: proto.Message.InteractiveMessage.Body.create({
+            text: String(card.text || "").slice(0, 500)
+        }),
+        footer: proto.Message.InteractiveMessage.Footer.create({
+            text: String(card.footer || "").slice(0, 120)
+        }),
+        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
+            buttons,
+            messageVersion: 1
+        })
     });
 }
 
@@ -518,15 +324,9 @@ async function sendCarousel(
     CRIAR CARDS
     --------------------------------------------------------
     */
-    const carouselCards =
-        await Promise.all(
-            cards.map(card =>
-                createCarouselCard(
-                    sock,
-                    card
-                )
-            )
-        );
+    const carouselCards = cards
+        .slice(0, 8)
+        .map((card) => createCarouselCard(card));
 
     /*
     --------------------------------------------------------
