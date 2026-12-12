@@ -54,6 +54,11 @@ jobs:
       - name: Build Wispbyte deployment package
         run: |
           rm -rf node_modules
+          if git -C .. ls-files --error-unmatch -- platform/src/automation/database/automation.json >/dev/null 2>&1; then
+            echo "Refusing to package a tracked operational database."
+            exit 1
+          fi
+          rm -f src/automation/database/automation.json src/automation/database/automation.json.instance.lock
           node scripts/gerar-manifesto-pacote.js
           npm run verify:release -- --pacote
           mkdir -p ../dist/wispbyte
