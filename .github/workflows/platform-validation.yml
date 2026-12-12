@@ -68,6 +68,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: URSINHO-platform-para-wispbyte
+          include-hidden-files: true
           path: dist/wispbyte/
           if-no-files-found: error
           retention-days: 7
