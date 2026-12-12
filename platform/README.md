@@ -1,65 +1,73 @@
 # URSINHO X BOT AUTOMATION — Plataforma Node.js
 
-Este diretório contém o processo central Node.js: WhatsApp Bot V2, API Express, autenticação, base JSON, automação telecom, Tenant/Master APIs, storefront, alertas e backup opcional.
+Esta pasta contém a aplicação completa: WhatsApp Bot V2, API Express, comandos do dono e administradores, Tenant/Master, loja, automação telecom, Agent Android e backup opcional.
 
 ## Requisitos
 
-- Node.js 22 ou superior (Node 24 é usado no servidor Wispbyte actual).
-- Volume persistente para os diretórios reais de base (por padrão `src/database/`, `src/automation/database/`) e `sessions/`.
-- Uma instância apenas: o armazenamento operacional é JSON single-writer.
-- HTTPS público no alojamento.
+- Node.js 22 ou superior (Node 24 suportado).
+- Uma única instância enquanto as bases JSON forem single-writer.
+- Volume persistente para data/fresh-test/ e sessions/fresh-test/.
+- HTTPS público e a porta PORT atribuída pelo alojamento.
 
-## Instalar e testar
+## Instalação de teste totalmente nova
 
-```bash
-YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci
-npm test
-npm run check
-npm run verify:release
+Este pacote é preparado para começar sem sessões ou bases antigas. Não copies .env, sessions/ nem bases JSON de uma instalação anterior.
+
+Na raiz do pacote, executa:
+
+npm_config_jobs=1 YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund
+npm run setup:fresh
+
+O comando setup:fresh cria um .env privado, gera chaves aleatórias novas para API_KEY e ADMIN_API_KEY e prepara pastas vazias para dados e sessão WhatsApp. Não substitui um .env existente nem reutiliza sessions/principal.
+
+Depois, edita o .env no próprio servidor: preenche OWNER e PAIRING_NUMBER para o novo proprietário/pareamento e acrescenta chaves API novas depois de revogar as antigas. Mantém AUTOMATION_ALLOW_EXECUTION=false e AUTOMATION_GROUPS_JSON={} durante todos os testes iniciais.
+
+Para iniciar e verificar:
+
 npm run preflight
 npm run doctor
-```
+npm start
 
-O `YOUTUBE_DL_SKIP_DOWNLOAD=true` evita que a instalação dependa de um pedido anónimo à API de releases do GitHub. O pacote de vídeo pode ser preparado separadamente com `npm run setup:media` quando houver conectividade. Depois de preencher o `.env` e confirmar os testes, iniciar com `npm start`. Em alojamento gerido, respeitar o `PORT` atribuído pelo painel; `API_PORT` é fallback. A API faz bind em `0.0.0.0`.
+O Bot cria as bases vazias no primeiro arranque e abre uma nova sessão em sessions/fresh-test/principal/. O primeiro emparelhamento apresenta um QR/código novo. As bases da automação ficam em data/fresh-test/automation.json.
+
+## Perfil leve para servidor limitado
+
+Os carrosséis mantêm cartões com imagens e submenus. As imagens são miniaturas JPEG locais, preparadas na CI a partir das artes de origem, limitadas a 180 KB, carregadas no WhatsApp no máximo duas de cada vez e guardadas em cache por ligação durante seis horas. O servidor não converte vídeos, não descarrega imagens de sites e não envia os vídeos de origem.
+
+O processamento pesado é executado apenas quando o utilizador pede a função correspondente: OCR/Tesseract só é inicializado quando um comprovativo precisa de leitura; TTS, IA, yt-dlp e FFmpeg não ficam a processar em segundo plano; downloads simultâneos ficam limitados a um; a limpeza e a telemetria usam intervalos controlados.
+
+Estas optimizações reduzem picos, mas não garantem um valor fixo de CPU. O consumo real depende do tráfego, downloads, OCR, TTS, IA e ligação WhatsApp. É necessário medir no Wispbyte durante os testes.
+
+## Testes e validação CI
+
+Os testes automatizados devem correr na CI ou num checkout isolado, não na pasta de produção:
+
+npm test
+npm run check
+npm run verify:checksums
+
+No servidor, usa apenas npm run preflight e npm run doctor. O pacote achatado não inclui a suite de testes.
 
 ## Rotas principais
 
-- `/automation/health` — health check básico.
-- `/tenant/` — Tenant Panel.
-- `/tenant/loja.html` — gestão da loja do tenant.
-- `/master/` — consola Master/Admin.
-- `/loja/:slug` — loja pública.
-- `/site/` — website institucional público; contacto de WhatsApp é opcional via `PUBLIC_CONTACT_NUMBER`.
-- `/` — dashboard privado do Bot V2 (pede `API_KEY` na própria interface).
-- `/api/health` — estado autenticado do socket WhatsApp; requer o cabeçalho `x-api-key` e devolve `socketConnected`.
-- `/automation/tenants/:tenantId/saude` — saúde autenticada do tenant.
-- `/automation/tenants/:tenantId/whatsapp/orders` — pedidos WhatsApp dos grupos associados ao Tenant autenticado.
-- `POST /automation/tenants/:tenantId/whatsapp/orders/:orderId/payment-review` — aprovação/rejeição manual de comprovativo pelo Tenant autenticado; exige decisão e justificação. A confirmação requer verificação externa do recebimento, não apenas OCR.
-- `/admin/tenants/:tenantId/auditoria` — auditoria autenticada por Admin.
+- /automation/health — health check básico.
+- /tenant/ — Tenant Panel.
+- /master/ — consola Master/Admin.
+- /loja/:slug — loja pública.
+- /site/ — website institucional.
+- / — dashboard privado do Bot V2.
+- /api/health — estado autenticado do socket WhatsApp.
+- /automation/tenants/:tenantId/saude — saúde autenticada do tenant.
 
-## Variáveis essenciais
+## Segurança
 
-Copie `.env.example` para `.env`, configure `OWNER`, `API_KEY`, `ADMIN_API_KEY`, `PAIRING_NUMBER` quando necessário e caminhos persistentes das bases. Use chaves fortes, diferentes entre si. Deixe `AUTOMATION_ALLOW_EXECUTION=false`. Nunca copie `.env` para repositórios ou partilhe os valores.
+- As credenciais ficam apenas no .env privado do servidor, nunca no GitHub ou ZIP.
+- API_KEY e ADMIN_API_KEY são geradas localmente e são diferentes.
+- Tenant e Agent usam credenciais separadas.
+- Manter AUTOMATION_ALLOW_EXECUTION=false até autorização explícita e teste supervisionado.
+- A lista de destinos ausente/vazia bloqueia todas as operações.
+- Usar apenas uma instância Backend sobre as bases JSON single-writer.
 
-## Portabilidade entre fornecedores
+## Limites
 
-Consulte [PORTABILIDADE-E-INSTALACAO.md](docs/PORTABILIDADE-E-INSTALACAO.md). O backend pode correr em Node nativo ou, opcionalmente, Docker Compose. Wispbyte não é uma dependência. Para criar cópia local das bases, configuração privada e sessão Baileys fora da pasta da aplicação, execute `npm run backup:portable`. Faça-o com o serviço parado ou numa janela de backup controlada. O resultado pode conter segredos: mantenha-o privado e cifrado. O armazenamento actual continua single-writer; não executar mais de uma instância.
-
-## Backup Cloudflare KV
-
-O backup é opcional e permanece desativado sem todos os valores Cloudflare + chave AES. Workers KV guarda snapshots cifrados, não dados operacionais. Consulte `../docs/CONFIGURACAO-E-API.md`.
-
-- `npm run backup:now` — snapshot manual.
-- `npm run backup:list` — listar snapshots disponíveis.
-- `npm run restore:stage -- <SNAPSHOT_ID>` — descarregar e validar em staging, sem substituir produção.
-
-## Segurança e operação
-
-- Tenant e Agent têm chaves separadas; são armazenadas como hash, e os serviços devolvem snapshots sem hashes.
-- O Agent só autentica se o seu ID for exactamente o dispositivo actualmente associado ao Tenant.
-- A execução telecom exige uma allowlist explícita de destinos; lista ausente/vazia bloqueia todos.
-- Admin usa `ADMIN_API_KEY` separada.
-- Claim tokens internos não são devolvidos ao Tenant Panel.
-- Saúde do Agent considera offline após 120 segundos; cada SIM é avaliado individualmente.
-- Alertas usam o JID privado do proprietário (`OWNER_NUMBER` ou `OWNER`), nunca grupos.
-- Execução telecom continua desligada até validação do servidor, Android, SIM, evidências e autorização da operadora.
+A CI valida código, testes e compilação Android. Não substitui testes HTTP no Wispbyte, autenticação WhatsApp, isolamento de tenants, SIM real, menus USSD nem transferências supervisionadas. Nenhuma transferência real deve ocorrer durante a fase de instalação limpa.

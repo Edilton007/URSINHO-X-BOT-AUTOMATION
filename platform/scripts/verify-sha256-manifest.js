@@ -4,8 +4,16 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const REPOSITORY_ROOT = path.resolve(__dirname, "../..");
-const MANIFEST_PATH = path.join(REPOSITORY_ROOT, "SHA256SUMS.txt");
+const { detectarLayout } = require("./lib/layout");
+
+// Repositório: SHA256SUMS.txt na raiz, com caminhos ./platform/...
+// Pacote (servidor ou ZIP de instalação): SHA256SUMS-PACOTE.txt ao lado do package.json,
+// com caminhos relativos à pasta do código. Só verifica os ficheiros listados: .env,
+// sessões e bases de dados que existam no servidor são ignorados.
+const layout = detectarLayout(path.resolve(__dirname, ".."));
+const REPOSITORY_ROOT = layout.modo === "repositorio" ? layout.raiz : layout.plataforma;
+const MANIFEST_NAME = layout.modo === "repositorio" ? "SHA256SUMS.txt" : "SHA256SUMS-PACOTE.txt";
+const MANIFEST_PATH = path.join(REPOSITORY_ROOT, MANIFEST_NAME);
 
 function fail(message) {
     console.error(`SHA256 MANIFEST: FALHOU — ${message}`);
@@ -20,7 +28,7 @@ function sha256(filePath) {
 
 function main() {
     if (!fs.existsSync(MANIFEST_PATH)) {
-        fail("SHA256SUMS.txt não existe na raiz do repositório.");
+        fail(`${MANIFEST_NAME} não existe em ${layout.modo === "repositorio" ? "raiz do repositório" : "pasta do pacote"}.`);
         return;
     }
 

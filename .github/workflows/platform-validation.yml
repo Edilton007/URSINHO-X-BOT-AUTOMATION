@@ -24,6 +24,11 @@ on:
 permissions:
   contents: read
 
+# Evita que várias execuções da mesma PR disputem os repositórios Maven.
+concurrency:
+  group: platform-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   platform-tests:
     runs-on: ubuntu-latest
@@ -51,6 +56,76 @@ jobs:
         run: npm run check
       - name: Verify SHA-256 manifest
         run: npm run verify:checksums
+      - name: Build lightweight fresh Wispbyte deployment package
+        run: |
+          set -euo pipefail
+          rm -rf node_modules
+          # Testes criam bases JSON temporárias no runner. Verificar primeiro
+          # que nenhum destes caminhos está versionado; só depois limpar o checkout
+          # descartável usado para gerar o ZIP.
+          for operational_file in \
+            src/database/db.json \
+            src/database/sales.json \
+            src/database/automationOrders.json \
+            src/database/usedReceipts.json \
+            src/automation/database/automation.json \
+            src/automation/database/automation.json.instance.lock; do
+            if git -C .. ls-files --error-unmatch -- "platform/$operational_file" >/dev/null 2>&1; then
+              echo "Refusing to package or remove a tracked operational file: $operational_file"
+              exit 1
+            fi
+            rm -f "$operational_file"
+          done
+          mkdir -p ../dist/wispbyte
+          cp -a . ../dist/wispbyte/
+          cd ../dist/wispbyte
+
+          # Criar miniaturas JPEG no runner CI. O servidor só recebe imagens
+          # leves; nunca converte vídeo nem descarrega imagens externas.
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          menu_dir="src/assets/menus"
+          for source in "$menu_dir"/*.mp4; do
+            [ -f "$source" ] || continue
+            name="$(basename "$source" .mp4)"
+            ffmpeg -hide_banner -loglevel error -y -ss 00:00:01 -i "$source" -frames:v 1 -vf "scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2" -q:v 8 "$menu_dir/$name.jpg"
+            test -s "$menu_dir/$name.jpg"
+          done
+          for required in principal owner admin downloads ia seguranca; do
+            test -s "$menu_dir/$required.jpg" || { echo "Missing menu thumbnail: $required"; exit 1; }
+          done
+
+          # Remover vídeos e testes da instalação. Os testes continuam na CI.
+          rm -rf test
+          rm -f eng.traineddata por.traineddata
+          find "$menu_dir" -maxdepth 1 -type f -name '*.mp4' -delete
+
+          # ZIP contém apenas código e configuração de exemplo. Remover também
+          # bases operacionais e todos os backups/temporários que possam ter sido
+          # criados pelos testes dentro de src/.
+          rm -rf sessions data downloads tmp restore-staging
+          find src/database src/automation/database -type f \
+            \( -name 'db.json*' -o -name 'sales.json*' -o -name 'automationOrders.json*' \
+               -o -name 'usedReceipts.json*' -o -name 'automation.json*' \
+               -o -name 'ledger.json*' -o -name '*.bak' -o -name '*.bak-*' \
+               -o -name '*.backup*' -o -name '*.tmp' -o -name '*.corrompido-*' \) \
+            -delete 2>/dev/null || true
+          if [ -e .env ]; then
+            echo "Unexpected private .env in build workspace."
+            exit 1
+          fi
+          node scripts/gerar-manifesto-pacote.js
+          node scripts/preflight.js
+      - name: Publish Wispbyte deployment package
+        uses: actions/upload-artifact@v7
+        with:
+          name: URSINHO-platform-para-wispbyte
+          include-hidden-files: true
+          path: dist/wispbyte/
+          if-no-files-found: error
+          retention-days: 7
 
   android-build:
     name: Testar e compilar Agent e Tenant
@@ -76,10 +151,44 @@ jobs:
           gradle-version: "8.7"
       - name: Testar Kotlin e compilar APK do Agent
         working-directory: android/agent
-        run: gradle testDebugUnitTest assembleDebug
+        shell: bash
+        run: |
+          set -uo pipefail
+          log_file="$RUNNER_TEMP/agent-gradle.log"
+          for attempt in 1 2 3; do
+            set +e
+            gradle testDebugUnitTest assembleDebug 2>&1 | tee "$log_file"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if grep -Eqi 'status code 429|Too Many Requests' "$log_file" && [ "$attempt" -lt 3 ]; then
+              echo "Maven Central limitou pedidos (HTTP 429). Nova tentativa $((attempt + 1))/3."
+              sleep $((attempt * 20))
+              continue
+            fi
+            exit "$status"
+          done
+          exit 1
       - name: Compilar APK do Tenant
         working-directory: android/tenant-app
-        run: gradle assembleDebug
+        shell: bash
+        run: |
+          set -uo pipefail
+          log_file="$RUNNER_TEMP/tenant-gradle.log"
+          for attempt in 1 2 3; do
+            set +e
+            gradle assembleDebug 2>&1 | tee "$log_file"
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if grep -Eqi 'status code 429|Too Many Requests' "$log_file" && [ "$attempt" -lt 3 ]; then
+              echo "Maven Central limitou pedidos (HTTP 429). Nova tentativa $((attempt + 1))/3."
+              sleep $((attempt * 20))
+              continue
+            fi
+            exit "$status"
+          done
+          exit 1
       - name: Publicar APKs de teste
         uses: actions/upload-artifact@v7
         with:

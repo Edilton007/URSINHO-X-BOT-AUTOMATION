@@ -5,9 +5,79 @@ const {
     isJidGroup
 } = require("@whiskeysockets/baileys");
 
-const fs = require("fs");
-const axios = require("axios");
+const fs = require("node:fs");
 const { resolveMenuMedia } = require("../services/menuMedia");
+
+// Cache por socket: cada miniatura é lida e enviada ao WhatsApp uma vez
+// por ligação, em vez de repetir uploads sempre que alguém pede o menu.
+const carouselImageCache = new WeakMap();
+const IMAGE_CACHE_TTL_MS = Math.max(5 * 60 * 1000, Number(process.env.CAROUSEL_IMAGE_CACHE_TTL_MS) || 6 * 60 * 60 * 1000);
+const MAX_CAROUSEL_IMAGE_BYTES = Math.max(32 * 1024, Number(process.env.CAROUSEL_IMAGE_MAX_KB) || 180) * 1024;
+
+function socketImageCache(sock) {
+    let cache = carouselImageCache.get(sock);
+    if (!cache) {
+        cache = new Map();
+        carouselImageCache.set(sock, cache);
+    }
+    return cache;
+}
+
+async function getCarouselImage(sock, mediaType) {
+    if (!sock || typeof sock !== "object" || typeof sock.waUploadToServer !== "function") return null;
+    const media = resolveMenuMedia(mediaType);
+    if (!media || media.kind !== "image") return null;
+
+    let info;
+    try { info = fs.statSync(media.path); } catch { return null; }
+    if (!info.isFile() || info.size <= 0 || info.size > MAX_CAROUSEL_IMAGE_BYTES) {
+        console.warn("[MENU] Miniatura ignorada por tamanho ou estado inválido:", mediaType);
+        return null;
+    }
+
+    const cache = socketImageCache(sock);
+    const cached = cache.get(media.path);
+    if (cached && cached.expiresAt > Date.now()) {
+        try { return await cached.promise; } catch { cache.delete(media.path); }
+    }
+
+    const promise = (async () => {
+        const buffer = fs.readFileSync(media.path);
+        const payload = await generateWAMessageContent(
+            { image: buffer },
+            { upload: sock.waUploadToServer }
+        );
+        if (!payload?.imageMessage) throw new Error("Upload da miniatura não devolveu imageMessage.");
+        return payload.imageMessage;
+    })();
+
+    cache.set(media.path, { promise, expiresAt: Date.now() + IMAGE_CACHE_TTL_MS });
+    try {
+        const imageMessage = await promise;
+        // Máximo de 12 imagens por ligação; mantém a cache previsível em RAM.
+        if (cache.size > 12) cache.delete(cache.keys().next().value);
+        cache.set(media.path, { promise: Promise.resolve(imageMessage), expiresAt: Date.now() + IMAGE_CACHE_TTL_MS });
+        return imageMessage;
+    } catch (error) {
+        cache.delete(media.path);
+        console.warn("[MENU] Não foi possível preparar a imagem do cartão:", error?.message || error);
+        return null;
+    }
+}
+
+async function mapWithConcurrency(items, concurrency, worker) {
+    const results = new Array(items.length);
+    let nextIndex = 0;
+    async function runWorker() {
+        while (true) {
+            const index = nextIndex++;
+            if (index >= items.length) return;
+            results[index] = await worker(items[index], index);
+        }
+    }
+    await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, runWorker));
+    return results;
+}
 
 /*
 ============================================================
@@ -275,224 +345,34 @@ async function sendButtons(
 CRIAR CARD DO CARROSSEL
 ============================================================
 */
-async function createCarouselCard(
-    sock,
-    card = {}
-) {
-    const buttons =
-        (card.buttons || [])
-            .map(button =>
-                createButton(
-                    button.name || "quick_reply",
-                    button.params || {}
-                )
-            );
+async function createCarouselCard(sock, card = {}) {
+    const buttons = (Array.isArray(card.buttons) ? card.buttons : [])
+        .slice(0, 3)
+        .map((button) => createButton(
+            button.name || "quick_reply",
+            button.params || {}
+        ));
 
-    /*
-    --------------------------------------------------------
-    MEDIA DO CARD
-    --------------------------------------------------------
-    */
-    let header;
-
-    const mediaType =
-        card.mediaType ||
-        card.type ||
-        null;
-
-    const media =
-        mediaType
-            ? resolveMenuMedia(mediaType)
-            : null;
-
-    if (
-        media &&
-        media.kind === "video" &&
-        fs.existsSync(media.path)
-    ) {
-        try {
-            const videoBuffer =
-                fs.readFileSync(media.path);
-
-            console.log(
-                `🎬 Card "${card.title || "sem título"}" → preparando vídeo: ${mediaType}`
-            );
-
-            /*
-            ------------------------------------------------
-            UPLOAD REAL DO BAILEYS
-            ------------------------------------------------
-            */
-            const mediaContent =
-                await generateWAMessageContent(
-                    {
-                        video: videoBuffer
-                    },
-                    {
-                        upload:
-                            sock.waUploadToServer
-                    }
-                );
-
-            const videoMessage =
-                mediaContent?.videoMessage;
-
-            if (!videoMessage) {
-                throw new Error(
-                    "Baileys não retornou videoMessage após o upload."
-                );
-            }
-
-            header =
-                proto.Message.InteractiveMessage.Header.create({
-                    title: card.title || "",
-                    subtitle: card.subtitle || "",
-                    hasMediaAttachment: true,
-                    videoMessage
-                });
-
-            console.log(
-                `✅ Card "${card.title || "sem título"}" → vídeo preparado com upload real`
-            );
-        } catch (error) {
-            console.error(
-                `❌ Erro ao preparar vídeo do card "${card.title || "sem título"}":`,
-                error?.message || error
-            );
-
-            throw error;
-        }
-    } else if (card.imageUrl) {
-        /*
-        --------------------------------------------------------
-        CAPA DA MÚSICA
-        --------------------------------------------------------
-        Usado pelo !play através de card.imageUrl.
-        --------------------------------------------------------
-        */
-        try {
-            console.log(
-                `🖼️ Card "${card.title || "sem título"}" → preparando capa`
-            );
-
-            const response = await axios.get(
-                card.imageUrl,
-                {
-                    responseType: "arraybuffer",
-                    timeout: 8000,
-                    maxContentLength: 5 * 1024 * 1024,
-                    headers: {
-                        "User-Agent": "Mozilla/5.0"
-                    }
-                }
-            );
-
-            const imageBuffer =
-                Buffer.from(response.data);
-
-            if (!imageBuffer.length) {
-                throw new Error(
-                    "A capa retornou um buffer vazio."
-                );
-            }
-
-            /*
-            ----------------------------------------------------
-            UPLOAD REAL DO BAILEYS
-            ----------------------------------------------------
-            */
-            const mediaContent =
-                await generateWAMessageContent(
-                    {
-                        image: imageBuffer
-                    },
-                    {
-                        upload:
-                            sock.waUploadToServer
-                    }
-                );
-
-            const imageMessage =
-                mediaContent?.imageMessage;
-
-            if (!imageMessage) {
-                throw new Error(
-                    "Baileys não retornou imageMessage após o upload."
-                );
-            }
-
-            header =
-                proto.Message.InteractiveMessage.Header.create({
-                    title: card.title || "",
-                    subtitle: card.subtitle || "",
-                    hasMediaAttachment: true,
-                    imageMessage
-                });
-
-            console.log(
-                `✅ Card "${card.title || "sem título"}" → capa preparada`
-            );
-
-        } catch (error) {
-            /*
-            ----------------------------------------------------
-            FALLBACK
-            ----------------------------------------------------
-            Uma capa com erro não derruba todo o Carousel.
-            ----------------------------------------------------
-            */
-            console.error(
-                `⚠️ Capa do card "${card.title || "sem título"}" falhou:`,
-                error?.message || error
-            );
-
-            header =
-                proto.Message.InteractiveMessage.Header.create({
-                    title: card.title || "",
-                    subtitle: card.subtitle || "",
-                    hasMediaAttachment: false
-                });
-        }
-
-    } else {
-        header =
-            proto.Message.InteractiveMessage.Header.create({
-                title: card.title || "",
-                subtitle: card.subtitle || "",
-                hasMediaAttachment: false
-            });
-
-        if (mediaType) {
-            console.log(
-                `ℹ️ Card "${card.title || "sem título"}" → mídia "${mediaType}" não encontrada`
-            );
-        }
-    }
+    const imageMessage = await getCarouselImage(sock, card.mediaType || card.type);
+    const headerFields = {
+        title: String(card.title || "").slice(0, 80),
+        subtitle: String(card.subtitle || "").slice(0, 100),
+        hasMediaAttachment: Boolean(imageMessage)
+    };
+    if (imageMessage) headerFields.imageMessage = imageMessage;
 
     return proto.Message.InteractiveMessage.create({
-        header,
-
-        body:
-            proto.Message.InteractiveMessage
-                .Body
-                .create({
-                    text: card.text || ""
-                }),
-
-        footer:
-            proto.Message.InteractiveMessage
-                .Footer
-                .create({
-                    text: card.footer || ""
-                }),
-
-        nativeFlowMessage:
-            proto.Message.InteractiveMessage
-                .NativeFlowMessage
-                .create({
-                    buttons,
-                    messageVersion: 1
-                })
+        header: proto.Message.InteractiveMessage.Header.create(headerFields),
+        body: proto.Message.InteractiveMessage.Body.create({
+            text: String(card.text || "").slice(0, 500)
+        }),
+        footer: proto.Message.InteractiveMessage.Footer.create({
+            text: String(card.footer || "").slice(0, 120)
+        }),
+        nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
+            buttons,
+            messageVersion: 1
+        })
     });
 }
 
@@ -518,15 +398,13 @@ async function sendCarousel(
     CRIAR CARDS
     --------------------------------------------------------
     */
-    const carouselCards =
-        await Promise.all(
-            cards.map(card =>
-                createCarouselCard(
-                    sock,
-                    card
-                )
-            )
-        );
+    // Máximo 8 cartões e 2 uploads simultâneos. As imagens ficam em cache
+    // na ligação WhatsApp; não há downloads externos nem conversões em runtime.
+    const carouselCards = await mapWithConcurrency(
+        cards.slice(0, 8),
+        2,
+        (card) => createCarouselCard(sock, card)
+    );
 
     /*
     --------------------------------------------------------

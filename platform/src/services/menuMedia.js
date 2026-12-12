@@ -16,26 +16,26 @@ const MENU_FILES = {
   jogos: { mp4: "jogos.mp4", jpg: "jogos.jpg" },
 };
 
-function resolveMenuMedia(type = "principal") {
-  const item = MENU_FILES[type] || MENU_FILES.principal;
+function resolveMenuMedia(type = "principal", menuDir = MENUS_DIR) {
+  const requested = MENU_FILES[type];
+  const candidates = requested && requested !== MENU_FILES.principal
+    ? [requested, MENU_FILES.principal]
+    : [MENU_FILES.principal];
 
-  const videoPath = path.join(MENUS_DIR, item.mp4);
-  const imagePath = path.join(MENUS_DIR, item.jpg);
-
-  if (fs.existsSync(videoPath)) {
-    return {
-      kind: "video",
-      path: videoPath,
-      mime: "video/mp4",
-    };
+  // Preferir miniaturas JPEG; usar a imagem principal como fallback para
+  // submenus sem arte própria. Vídeos apenas em desenvolvimento.
+  for (const item of candidates) {
+    const imagePath = path.join(menuDir, item.jpg);
+    if (fs.existsSync(imagePath)) {
+      return { kind: "image", path: imagePath, mime: "image/jpeg" };
+    }
   }
 
-  if (fs.existsSync(imagePath)) {
-    return {
-      kind: "image",
-      path: imagePath,
-      mime: "image/jpeg",
-    };
+  for (const item of candidates) {
+    const videoPath = path.join(menuDir, item.mp4);
+    if (fs.existsSync(videoPath)) {
+      return { kind: "video", path: videoPath, mime: "video/mp4" };
+    }
   }
 
   return null;

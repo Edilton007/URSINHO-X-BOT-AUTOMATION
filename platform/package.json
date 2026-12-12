@@ -16,7 +16,8 @@
     "preflight": "node scripts/preflight.js",
     "setup:media": "node scripts/setup-ytdlp.js",
     "backup:portable": "node scripts/backup-portable.js",
-    "verify:checksums": "node scripts/verify-sha256-manifest.js"
+    "verify:checksums": "node scripts/verify-sha256-manifest.js",
+    "setup:fresh": "node scripts/init-fresh-install.js"
   },
   "keywords": [
     "whatsapp",

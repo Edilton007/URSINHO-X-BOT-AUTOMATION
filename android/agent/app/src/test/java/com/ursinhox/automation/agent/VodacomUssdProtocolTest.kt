@@ -13,10 +13,35 @@ class VodacomUssdProtocolTest {
     }
 
     @Test
-    fun usaCodigo100EOpcoes11E4ParaTransferenciaDeSaldoMonetario() {
-        assertEquals("*100#", VodacomUssdProtocol.CODIGO_TRANSFERENCIA_SALDO)
+    fun usaCodigo111EOpcoes11E4ParaTransferenciaDeSaldoMonetario() {
+        assertEquals("*111#", VodacomUssdProtocol.CODIGO_TRANSFERENCIA_SALDO)
         assertEquals("11", VodacomUssdProtocol.OPCAO_TRANSFERENCIA_SALDO_PRINCIPAL)
         assertEquals("4", VodacomUssdProtocol.OPCAO_TRANSFERENCIA_SALDO_SECUNDARIA)
+    }
+
+    @Test
+    fun consultaDeSaldosEATransferenciaMonetariaUsamCodigosDiferentes() {
+        assertEquals("*100#", VodacomUssdProtocol.CODIGO_CONSULTA_SALDO)
+        assertTrue(VodacomUssdProtocol.CODIGO_CONSULTA_SALDO != VodacomUssdProtocol.CODIGO_TRANSFERENCIA_SALDO)
+    }
+
+    @Test
+    fun entradaDaTransferenciaMonetariaELevaValorEspacoENumeroLocal() {
+        assertEquals("10 857745014", VodacomUssdProtocol.entradaTransferenciaSaldo(10, "857745014"))
+        assertEquals("10 857745014", VodacomUssdProtocol.entradaTransferenciaSaldo(10, "258857745014"))
+        assertEquals("20000 841234567", VodacomUssdProtocol.entradaTransferenciaSaldo(20000, "+258 84 123 4567"))
+    }
+
+    @Test
+    fun bloqueiaValorForaDoLimiteDaTransferenciaMonetaria() {
+        assertThrows(IllegalArgumentException::class.java) { VodacomUssdProtocol.entradaTransferenciaSaldo(0, "857745014") }
+        assertThrows(IllegalArgumentException::class.java) { VodacomUssdProtocol.entradaTransferenciaSaldo(20001, "857745014") }
+    }
+
+    @Test
+    fun bloqueiaDestinoInvalidoNaTransferenciaMonetaria() {
+        assertThrows(IllegalArgumentException::class.java) { VodacomUssdProtocol.entradaTransferenciaSaldo(10, "867745014") }
+        assertThrows(IllegalArgumentException::class.java) { VodacomUssdProtocol.entradaTransferenciaSaldo(10, "85774501") }
     }
 
     @Test

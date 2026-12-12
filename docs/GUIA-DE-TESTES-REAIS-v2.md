@@ -1,24 +1,29 @@
 # URSINHO X BOT AUTOMATION — Guia de testes reais integrados
 
-**Âmbito:** candidato actual da branch `feat/ledger-queue-recovery-foundation`. Este guia não declara a plataforma pronta para produção. Serve para executar a validação controlada depois de instalar o Backend e os APKs no ambiente de teste.
+**Âmbito:** candidato actual da branch `work/claude-deploy-package`. Este guia não declara a plataforma pronta para produção. Este guia não declara a plataforma pronta para produção. Serve para executar a validação controlada depois de instalar o Backend e os APKs no ambiente de teste.
 
 ## 1. Estado técnico verificado
 
-- Backend: testes de plataforma **211/211 aprovados** na CI #699 (0 falhas).
-- Dependências de produção: auditoria aprovada na CI #699.
-- Verificação de código e manifesto SHA-256: aprovados na CI #699.
-- Android Agent/Tenant: CI #699 concluiu com sucesso os testes Kotlin, compilação dos dois APKs e publicação de `URSINHO-X-APKs-DEBUG-TESTE`. [CI #699 e artefactos](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47322214495). Este é o artefacto mais recente e corresponde ao último commit da branch.
+- Backend: testes de plataforma **244/244 aprovados** na CI #732 (0 falhas).
+- Dependências de produção: `npm audit` aprovado, **0 vulnerabilidades**.
+- Verificação de código: **259/259 ficheiros JavaScript** aprovados.
+- Manifesto SHA-256 do repositório: **399/399 ficheiros** aprovados.
+- Pacote Wispbyte: **334/334 hashes** verificados após extracção; preflight do pacote aprovado.
+- Android Agent/Tenant: testes Kotlin, compilação dos dois APKs e publicação do artefacto aprovados na CI #732.
+  [CI #732 e artefactos](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/48973347904).
+- O artefacto `URSINHO-platform-para-wispbyte` contém o pacote achatado; não contém `.env`, sessões, bases operacionais ou `node_modules`.
 - Ledger: cada mutação adquire bloqueio exclusivo do ficheiro, recarrega o último estado persistido e grava por substituição atómica. Dois processos concorrentes foram incluídos nos testes.
-- `automationDb` continua a usar JSON sem transacções distribuídas. O ficheiro `automation.json.instance.lock` agora impede uma segunda instância de abrir a mesma base. Executar **uma única instância Backend** sobre o volume persistente; não activar réplicas horizontais nem rolling deployment concorrente.
+- `automationDb` continua a usar JSON sem transacções distribuídas. O ficheiro `automation.json.instance.lock` impede uma segunda instância de abrir a mesma base. Executar **uma única instância Backend** sobre o volume persistente; não activar réplicas horizontais nem rolling deployment concorrente.
 - Execução USSD: `AUTOMATION_ALLOW_EXECUTION=false` permanece como padrão. Não foi feita chamada USSD real nem transferência real nesta validação de código.
 
 ## 1.1. Build aprovado para esta versão
 
-- Commit: `ce47877842d27c1ec71ddce9b54f288562fd20d8`.
-- CI: #699, concluída com sucesso.
-- Testes Backend: 211/211 aprovados.
+- Branch: `work/claude-deploy-package`.
+- CI: #732, concluída com sucesso.
+- Testes Backend: 244/244 aprovados.
 - APKs debug Agent/Tenant: compilados e publicados em `URSINHO-X-APKs-DEBUG-TESTE`.
-- Descarregar o artefacto pela página [CI #699](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47322214495), secção Artifacts. Não usar APK de execuções anteriores.
+- Pacote Wispbyte: publicado como `URSINHO-platform-para-wispbyte` e validado após extracção.
+- Descarregar os artefactos pela página [CI #732](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/48973347904), secção Artifacts. Não usar APKs ou ZIPs de execuções anteriores.
 
 ### Bloqueios da base operacional
 
@@ -33,7 +38,7 @@
 2. Confirmar que o serviço usa armazenamento persistente e que `AUTOMATION_DB_FILE` e `AUTOMATION_LEDGER_FILE` apontam para esse volume. Guardar também `BOT_DB_FILE`, `SALES_DB_FILE` e `AUTOMATION_ORDERS_FILE` nos caminhos já usados pelo Bot V2.
 3. Confirmar uma única instância Node. O lock do ledger protege o ficheiro financeiro partilhado; não transforma a restante base JSON numa base multi-réplica.
 4. Confirmar Node compatível com `engines.node` e instalar a partir de `platform/` com `npm ci`.
-5. Executar `npm test`, `npm run check` e `npm run verify:checksums`.
+5. Executar `npm test`, `npm run check` e `npm run verify:checksums` apenas num checkout isolado/CI. Na pasta de produção, executar `npm run preflight` e `npm run doctor`; não executar `npm test` no servidor activo, porque os testes podem criar ficheiros de base de dados temporários.
 6. Confirmar porta, domínio HTTPS, health endpoint e chaves separadas para Admin, Tenant e Device. Não reutilizar a mesma chave.
 7. Instalar apenas os APKs publicados pela CI correspondente ao commit que foi verificado.
 
@@ -91,9 +96,11 @@ Protocolo confirmado para esta versão:
 
 ### 5.3 Transferência de saldo monetário
 
-Código e menu confirmados: `*100# → 11 → 4`.
+Código e menu confirmados pelo proprietário: `*111# → 11 → 4`. Depois da opção 4 a rede pede uma única entrada com o valor, um espaço e o número de destino, com ou sem `258`: `10 857745014` ou `10 258857745014`. A operadora indica um máximo de 20.000,00 por dia.
 
-O código antigo `*111#` foi corrigido. **Os passos seguintes ainda não estão especificados e esta versão não deve executar transferência monetária automaticamente.** A consulta e o menu parcial são o máximo que está validado por código.
+A consulta de saldos continua a ser `*100#` (Internet/MB, SMS, bónus e crédito); para este projecto contam o saldo e os MB.
+
+**Os textos dos ecrãs desta transferência ainda não foram observados e esta versão não deve executar transferência monetária automaticamente.** O código só tem validados o código `*111#`, as opções 11 e 4 e o formato da entrada.
 
 ## 6. Falhas obrigatórias a testar
 
@@ -114,7 +121,7 @@ Só depois de todas as verificações sem saldo estarem aprovadas, da instalaç�
 
 1. Confirmar que apenas um SIM Vodacom de teste está seleccionado e que o operador confirma a linha e a quota.
 2. Confirmar que o Backend está online, o Agent autenticado e o claim da tarefa pertence ao Tenant/Device/SIM correcto.
-3. No ambiente privado do Backend, configurar `AUTOMATION_ALLOWED_DESTINATIONS` com **um único número local Vodacom 84/85 de teste**, em dígitos, sem números de clientes; a lista ausente ou vazia bloqueia todas as tarefas. Depois activar `AUTOMATION_ALLOW_EXECUTION=true` apenas para uma operação aprovada e supervisionada.
+3. **Não activar nesta etapa.** Só depois de todas as verificações, com autorização explícita do proprietário para um teste físico, configurar `AUTOMATION_ALLOWED_DESTINATIONS` com **um único número local Vodacom 84/85 de teste**, em dígitos, sem números de clientes. A lista ausente ou vazia bloqueia todas as tarefas. `AUTOMATION_ALLOW_EXECUTION` permanece `false` até essa autorização específica.
 4. Executar uma transferência inicial de 100 MB. Acompanhar o ecrã USSD e os logs do Agent.
 5. Confirmar no Backend o saldo antes/depois e o estado final da operação.
 6. Repor imediatamente `AUTOMATION_ALLOW_EXECUTION=false` depois do teste inicial, até a evidência e a recuperação estarem revistas.

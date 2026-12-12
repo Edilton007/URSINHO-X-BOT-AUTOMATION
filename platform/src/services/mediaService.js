@@ -1,5 +1,63 @@
 const fs = require("fs");
 
+const MENU_BUFFER_CACHE = new Map();
+const MAX_MENU_BUFFER_CACHE = 12;
+const MENU_IMAGE_MESSAGE_CACHE = new WeakMap();
+const MENU_IMAGE_CACHE_TTL_MS = Math.max(5 * 60 * 1000, Number(process.env.CAROUSEL_IMAGE_CACHE_TTL_MS) || 6 * 60 * 60 * 1000);
+const MAX_INLINE_MENU_IMAGE_BYTES = Math.max(32 * 1024, Number(process.env.CAROUSEL_IMAGE_MAX_KB) || 180) * 1024;
+
+function readMenuBuffer(media) {
+    const cacheKey = media.path;
+    const cached = MENU_BUFFER_CACHE.get(cacheKey);
+    if (cached) return cached;
+
+    const buffer = fs.readFileSync(media.path);
+    MENU_BUFFER_CACHE.set(cacheKey, buffer);
+    if (MENU_BUFFER_CACHE.size > MAX_MENU_BUFFER_CACHE) {
+        MENU_BUFFER_CACHE.delete(MENU_BUFFER_CACHE.keys().next().value);
+    }
+    return buffer;
+}
+
+async function getCachedMenuImageMessage(sock, media) {
+    if (!sock || typeof sock !== "object" || typeof sock.waUploadToServer !== "function") return null;
+    let info;
+    try { info = fs.statSync(media.path); } catch { return null; }
+    if (!info.isFile() || info.size <= 0 || info.size > MAX_INLINE_MENU_IMAGE_BYTES) return null;
+
+    let cache = MENU_IMAGE_MESSAGE_CACHE.get(sock);
+    if (!cache) {
+        cache = new Map();
+        MENU_IMAGE_MESSAGE_CACHE.set(sock, cache);
+    }
+
+    const cached = cache.get(media.path);
+    if (cached && cached.expiresAt > Date.now()) {
+        try { return await cached.promise; } catch { cache.delete(media.path); }
+    }
+
+    const promise = (async () => {
+        const payload = await generateWAMessageContent(
+            { image: readMenuBuffer(media) },
+            { upload: sock.waUploadToServer }
+        );
+        if (!payload?.imageMessage) throw new Error("Baileys não devolveu imageMessage.");
+        return payload.imageMessage;
+    })();
+
+    cache.set(media.path, { promise, expiresAt: Date.now() + MENU_IMAGE_CACHE_TTL_MS });
+    try {
+        const imageMessage = await promise;
+        if (cache.size > 12) cache.delete(cache.keys().next().value);
+        cache.set(media.path, { promise: Promise.resolve(imageMessage), expiresAt: Date.now() + MENU_IMAGE_CACHE_TTL_MS });
+        return imageMessage;
+    } catch (error) {
+        cache.delete(media.path);
+        console.warn("[MENU] Imagem inline indisponível:", error?.message || error);
+        return null;
+    }
+}
+
 const {
     proto,
     generateWAMessageContent,
@@ -45,8 +103,7 @@ async function sendMenuMedia(
 
     }
 
-    const fileBuffer =
-        fs.readFileSync(media.path);
+    const fileBuffer = readMenuBuffer(media);
 
     /*
     ============================================================
@@ -118,135 +175,53 @@ async function sendMenuNative(
     */
 
     if (options.media) {
+        const media = resolveMenuMedia(options.media);
 
-        const media =
-            resolveMenuMedia(options.media);
-
-        if (
-            media &&
-            media.kind === "video" &&
-            fs.existsSync(media.path)
-        ) {
-
+        if (media?.kind === "image") {
             try {
-
-                const videoBuffer =
-                    fs.readFileSync(media.path);
-
-                console.log(
-                    `🎬 Native Flow "${options.media}" → preparando vídeo`
-                );
-
-                /*
-                ----------------------------------------------------
-                UPLOAD REAL DO BAILEYS
-                ----------------------------------------------------
-                */
-
-                const mediaContent =
-                    await generateWAMessageContent(
-                        {
-                            video: videoBuffer
-                        },
-                        {
-                            upload:
-                                sock.waUploadToServer
-                        }
-                    );
-
-                const videoMessage =
-                    mediaContent?.videoMessage;
-
-                if (!videoMessage) {
-
-                    throw new Error(
-                        "Baileys não retornou videoMessage após o upload."
-                    );
-
-                }
-
-                /*
-                ----------------------------------------------------
-                HEADER COM VÍDEO
-                ----------------------------------------------------
-                */
-
-                header =
-                    proto.Message
-                        .InteractiveMessage
-                        .Header
-                        .create({
-
-                            title:
-                                options.mediaTitle || "",
-
-                            subtitle:
-                                options.mediaSubtitle || "",
-
-                            hasMediaAttachment:
-                                true,
-
-                            videoMessage
-
-                        });
-
-                console.log(
-                    `✅ Native Flow "${options.media}" → vídeo inline preparado`
-                );
-
+                const imageMessage = await getCachedMenuImageMessage(sock, media);
+                header = proto.Message.InteractiveMessage.Header.create({
+                    title: options.mediaTitle || "",
+                    subtitle: options.mediaSubtitle || "",
+                    hasMediaAttachment: Boolean(imageMessage),
+                    ...(imageMessage ? { imageMessage } : {})
+                });
             } catch (error) {
-
-                console.error(
-                    `❌ Erro ao preparar vídeo inline "${options.media}":`,
-                    error?.message || error
-                );
-
-                /*
-                ----------------------------------------------------
-                FALLBACK SEM MÍDIA
-                ----------------------------------------------------
-                */
-
-                header =
-                    proto.Message
-                        .InteractiveMessage
-                        .Header
-                        .create({
-
-                            title:
-                                options.mediaTitle || "",
-
-                            subtitle:
-                                options.mediaSubtitle || "",
-
-                            hasMediaAttachment:
-                                false
-
-                        });
-
+                console.warn("[MENU] Falha ao preparar imagem inline:", error?.message || error);
+                header = proto.Message.InteractiveMessage.Header.create({
+                    title: options.mediaTitle || "",
+                    subtitle: options.mediaSubtitle || "",
+                    hasMediaAttachment: false
+                });
             }
-
+        } else if (media?.kind === "video" && fs.existsSync(media.path)) {
+            // Fallback de desenvolvimento. O pacote Wispbyte usa JPEG.
+            try {
+                const payload = await generateWAMessageContent(
+                    { video: readMenuBuffer(media) },
+                    { upload: sock.waUploadToServer }
+                );
+                header = proto.Message.InteractiveMessage.Header.create({
+                    title: options.mediaTitle || "",
+                    subtitle: options.mediaSubtitle || "",
+                    hasMediaAttachment: Boolean(payload?.videoMessage),
+                    ...(payload?.videoMessage ? { videoMessage: payload.videoMessage } : {})
+                });
+            } catch (error) {
+                console.warn("[MENU] Vídeo inline indisponível:", error?.message || error);
+                header = proto.Message.InteractiveMessage.Header.create({
+                    title: options.mediaTitle || "",
+                    subtitle: options.mediaSubtitle || "",
+                    hasMediaAttachment: false
+                });
+            }
         } else {
-
-            header =
-                proto.Message
-                    .InteractiveMessage
-                    .Header
-                    .create({
-
-                        title:
-                            options.mediaTitle || "",
-
-                        subtitle:
-                            options.mediaSubtitle || "",
-
-                        hasMediaAttachment:
-                            false
-
-                    });
-
+            header = proto.Message.InteractiveMessage.Header.create({
+                title: options.mediaTitle || "",
+                subtitle: options.mediaSubtitle || "",
+                hasMediaAttachment: false
+            });
         }
-
     }
 
     /*

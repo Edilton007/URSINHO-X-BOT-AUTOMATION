@@ -109,12 +109,12 @@ O Agent usa foreground service `dataSync`. Em apps target API 35+, Android 15 li
 - Consulta de saldo: `*100#` apresenta Internet/MB, SMS, bónus, crédito e Jackpot. O parser só aceita a quota de Internet quando a resposta a identifica inequivocamente; SMS, bónus, crédito e Jackpot nunca são convertidos em MB.
 - Na consulta `*100#`, o Agent só escolhe uma opção de promoção quando o próprio rótulo identifica inequivocamente `Cancelar`/`Recusar` (opção 1 ou 2). Depois, só fecha a mensagem seguinte por botão clicável exacto `OK` quando o texto corresponde a uma mensagem informativa conhecida e não pede compra, pagamento, subscrição ou outra decisão. Mensagens desconhecidas ficam para revisão manual.
 - Transferência de Internet: `*162#` → opção `7` → opção `2` → quantidade em MB → número de destino.
-- Transferência de saldo monetário: `*100#` → opção `11` → opção `4`. Este é um fluxo separado da consulta geral de saldo e da transferência de Internet `*162#`. Os passos seguintes ainda não estão especificados; esta versão não automatiza o envio de valor, número ou confirmação.
+- Transferência de saldo monetário: `*111#` → opção `11` → opção `4` → entrada `VALOR NÚMERO` (valor, espaço e número, com ou sem `258`; por exemplo `10 857745014` ou `10 258857745014`). Limite diário informado pela operadora: 20.000,00. É um fluxo separado da consulta de saldos `*100#` (Internet/MB, SMS, bónus e crédito) e da transferência de Internet `*162#`. Os textos dos ecrãs desta transferência ainda não foram observados; esta versão não a automatiza.
 - Limites operacionais informados: 100 MB a 10.240 MB por transferência, até 10 transferências por dia e validade de 24 horas para os megas transferidos.
 - `*131#` não faz parte do protocolo autorizado.
 - A confirmação da operação continua dependente de evidência inequívoca da rede e validação do Backend. Qualquer resposta inesperada fica em `PENDENTE_REVISAO`; não repetir automaticamente.
 
-A consulta geral `*100#`, o menu de Internet `*162#` e o início do menu de transferência monetária `*100#` → `11` → `4` estão documentados separadamente. Os prompts monetários seguintes ainda precisam de ser observados num ensaio supervisionado. Até lá, não enviar automaticamente valor, número ou confirmação.
+A consulta geral `*100#`, o menu de Internet `*162#` e o menu de transferência monetária `*111#` → `11` → `4` estão documentados separadamente. Os textos dos ecrãs monetários ainda precisam de ser observados num ensaio supervisionado. Até lá, não enviar automaticamente valor, número ou confirmação.
 
 
 ## Estado actualizado da branch de desenvolvimento — 04-12-2026
