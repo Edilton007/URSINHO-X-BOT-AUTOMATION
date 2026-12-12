@@ -393,7 +393,7 @@ fc7ee06ec7b9c9f4f4ad43b172952806eae0b71c74066e8213d24f5dc801b29e  ./platform/src
 fd4499d2f8d17bacb1a80613fe0d7ed92ae026919a828e009e2411da10a59d54  ./platform/src/commands/main/ytmp4.js
 fdb07887d14910f96ab34d193badf103b4ad196cdf8b9cd8671239dc7e25ead8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdDialogClassifier.kt
 fe5f6dc5900be2ce066a40a0e17ec715697c19756cdc7d67885329d531813ce0  ./platform/src/services/rentalService.js
-8a86174fff1d712fe41b65ea5aff98073c0110d49eec8cbe5366ec046743d1af  ./docs/GUIA-DE-TESTES-REAIS-v2.md
+22e0af2786e525adc11e07accb0e70e6021741bb6990be12e0284b6ead6183fb  ./docs/GUIA-DE-TESTES-REAIS-v2.md
 fe930edb84e6a8ca951734dbf72f554d399e46f8604b15f8471fb37b80e76938  ./platform/src/automation/database/automationDb.js
 ff2ba8ec48070f71a83b8dc6e7d007c4ba1e18a7715da307b1b6aaafa3ad16eb  ./platform/src/commands/jogos/ranking.js
 ff9f34d1b00e1ba4a4b0139e62fe94cb37927edd4057ccb750dbdd492436ee7a  ./platform/src/services/timeService.js
