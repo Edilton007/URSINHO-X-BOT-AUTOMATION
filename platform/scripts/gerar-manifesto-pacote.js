@@ -41,7 +41,7 @@ function walk(dir, relativo = "") {
     }
     if (!entrada.isFile()) continue;
     if ((entrada.name === ".env" || entrada.name.startsWith(".env.")) && entrada.name !== ".env.example") { proibidos.push(rel); continue; }
-    if (BASES.has(entrada.name) || entrada.name.endsWith(".tmp") || entrada.name.includes(".corrompido-")) { proibidos.push(rel); continue; }
+    if (eArtefactoOperacional(rel, entrada.name)) { proibidos.push(rel); continue; }
     if (IGNORADOS.has(entrada.name) && !relativo) continue;
     ficheiros.push(rel);
   }
