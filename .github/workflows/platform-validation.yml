@@ -74,9 +74,7 @@ jobs:
           for source in "$menu_dir"/*.mp4; do
             [ -f "$source" ] || continue
             name="$(basename "$source" .mp4)"
-            ffmpeg -hide_banner -loglevel error -y -ss 00:00:01 -i "$source" \\
-              -frames:v 1 -vf "scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2" \\
-              -q:v 8 "$menu_dir/$name.jpg"
+            ffmpeg -hide_banner -loglevel error -y -ss 00:00:01 -i "$source" -frames:v 1 -vf "scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2" -q:v 8 "$menu_dir/$name.jpg"
             test -s "$menu_dir/$name.jpg"
           done
           for required in principal owner admin downloads ia seguranca; do
