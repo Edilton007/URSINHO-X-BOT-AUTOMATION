@@ -18,10 +18,14 @@ const BASES = new Set(["db.json", "sales.json", "automation.json", "automationOr
 const IGNORADOS = new Set([NOME, "package-lock.json"]);
 
 function eArtefactoOperacional(rel, nome) {
+  const caminho = rel.split("/");
+  const prefixo = caminho.slice(0, -1).join("/");
+  const basesOperacionais = new Set(["db.json", "sales.json", "automationOrders.json", "usedReceipts.json", "ledger.json"]);
+  const baseOperacional = [...basesOperacionais].some((base) => nome === base || nome.startsWith(`${base}.`) || nome.startsWith(`${base}- `.trim()));
   return BASES.has(nome)
-    || /(?:\\.bak(?:-|$)|\\.backup(?:-|$)|\\.tmp$|\\.corrompido-)/i.test(nome)
-    || /^src\\/automation\\/database\\/automation\\.json(?:$|[.-])/.test(rel)
-    || /^src\\/database\\/(?:db|sales|automationOrders|usedReceipts|ledger)\\.json(?:$|[.-])/.test(rel);
+    || /(?:\.bak(?:-|$)|\.backup(?:-|$)|\.tmp$|\.corrompido-)/i.test(nome)
+    || (prefixo === "src/automation/database" && nome.startsWith("automation.json"))
+    || (prefixo === "src/database" && baseOperacional);
 }
 
 const proibidos = [];
