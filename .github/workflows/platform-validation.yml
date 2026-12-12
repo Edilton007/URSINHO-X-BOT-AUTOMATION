@@ -51,27 +51,51 @@ jobs:
         run: npm run check
       - name: Verify SHA-256 manifest
         run: npm run verify:checksums
-      - name: Build Wispbyte deployment package
+      - name: Build lightweight fresh Wispbyte deployment package
         run: |
+          set -euo pipefail
           rm -rf node_modules
           if git -C .. ls-files --error-unmatch -- platform/src/automation/database/automation.json >/dev/null 2>&1; then
             echo "Refusing to package a tracked operational database."
             exit 1
           fi
           rm -f src/automation/database/automation.json src/automation/database/automation.json.instance.lock
-          node scripts/gerar-manifesto-pacote.js
-          npm run verify:release -- --pacote
           mkdir -p ../dist/wispbyte
           cp -a . ../dist/wispbyte/
-          # Perfil leve de servidor: os testes ficam na CI, não no servidor.
-          # Os modelos Tesseract são obtidos apenas quando OCR é realmente usado.
-          # Os vídeos de menu são omitidos; os carrosséis continuam interactivos,
-          # mas passam a usar cartões de texto e botões sem uploads de multimédia.
-          rm -rf ../dist/wispbyte/test
-          rm -f ../dist/wispbyte/eng.traineddata ../dist/wispbyte/por.traineddata
-          find ../dist/wispbyte/src/assets/menus -maxdepth 1 -type f -name '*.mp4' -delete
-          node ../dist/wispbyte/scripts/gerar-manifesto-pacote.js
-          node ../dist/wispbyte/scripts/preflight.js
+          cd ../dist/wispbyte
+
+          # Criar miniaturas JPEG no runner CI. O servidor só recebe imagens
+          # leves; nunca converte vídeo nem descarrega imagens externas.
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          menu_dir="src/assets/menus"
+          for source in "$menu_dir"/*.mp4; do
+            [ -f "$source" ] || continue
+            name="$(basename "$source" .mp4)"
+            ffmpeg -hide_banner -loglevel error -y -ss 00:00:01 -i "$source" \\
+              -frames:v 1 -vf "scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2" \\
+              -q:v 8 "$menu_dir/$name.jpg"
+            test -s "$menu_dir/$name.jpg"
+          done
+          for required in principal owner admin downloads ia seguranca; do
+            test -s "$menu_dir/$required.jpg" || { echo "Missing menu thumbnail: $required"; exit 1; }
+          done
+
+          # Remover vídeos e testes da instalação. Os testes continuam na CI.
+          rm -rf test
+          rm -f eng.traineddata por.traineddata
+          find "$menu_dir" -maxdepth 1 -type f -name '*.mp4' -delete
+
+          # ZIP contém código e configuração de exemplo, nunca estado/segredos antigos.
+          rm -rf sessions data downloads tmp restore-staging
+          if [ -e .env ]; then
+            echo "Unexpected private .env in build workspace."
+            exit 1
+          fi
+          node scripts/gerar-manifesto-pacote.js
+          node scripts/preflight.js
       - name: Publish Wispbyte deployment package
         uses: actions/upload-artifact@v7
         with:
