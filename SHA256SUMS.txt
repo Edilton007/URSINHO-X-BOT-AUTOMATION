@@ -176,7 +176,7 @@ af936a9eb83c59ed31e010d143a8a20a14c3fde8ae2dafd627ea94043ec42a2b  ./platform/scr
 6d811cf0628a867040bb6fed0defbbc710cc0de7f43678f77700851f669fb9c5  ./platform/src/services/contextService.js
 6f5d76963466098ac6045bab88118aa539b9bc72275f92934b2608d6329a8dd5  ./platform/src/commands/info/comandos.js
 70be3d789ac8cb2abf91db9ddb4797038c7898b88c959c2d171d959084cd6837  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/OperadoraVodacomTest.kt
-6378ec68bbb923b73e3ff783d2a7ded6d020dc5f1230b8b568e5ab4c7cc7c39b  ./platform/src/services/permissionService.js
+fe79710ac5b074b4fdda68d400c042f6f2e7ab224a3e3528e1811d671870df20  ./platform/src/services/permissionService.js
 72c53a325744c3c210900c5b576d131c9f76533d959e0a4d88b50739ae9391f0  ./platform/src/commands/admin/delauto.js
 730659b5131f9d68d28bcd9d40fc2abb65a9cd0b34e9cb8191601512675d78b4  ./platform/test/tenant-store-orders-ui.test.js
 741fe05a574a3905e77415fc22de17b0f6597741b7fa0c7b6073d64e8da7800a  ./platform/src/commands/main/clima.js
@@ -233,7 +233,7 @@ b4ee60f53d33b64523a03ffbb01e36b29b47b5846dc2f30b61522e6818f3a5f0  ./platform/scr
 944215647e3fbba929188dd1200967a03d06c6d9ed9057e97a595372e496e45a  ./platform/src/commands/admin/antiflood.js
 94b02362f2d15fe8add58c0a22f639e5bbffe9bb410d236774e1106bbe63c7de  ./platform/src/services/musicSearchService.js
 953092cc0ac53bec8d15f1a0eae982619a9be426c3d46a27df56046a9c728db7  ./platform/src/lib/iaMenuBuilder.js
-f8f2578f67db0a7e5e37048503c6973f36f00b432903492f6436eefcec1c8958  ./platform/src/config/bot.js
+7354bb870dc000b43e7f2dd695229645f9a3559daaceba5a0ce05eb0bb533183  ./platform/src/config/bot.js
 962106237ceec63ccf48a801eb7e12a47d800e67fc74451ccb32bfe36bf98aff  ./docs/CONFIGURACAO-E-API.md
 97fe361221826b4037a108f5b4641b84a792738e4de934ad7ab79a359858d35c  ./android/tenant-app/app/src/main/res/layout/activity_main.xml
 982d5d0b203c1f9a36b13d0be16059dba4a50b96cc4ee75e42f0acbfa948ee45  ./platform/Dockerfile
