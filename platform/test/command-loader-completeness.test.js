@@ -46,6 +46,11 @@ test("arranque regista comandos do Bot V2, dono e administradores", () => {
     assert.ok(loaded.names.includes(name), "comando obrigatório não carregado: " + name);
   }
 
-  assert.ok((loaded.categories.owner || 0) >= 4, "categoria de comandos do dono deve estar disponível");
-  assert.ok((loaded.categories.admin || 0) >= 40, "categoria de comandos de administrador deve estar disponível");
+  const ownerCount = loaded.categories.owner || 0;
+  const adminCount = Object.entries(loaded.categories)
+    .filter(([category]) => category === "admin" || category.startsWith("admin-"))
+    .reduce((total, [, count]) => total + count, 0);
+
+  assert.ok(ownerCount >= 17, "todos os comandos do dono devem estar disponíveis");
+  assert.ok(adminCount >= 51, "todas as categorias de comandos administrativos devem estar disponíveis");
 });
