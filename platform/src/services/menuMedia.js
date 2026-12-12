@@ -17,27 +17,25 @@ const MENU_FILES = {
 };
 
 function resolveMenuMedia(type = "principal", menuDir = MENUS_DIR) {
-  const item = MENU_FILES[type] || MENU_FILES.principal;
+  const requested = MENU_FILES[type];
+  const candidates = requested && requested !== MENU_FILES.principal
+    ? [requested, MENU_FILES.principal]
+    : [MENU_FILES.principal];
 
-  const videoPath = path.join(menuDir, item.mp4);
-  const imagePath = path.join(menuDir, item.jpg);
-
-  // Preferir miniaturas JPEG no servidor. Vídeos são apenas fallback local
-  // para desenvolvimento; não são publicados no pacote leve Wispbyte.
-  if (fs.existsSync(imagePath)) {
-    return {
-      kind: "image",
-      path: imagePath,
-      mime: "image/jpeg",
-    };
+  // Preferir miniaturas JPEG; usar a imagem principal como fallback para
+  // submenus sem arte própria. Vídeos apenas em desenvolvimento.
+  for (const item of candidates) {
+    const imagePath = path.join(menuDir, item.jpg);
+    if (fs.existsSync(imagePath)) {
+      return { kind: "image", path: imagePath, mime: "image/jpeg" };
+    }
   }
 
-  if (fs.existsSync(videoPath)) {
-    return {
-      kind: "video",
-      path: videoPath,
-      mime: "video/mp4",
-    };
+  for (const item of candidates) {
+    const videoPath = path.join(menuDir, item.mp4);
+    if (fs.existsSync(videoPath)) {
+      return { kind: "video", path: videoPath, mime: "video/mp4" };
+    }
   }
 
   return null;
