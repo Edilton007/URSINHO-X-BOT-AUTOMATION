@@ -1,5 +1,21 @@
 const fs = require("fs");
 
+const MENU_BUFFER_CACHE = new Map();
+const MAX_MENU_BUFFER_CACHE = 12;
+
+function readMenuBuffer(media) {
+    const cacheKey = media.path;
+    const cached = MENU_BUFFER_CACHE.get(cacheKey);
+    if (cached) return cached;
+
+    const buffer = fs.readFileSync(media.path);
+    MENU_BUFFER_CACHE.set(cacheKey, buffer);
+    if (MENU_BUFFER_CACHE.size > MAX_MENU_BUFFER_CACHE) {
+        MENU_BUFFER_CACHE.delete(MENU_BUFFER_CACHE.keys().next().value);
+    }
+    return buffer;
+}
+
 const {
     proto,
     generateWAMessageContent,
@@ -45,8 +61,7 @@ async function sendMenuMedia(
 
     }
 
-    const fileBuffer =
-        fs.readFileSync(media.path);
+    const fileBuffer = readMenuBuffer(media);
 
     /*
     ============================================================
