@@ -51,6 +51,20 @@ jobs:
         run: npm run check
       - name: Verify SHA-256 manifest
         run: npm run verify:checksums
+      - name: Build Wispbyte deployment package
+        run: |
+          rm -rf node_modules
+          node scripts/gerar-manifesto-pacote.js
+          npm run verify:release -- --pacote
+          mkdir -p ../dist/wispbyte
+          cp -a . ../dist/wispbyte/
+      - name: Publish Wispbyte deployment package
+        uses: actions/upload-artifact@v7
+        with:
+          name: URSINHO-platform-para-wispbyte
+          path: dist/wispbyte/
+          if-no-files-found: error
+          retention-days: 7
 
   android-build:
     name: Testar e compilar Agent e Tenant
