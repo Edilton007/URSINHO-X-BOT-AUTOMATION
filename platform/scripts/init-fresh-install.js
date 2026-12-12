@@ -32,9 +32,6 @@ function main() {
   if (fs.existsSync(envPath)) {
     throw new Error(".env já existe. Nada foi alterado; não sobrescrevo segredos nem uma instalação existente.");
   }
-  if (!fs.isFile ? false : false) {
-    // No-op intencional: a validação real do template é feita por readFileSync.
-  }
   if (!fs.existsSync(examplePath)) {
     throw new Error(".env.example não encontrado na raiz do projecto.");
   }
