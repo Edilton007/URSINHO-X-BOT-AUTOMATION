@@ -103,7 +103,7 @@ e7d565a92a8d2ba6210635cb0c790b83cb57e578035919b06881fad2561eda9f  ./platform/mas
 3d82e0d3d7ea3471ae3f716f5e02bc96fb759f27cde76830e3c88a69637d336b  ./android/tenant-app/app/src/main/res/drawable/ic_launcher.xml
 3de250f0d438a7d56a5cd9e143b97614631c2276320cec8206befb5ccc515305  ./platform/src/commands/admin/detector.js
 3e6e6e8077636bd7637dd493f94fa68cc0218895d0e234242c7f4a3dfcc33e75  ./platform/src/commands/admin/limparcompras.js
-c003af375ce140b97a9a539d70bb0c63a0bd405e842b82f81537d8a33fa29829  ./platform/.env.example
+728f46ae3155c0c240d78dcca194458e758b09dcaee3c0eb46b13ff7b7c7f615  ./platform/.env.example
 40b0fe1cdc3c20e782b2cf8504f49aab010823da7e2c156f97fa22ae75b2dc5f  ./android/tenant-app/build.gradle.kts
 418c6d8e7607ad14f5d16f5b9d172af820ccb0480e4a2b330b4e845cd9f2e879  ./platform/scripts/backup-kv.js
 42660c75d4acb5cccae20987bbbcbc09a375ac96ef7667ea3dda4eafe2b9fc1b  ./android/agent/app/build.gradle.kts
@@ -176,7 +176,7 @@ af936a9eb83c59ed31e010d143a8a20a14c3fde8ae2dafd627ea94043ec42a2b  ./platform/scr
 6d811cf0628a867040bb6fed0defbbc710cc0de7f43678f77700851f669fb9c5  ./platform/src/services/contextService.js
 6f5d76963466098ac6045bab88118aa539b9bc72275f92934b2608d6329a8dd5  ./platform/src/commands/info/comandos.js
 70be3d789ac8cb2abf91db9ddb4797038c7898b88c959c2d171d959084cd6837  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/OperadoraVodacomTest.kt
-729518467d3405cce59f413a84a56d9dfbbeb50776e1cf132e075fcb18c9dfe0  ./platform/src/services/permissionService.js
+6378ec68bbb923b73e3ff783d2a7ded6d020dc5f1230b8b568e5ab4c7cc7c39b  ./platform/src/services/permissionService.js
 72c53a325744c3c210900c5b576d131c9f76533d959e0a4d88b50739ae9391f0  ./platform/src/commands/admin/delauto.js
 730659b5131f9d68d28bcd9d40fc2abb65a9cd0b34e9cb8191601512675d78b4  ./platform/test/tenant-store-orders-ui.test.js
 741fe05a574a3905e77415fc22de17b0f6597741b7fa0c7b6073d64e8da7800a  ./platform/src/commands/main/clima.js
