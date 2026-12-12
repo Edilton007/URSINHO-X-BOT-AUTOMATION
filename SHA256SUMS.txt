@@ -55,7 +55,7 @@
 1f2487ad6e4baddffa8cfcb8a8bdf1c9b0e6ff47adb6299933159b011e117430  ./platform/src/services/commandSuggestionService.js
 1f4cf5f8427f7399303fca661b187aa055d80614b6a9e3ba06e83ac97c2b7b04  ./platform/src/commands/owner/ensinar.js
 1f617fa419bfc8ffbaa48b2b12b7d57b08aaecb23a92e737008ab8083960e252  ./platform/test/receipt-detector-safety.test.js
-e602482ed67d65a96b571e39d486441cb4ba5e7b219c2653ba83d278fee24112  ./.github/workflows/platform-validation.yml
+f8a1c96fb3c14e66353b48ac331ccc50d73555cbed9ab9bbcb445fb99891a917  ./.github/workflows/platform-validation.yml
 20ccad1686acdd1a83ac5b3b0c3403432cd0a944a0df6e73cb00661b60b88812  ./platform/src/commands/main/ai.js
 63b967a11a74d60a2acbf44172b9d85be8ea35c27d4d53507f7a2f22ea48eb83  ./platform/package-lock.json
 22d79e4733df359387c222281d69e98af2fc1485e12553b3680d4a45b9bc98cc  ./platform/src/services/licenseService.js
@@ -97,13 +97,13 @@ e7d565a92a8d2ba6210635cb0c790b83cb57e578035919b06881fad2561eda9f  ./platform/mas
 3a6d28a4438d3202b3f1f421be1be08bdc9dc84d1c6261b4547a547d5ccfc29f  ./docs/RELATORIO-CORRECOES-v1.1.2.md
 3b1e7374817cb1dbf875be03866d8911a73ec3ed26545e25a5697fa086d51f36  ./platform/src/services/commandPermissionService.js
 3b6de4fa9c74db09763de291298650c760223079dbd711501ce1892a84581643  ./android/agent/app/src/main/res/drawable/bg_field.xml
-514324fd30eaefc17b5b9773958fcdd18df85818b3d9ba13b185551b55221c73  ./platform/src/lib/interactiveMenu.js
+4533295a614660d483bdbae66ca33f7ae1e1741dea3d0cf8bbb7c36bb051a100  ./platform/src/lib/interactiveMenu.js
 3cd8318127411710411a01f3b50d6f964b1d2025485a333ed4090e2ace951f1d  ./platform/src/automation/routes/adminRoutes.js
 3d4f54431dcb82d42829530198891d71a5eb869716c8db5571d8d5e76a7de11c  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 3d82e0d3d7ea3471ae3f716f5e02bc96fb759f27cde76830e3c88a69637d336b  ./android/tenant-app/app/src/main/res/drawable/ic_launcher.xml
 3de250f0d438a7d56a5cd9e143b97614631c2276320cec8206befb5ccc515305  ./platform/src/commands/admin/detector.js
 3e6e6e8077636bd7637dd493f94fa68cc0218895d0e234242c7f4a3dfcc33e75  ./platform/src/commands/admin/limparcompras.js
-170bb252228258812308f1547dc6d525a31bb57964c0ea0e4d782937ad5d5ef5  ./platform/.env.example
+c003af375ce140b97a9a539d70bb0c63a0bd405e842b82f81537d8a33fa29829  ./platform/.env.example
 40b0fe1cdc3c20e782b2cf8504f49aab010823da7e2c156f97fa22ae75b2dc5f  ./android/tenant-app/build.gradle.kts
 418c6d8e7607ad14f5d16f5b9d172af820ccb0480e4a2b330b4e845cd9f2e879  ./platform/scripts/backup-kv.js
 42660c75d4acb5cccae20987bbbcbc09a375ac96ef7667ea3dda4eafe2b9fc1b  ./android/agent/app/build.gradle.kts
@@ -157,7 +157,7 @@ af936a9eb83c59ed31e010d143a8a20a14c3fde8ae2dafd627ea94043ec42a2b  ./platform/scr
 616d34325a6c5eb5b5f4065256132c81c2f44da10c40664d12076f72bff5b140  ./android/agent/app/src/main/res/drawable/bg_brand_mark.xml
 61ed0a3b4d9e4d6efd3fb79e2242008aeb0f4853538d5b5ae576e302944c4547  ./platform/src/services/facebookDownloadService.js
 62059f53a5d82c5019bc253be5b97926c7b5ee760f84233904ce5a5335130329  ./platform/src/commands/main/menuia.js
-62d032e0428b1aec8604af5e535a031a1432f14eef25a3d6e4c19c130f477e61  ./platform/src/services/mediaService.js
+9ee02b2a9901d05141fe8c39c8ad89cd261ca5294979a94d49ccfc187774ead7  ./platform/src/services/mediaService.js
 634ba29e28d724fdd157d8ee0a8c4d6d2724488f91ba72899d445cde90e3dc27  ./platform/test/sim-operational-day.test.js
 640c86fe600a07e1d870eeee07ca5863d465631cbb44f1cd8a945bb6cde5ed37  ./platform/src/commands/main/gerarcodigo.js
 6511a835ee67efd0082de376ffe13c7fa0ebcb985cd5d35c152abd2da139fc4d  ./android/agent/app/src/main/res/layout/activity_main.xml
@@ -233,7 +233,7 @@ b4ee60f53d33b64523a03ffbb01e36b29b47b5846dc2f30b61522e6818f3a5f0  ./platform/scr
 944215647e3fbba929188dd1200967a03d06c6d9ed9057e97a595372e496e45a  ./platform/src/commands/admin/antiflood.js
 94b02362f2d15fe8add58c0a22f639e5bbffe9bb410d236774e1106bbe63c7de  ./platform/src/services/musicSearchService.js
 953092cc0ac53bec8d15f1a0eae982619a9be426c3d46a27df56046a9c728db7  ./platform/src/lib/iaMenuBuilder.js
-95d9d1af6d5ff469c72e4365046c4081b33ed85afebe79f11e417dc4d2ad65ca  ./platform/src/config/bot.js
+f8f2578f67db0a7e5e37048503c6973f36f00b432903492f6436eefcec1c8958  ./platform/src/config/bot.js
 962106237ceec63ccf48a801eb7e12a47d800e67fc74451ccb32bfe36bf98aff  ./docs/CONFIGURACAO-E-API.md
 97fe361221826b4037a108f5b4641b84a792738e4de934ad7ab79a359858d35c  ./android/tenant-app/app/src/main/res/layout/activity_main.xml
 982d5d0b203c1f9a36b13d0be16059dba4a50b96cc4ee75e42f0acbfa948ee45  ./platform/Dockerfile
@@ -242,7 +242,7 @@ b4ee60f53d33b64523a03ffbb01e36b29b47b5846dc2f30b61522e6818f3a5f0  ./platform/scr
 98852b663c0dceead9e3c89198ef95667bbdd5b71317e0b813c57c984c47791d  ./platform/src/commands/admin/pagamento.js
 99035473c5f58289fc475b15f5306d86baaed98992d5c836ce5b1d8d6d146e66  ./platform/src/services/healthAlertService.js
 990bba53716bfeedda96c49e640e6d3f598736e70d316530602ca57c38577b04  ./platform/src/commands/main/pair.js
-99332b687119e0dbef66fc2cd73bbabdd0d040c5f29387831d9d67362afcbaad  ./platform/src/services/menuMedia.js
+2159f5bc54410d9c0bd1f7b12bf26cd3c339f1531cc7ae966510f4b2ab60727a  ./platform/src/services/menuMedia.js
 9a5f15c81d73b3b1263fb55e2440bc9d858a3e0cd1707e1ab9625fefd90a8f7e  ./platform/src/commands/admin/compras.js
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
 9aff61bd66a603516dc1013f5b5172dad5a422f1a12568892a78f2ca33e837ef  ./android/agent/app/src/main/AndroidManifest.xml
@@ -257,7 +257,7 @@ a424ceddb8a69bb9189471dd1503e1af08a09608e82b44ad1cbbb54298ef0d95  ./platform/src
 a4af87066ac414de7f783bf35ffee3ecc46855f5670121d859031572e3de3d49  ./platform/scripts/restaurar-backup-kv.js
 a7156213d9970abb71a5af5cc3293ec89f3f06217fb80b04839785cc83b1d5fe  ./platform/src/services/channelService.js
 a9605e391fc7129e29fe20efef1fb5d7f63756dcf7c91a4791c7610ba28014e1  ./android/agent/settings.gradle.kts
-a99c37f1b1faa4de309fb62e3db45e7f8aca0ac8fd97bebca378a901aa1e3c59  ./platform/package.json
+fb70d82399a1cc75d1ca6c6becbc7cc57da5beeb9b3892e1633ac72c1d8af9e8  ./platform/package.json
 b8ec6de33a80a8fbc2f8f1a763fc937286a361c93ed76242b9bdb265bf6bffd9  ./platform/LEIA-PRIMEIRO-URSINHO-X-BOT-V2.md
 aa662619b303d9458a6b8c51491f4f5cc80bea064b1bdbf4d1903bf04531872e  ./android/agent/app/src/main/res/drawable/bg_badge_safe.xml
 ab6a851557a876d5cb9099cd98785c92524a66385fbaff43da1db99f427c7980  ./platform/src/commands/admin/compra.js
