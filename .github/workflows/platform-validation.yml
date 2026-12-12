@@ -102,8 +102,16 @@ jobs:
           rm -f eng.traineddata por.traineddata
           find "$menu_dir" -maxdepth 1 -type f -name '*.mp4' -delete
 
-          # ZIP contém código e configuração de exemplo, nunca estado/segredos antigos.
+          # ZIP contém apenas código e configuração de exemplo. Remover também
+          # bases operacionais e todos os backups/temporários que possam ter sido
+          # criados pelos testes dentro de src/.
           rm -rf sessions data downloads tmp restore-staging
+          find src/database src/automation/database -type f \\
+            \\( -name 'db.json*' -o -name 'sales.json*' -o -name 'automationOrders.json*' \\
+               -o -name 'usedReceipts.json*' -o -name 'automation.json*' \\
+               -o -name 'ledger.json*' -o -name '*.bak' -o -name '*.bak-*' \\
+               -o -name '*.backup*' -o -name '*.tmp' -o -name '*.corrompido-*' \\) \\
+            -delete 2>/dev/null || true
           if [ -e .env ]; then
             echo "Unexpected private .env in build workspace."
             exit 1
