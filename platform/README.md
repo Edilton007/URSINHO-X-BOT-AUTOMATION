@@ -1,26 +1,44 @@
 # URSINHO X BOT AUTOMATION — Plataforma Node.js
 
-Este diretório contém o processo central Node.js: WhatsApp Bot V2, API Express, autenticação, base JSON, automação telecom, Tenant/Master APIs, storefront, alertas e backup opcional.
+Este diretório contém o processo central Node.js: WhatsApp Bot V2, API Express, autenticação, bases JSON, automação telecom, Tenant/Master APIs, storefront, alertas e backup opcional.
 
 ## Requisitos
 
-- Node.js 22 ou superior (Node 24 é usado no servidor Wispbyte actual).
-- Volume persistente para os diretórios reais de base (por padrão `src/database/`, `src/automation/database/`) e `sessions/`.
-- Uma instância apenas: o armazenamento operacional é JSON single-writer.
+- Node.js 22 ou superior (Node 24 é suportado e usado no servidor Wispbyte actual).
+- Volume persistente para as bases reais (por padrão, `src/database/` e `src/automation/database/`) e `sessions/`.
+- Uma única instância: o armazenamento operacional JSON é single-writer.
 - HTTPS público no alojamento.
 
-## Instalar e testar
+## Instalação no servidor (Wispbyte ou equivalente)
+
+Extrair o conteúdo deste pacote directamente na pasta de trabalho da aplicação. Não deixar uma pasta adicional `platform/` dentro da pasta de trabalho.
 
 ```bash
 YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci
-npm test
-npm run check
-npm run verify:release
 npm run preflight
 npm run doctor
+npm start
 ```
 
-O `YOUTUBE_DL_SKIP_DOWNLOAD=true` evita que a instalação dependa de um pedido anónimo à API de releases do GitHub. O pacote de vídeo pode ser preparado separadamente com `npm run setup:media` quando houver conectividade. Depois de preencher o `.env` e confirmar os testes, iniciar com `npm start`. Em alojamento gerido, respeitar o `PORT` atribuído pelo painel; `API_PORT` é fallback. A API faz bind em `0.0.0.0`.
+O `preflight` no pacote achatado valida sintaxe, higiene e o manifesto `SHA256SUMS-PACOTE.txt`; não executa a suite de testes. **Não executar `npm test` no servidor activo.** Os testes automatizados correm na CI e num ambiente de desenvolvimento isolado; alguns testes usam a base JSON padrão quando não lhes é fornecida uma pasta temporária.
+
+O `YOUTUBE_DL_SKIP_DOWNLOAD=true` evita que a instalação dependa de um pedido à API de releases do GitHub. O pacote yt-dlp pode ser preparado separadamente com `npm run setup:media`, quando houver conectividade. Em alojamento gerido, respeitar o `PORT` atribuído pelo painel; `API_PORT` é fallback. A API faz bind em `0.0.0.0`.
+
+Antes de actualizar, guardar uma cópia privada do código actual, `.env`, `sessions/`, bases JSON e logs. Preservar os caminhos existentes das bases e a sessão `sessions/principal/`; nunca substituir dados reais por ficheiros vazios do pacote.
+
+## Verificação em CI ou checkout isolado
+
+Executar num clone/ambiente separado, nunca na pasta de produção que contém dados reais:
+
+```bash
+YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci
+npm audit --audit-level=moderate
+npm test
+npm run check
+npm run verify:checksums
+```
+
+A CI da PR #12 validou 244/244 testes Node.js, auditoria sem vulnerabilidades, 259/259 ficheiros JavaScript e 399 entradas do manifesto do repositório. O pacote Wispbyte publicado pela CI inclui um manifesto próprio de 334 ficheiros e passou o preflight depois de extraído.
 
 ## Rotas principais
 
@@ -39,15 +57,15 @@ O `YOUTUBE_DL_SKIP_DOWNLOAD=true` evita que a instalação dependa de um pedido 
 
 ## Variáveis essenciais
 
-Copie `.env.example` para `.env`, configure `OWNER`, `API_KEY`, `ADMIN_API_KEY`, `PAIRING_NUMBER` quando necessário e caminhos persistentes das bases. Use chaves fortes, diferentes entre si. Deixe `AUTOMATION_ALLOW_EXECUTION=false`. Nunca copie `.env` para repositórios ou partilhe os valores.
+Copiar `.env.example` para `.env` apenas no servidor privado. Configurar `OWNER`, `API_KEY`, `ADMIN_API_KEY`, `PAIRING_NUMBER` quando necessário e os caminhos persistentes das bases. Usar chaves fortes e distintas. Manter `AUTOMATION_ALLOW_EXECUTION=false`. Nunca colocar `.env` no Git, no ZIP público ou em capturas de ecrã.
 
 ## Portabilidade entre fornecedores
 
-Consulte [PORTABILIDADE-E-INSTALACAO.md](docs/PORTABILIDADE-E-INSTALACAO.md). O backend pode correr em Node nativo ou, opcionalmente, Docker Compose. Wispbyte não é uma dependência. Para criar cópia local das bases, configuração privada e sessão Baileys fora da pasta da aplicação, execute `npm run backup:portable`. Faça-o com o serviço parado ou numa janela de backup controlada. O resultado pode conter segredos: mantenha-o privado e cifrado. O armazenamento actual continua single-writer; não executar mais de uma instância.
+Consulte [PORTABILIDADE-E-INSTALACAO.md](docs/PORTABILIDADE-E-INSTALACAO.md). O backend pode correr em Node nativo ou, opcionalmente, Docker Compose. Wispbyte não é uma dependência. Para criar cópia local das bases, configuração privada e sessão Baileys fora da pasta da aplicação, execute `npm run backup:portable` com o serviço parado ou numa janela controlada. O resultado pode conter segredos: mantenha-o privado e cifrado. O armazenamento actual continua single-writer; não executar mais de uma instância.
 
 ## Backup Cloudflare KV
 
-O backup é opcional e permanece desativado sem todos os valores Cloudflare + chave AES. Workers KV guarda snapshots cifrados, não dados operacionais. Consulte `../docs/CONFIGURACAO-E-API.md`.
+O backup é opcional e não substitui uma cópia independente testada. Consulte [PORTABILIDADE-E-INSTALACAO.md](docs/PORTABILIDADE-E-INSTALACAO.md) para as regras de backup e restauro. Nunca guardar Account ID, API Token ou chave AES no Git ou neste pacote.
 
 - `npm run backup:now` — snapshot manual.
 - `npm run backup:list` — listar snapshots disponíveis.
