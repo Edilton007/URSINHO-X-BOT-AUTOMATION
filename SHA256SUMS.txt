@@ -55,7 +55,7 @@
 1f2487ad6e4baddffa8cfcb8a8bdf1c9b0e6ff47adb6299933159b011e117430  ./platform/src/services/commandSuggestionService.js
 1f4cf5f8427f7399303fca661b187aa055d80614b6a9e3ba06e83ac97c2b7b04  ./platform/src/commands/owner/ensinar.js
 1f617fa419bfc8ffbaa48b2b12b7d57b08aaecb23a92e737008ab8083960e252  ./platform/test/receipt-detector-safety.test.js
-5c47e4d31a3ea7f3185e4987b90cae02df26fddaec713e0702ae499f0a80cc83  ./.github/workflows/platform-validation.yml
+e602482ed67d65a96b571e39d486441cb4ba5e7b219c2653ba83d278fee24112  ./.github/workflows/platform-validation.yml
 20ccad1686acdd1a83ac5b3b0c3403432cd0a944a0df6e73cb00661b60b88812  ./platform/src/commands/main/ai.js
 63b967a11a74d60a2acbf44172b9d85be8ea35c27d4d53507f7a2f22ea48eb83  ./platform/package-lock.json
 22d79e4733df359387c222281d69e98af2fc1485e12553b3680d4a45b9bc98cc  ./platform/src/services/licenseService.js
@@ -97,13 +97,13 @@ e7d565a92a8d2ba6210635cb0c790b83cb57e578035919b06881fad2561eda9f  ./platform/mas
 3a6d28a4438d3202b3f1f421be1be08bdc9dc84d1c6261b4547a547d5ccfc29f  ./docs/RELATORIO-CORRECOES-v1.1.2.md
 3b1e7374817cb1dbf875be03866d8911a73ec3ed26545e25a5697fa086d51f36  ./platform/src/services/commandPermissionService.js
 3b6de4fa9c74db09763de291298650c760223079dbd711501ce1892a84581643  ./android/agent/app/src/main/res/drawable/bg_field.xml
-3c3ef288075f05fb512e2ed0c1308ec82d9cb25ce2f7cbf421e72c4da9d3b02e  ./platform/src/lib/interactiveMenu.js
+514324fd30eaefc17b5b9773958fcdd18df85818b3d9ba13b185551b55221c73  ./platform/src/lib/interactiveMenu.js
 3cd8318127411710411a01f3b50d6f964b1d2025485a333ed4090e2ace951f1d  ./platform/src/automation/routes/adminRoutes.js
 3d4f54431dcb82d42829530198891d71a5eb869716c8db5571d8d5e76a7de11c  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdDialogClassifierTest.kt
 3d82e0d3d7ea3471ae3f716f5e02bc96fb759f27cde76830e3c88a69637d336b  ./android/tenant-app/app/src/main/res/drawable/ic_launcher.xml
 3de250f0d438a7d56a5cd9e143b97614631c2276320cec8206befb5ccc515305  ./platform/src/commands/admin/detector.js
 3e6e6e8077636bd7637dd493f94fa68cc0218895d0e234242c7f4a3dfcc33e75  ./platform/src/commands/admin/limparcompras.js
-3ea323b192b4e89ace2748642f0c30881f31debb8fed76a7b8d64ac3897d09e5  ./platform/.env.example
+170bb252228258812308f1547dc6d525a31bb57964c0ea0e4d782937ad5d5ef5  ./platform/.env.example
 40b0fe1cdc3c20e782b2cf8504f49aab010823da7e2c156f97fa22ae75b2dc5f  ./android/tenant-app/build.gradle.kts
 418c6d8e7607ad14f5d16f5b9d172af820ccb0480e4a2b330b4e845cd9f2e879  ./platform/scripts/backup-kv.js
 42660c75d4acb5cccae20987bbbcbc09a375ac96ef7667ea3dda4eafe2b9fc1b  ./android/agent/app/build.gradle.kts
