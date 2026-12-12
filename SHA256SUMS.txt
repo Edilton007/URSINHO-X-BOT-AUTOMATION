@@ -55,7 +55,7 @@
 1f2487ad6e4baddffa8cfcb8a8bdf1c9b0e6ff47adb6299933159b011e117430  ./platform/src/services/commandSuggestionService.js
 1f4cf5f8427f7399303fca661b187aa055d80614b6a9e3ba06e83ac97c2b7b04  ./platform/src/commands/owner/ensinar.js
 1f617fa419bfc8ffbaa48b2b12b7d57b08aaecb23a92e737008ab8083960e252  ./platform/test/receipt-detector-safety.test.js
-f8a1c96fb3c14e66353b48ac331ccc50d73555cbed9ab9bbcb445fb99891a917  ./.github/workflows/platform-validation.yml
+63c2abd19055c11824a4baf53219c7c2ff417a40a67e473f6932db2eb5c7e512  ./.github/workflows/platform-validation.yml
 20ccad1686acdd1a83ac5b3b0c3403432cd0a944a0df6e73cb00661b60b88812  ./platform/src/commands/main/ai.js
 63b967a11a74d60a2acbf44172b9d85be8ea35c27d4d53507f7a2f22ea48eb83  ./platform/package-lock.json
 22d79e4733df359387c222281d69e98af2fc1485e12553b3680d4a45b9bc98cc  ./platform/src/services/licenseService.js
