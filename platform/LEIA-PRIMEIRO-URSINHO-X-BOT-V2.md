@@ -21,7 +21,7 @@ Este pacote é a instalação limpa para testar o projecto completo. Mantém os 
 
 Na raiz do pacote, executa:
 
-YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci
+npm_config_jobs=1 YOUTUBE_DL_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund
 npm run setup:fresh
 
 O comando cria um .env privado, com permissões restritas; API_KEY e ADMIN_API_KEY aleatórias e diferentes; bases novas sob data/fresh-test/; sessão WhatsApp nova sob sessions/fresh-test/principal/; e pastas vazias de downloads e temporários.
