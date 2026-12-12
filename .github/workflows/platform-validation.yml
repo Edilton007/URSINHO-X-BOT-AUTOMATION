@@ -60,11 +60,22 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf node_modules
-          if git -C .. ls-files --error-unmatch -- platform/src/automation/database/automation.json >/dev/null 2>&1; then
-            echo "Refusing to package a tracked operational database."
-            exit 1
-          fi
-          rm -f src/automation/database/automation.json src/automation/database/automation.json.instance.lock
+          # Testes criam bases JSON temporárias no runner. Verificar primeiro
+          # que nenhum destes caminhos está versionado; só depois limpar o checkout
+          # descartável usado para gerar o ZIP.
+          for operational_file in \
+            src/database/db.json \
+            src/database/sales.json \
+            src/database/automationOrders.json \
+            src/database/usedReceipts.json \
+            src/automation/database/automation.json \
+            src/automation/database/automation.json.instance.lock; do
+            if git -C .. ls-files --error-unmatch -- "platform/$operational_file" >/dev/null 2>&1; then
+              echo "Refusing to package or remove a tracked operational file: $operational_file"
+              exit 1
+            fi
+            rm -f "$operational_file"
+          done
           mkdir -p ../dist/wispbyte
           cp -a . ../dist/wispbyte/
           cd ../dist/wispbyte
