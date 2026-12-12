@@ -1,6 +1,6 @@
 # Estado do projecto e plano de continuação
 
-Actualizado em 07/12/2026. Branch de trabalho: `work/claude-deploy-package`, a partir de
+Actualizado em 12/12/2026. Branch de trabalho: `work/claude-deploy-package`, a partir de
 `feat/ledger-queue-recovery-foundation`.
 
 ## Regras que não mudam
@@ -33,22 +33,35 @@ Actualizado em 07/12/2026. Branch de trabalho: `work/claude-deploy-package`, a p
   `CONCLUIDA`, libertação só com todas `FALHOU`, restantes casos ficam reservados.
 - Crédito da carteira autenticado (Master), checkout com carteira interna e identidade verificada.
 - Fila financeira de revisão: listagem, reconciliação, resolução manual (CAPTURAR, LIBERTAR,
-  RECONHECER) e página mobile em `/master/financeiro.html`.
+  RECONHECER) e página mobile em `/master/financeiro.html`; o painel Master também apresenta as três decisões com motivo obrigatório e validação do Backend.
 - Teste de ponta a ponta com os serviços reais
   (`platform/test/financial-manual-resolution-e2e.test.js`): resultado parcial, decisão do
   admin, reconciliação que não reabre, evidência tardia que reabre sem mexer no dinheiro,
   isolamento entre Tenants, persistência em disco.
 - Scripts de higiene, preflight e integridade que funcionam no repositório e no pacote achatado.
 
+## Validação técnica mais recente
+
+- PR #12, branch `work/claude-deploy-package`.
+- CI #732 concluída com sucesso: [execução e artefactos](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/48973347904).
+- Auditoria npm: 0 vulnerabilidades; `protobufjs` actualizado para 7.6.6.
+- Testes Node.js: 244/244; sintaxe JavaScript: 259/259.
+- Manifesto do repositório: 399/399; pacote Wispbyte: 334/334 após extracção e preflight.
+- Android Agent e Tenant: testes Kotlin e compilação dos APKs aprovados.
+- ZIP de instalação gerado pela CI, com ficheiros ocultos necessários e sem dados operacionais.
+
 ## O que falta
 
 1. Uniformizar o estado das revisões resolvidas. A reconciliação automática grava
    `RESOLVIDO` (com `resolucao` em texto) e a resolução manual grava `RESOLVIDA` (com
-   `resolucao` em objecto). Nada depende disto hoje, mas devem ficar iguais. Exige alterar
-   `operationSettlementService.js` e por isso o manifesto.
-2. O texto do painel Master em `index.html` ainda diz que não há captura ou libertação manual.
-3. Uma suboperação ausente da base continua a ser assinalada em cada reconciliação, mesmo
-   depois de resolvida. É intencional: o registo continua em falta até haver investigação.
-4. Ledger em ficheiro JSON: serve para uma só instância do Backend.
-5. Textos dos ecrãs da transferência monetária `*111# → 11 → 4` por observar num ensaio supervisionado.
-6. Testes físicos no Samsung Galaxy A04e, só com autorização explícita.
+   `resolucao` em objecto). Não afecta os fluxos actuais de listagem/liquidação, mas é
+   uma limpeza de consistência pendente; não alterar `operationSettlementService.js`
+   sem autorização explícita.
+2. Uma suboperação ausente da base continua a ser assinalada em cada reconciliação,
+   mesmo depois de resolvida. É intencional: o registo continua em falta até haver investigação.
+3. Ledger em ficheiro JSON: serve para uma só instância do Backend.
+4. Textos dos ecrãs da transferência monetária `*111# → 11 → 4` por observar num ensaio
+   supervisionado; a transferência monetária não está automatizada.
+5. Testes físicos no Samsung Galaxy A04e e SIMs Vodacom, só com autorização explícita.
+6. Instalação real no Wispbyte ainda não executada nesta sessão. Antes dela, é obrigatório
+   fazer backup de código, `.env`, sessões, bases e logs existentes e confirmar os caminhos persistentes.
