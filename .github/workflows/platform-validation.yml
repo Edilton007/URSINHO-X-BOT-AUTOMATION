@@ -58,6 +58,7 @@ jobs:
           npm run verify:release -- --pacote
           mkdir -p ../dist/wispbyte
           cp -a . ../dist/wispbyte/
+          node ../dist/wispbyte/scripts/preflight.js
       - name: Publish Wispbyte deployment package
         uses: actions/upload-artifact@v7
         with:
