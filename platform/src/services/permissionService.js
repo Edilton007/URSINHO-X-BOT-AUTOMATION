@@ -105,7 +105,7 @@ function normalizarId(id) {
 }
 
 function isOwner(sender, alt = null) {
-    const ownerNumber = String(config.OWNER_NUMBER || "").replace(/\\D/g, "");
+    const ownerNumber = String(config.OWNER_NUMBER || "").replace(/\D/g, "");
     const ownerLid = String(config.OWNER_LID || "").trim();
 
     // Não existe LID privilegiado por defeito. O número e, opcionalmente,
@@ -121,9 +121,9 @@ function isOwner(sender, alt = null) {
             if (/@lid$/i.test(jid)) return false;
 
             const number = jid
-                .replace(/@s\\.whatsapp\\.net$/i, "")
-                .replace(/@c\\.us$/i, "")
-                .replace(/\\D/g, "");
+                .replace(/@s\.whatsapp\.net$/i, "")
+                .replace(/@c\.us$/i, "")
+                .replace(/\D/g, "");
 
             return number === ownerNumber;
         });
