@@ -157,7 +157,7 @@ af936a9eb83c59ed31e010d143a8a20a14c3fde8ae2dafd627ea94043ec42a2b  ./platform/scr
 616d34325a6c5eb5b5f4065256132c81c2f44da10c40664d12076f72bff5b140  ./android/agent/app/src/main/res/drawable/bg_brand_mark.xml
 61ed0a3b4d9e4d6efd3fb79e2242008aeb0f4853538d5b5ae576e302944c4547  ./platform/src/services/facebookDownloadService.js
 62059f53a5d82c5019bc253be5b97926c7b5ee760f84233904ce5a5335130329  ./platform/src/commands/main/menuia.js
-9ee02b2a9901d05141fe8c39c8ad89cd261ca5294979a94d49ccfc187774ead7  ./platform/src/services/mediaService.js
+8ef2f6c02fa7e9cbe896ea905b9f2d9253f24074b182ee52d2232ba194401f47  ./platform/src/services/mediaService.js
 634ba29e28d724fdd157d8ee0a8c4d6d2724488f91ba72899d445cde90e3dc27  ./platform/test/sim-operational-day.test.js
 640c86fe600a07e1d870eeee07ca5863d465631cbb44f1cd8a945bb6cde5ed37  ./platform/src/commands/main/gerarcodigo.js
 6511a835ee67efd0082de376ffe13c7fa0ebcb985cd5d35c152abd2da139fc4d  ./android/agent/app/src/main/res/layout/activity_main.xml
@@ -242,7 +242,7 @@ f8f2578f67db0a7e5e37048503c6973f36f00b432903492f6436eefcec1c8958  ./platform/src
 98852b663c0dceead9e3c89198ef95667bbdd5b71317e0b813c57c984c47791d  ./platform/src/commands/admin/pagamento.js
 99035473c5f58289fc475b15f5306d86baaed98992d5c836ce5b1d8d6d146e66  ./platform/src/services/healthAlertService.js
 990bba53716bfeedda96c49e640e6d3f598736e70d316530602ca57c38577b04  ./platform/src/commands/main/pair.js
-2159f5bc54410d9c0bd1f7b12bf26cd3c339f1531cc7ae966510f4b2ab60727a  ./platform/src/services/menuMedia.js
+3ec260a278b3284d725de4eac3d848b285403f784693c242abfa81bf38069ab7  ./platform/src/services/menuMedia.js
 9a5f15c81d73b3b1263fb55e2440bc9d858a3e0cd1707e1ab9625fefd90a8f7e  ./platform/src/commands/admin/compras.js
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
 9aff61bd66a603516dc1013f5b5172dad5a422f1a12568892a78f2ca33e837ef  ./android/agent/app/src/main/AndroidManifest.xml
