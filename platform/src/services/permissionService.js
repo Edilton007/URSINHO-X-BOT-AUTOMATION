@@ -105,22 +105,28 @@ function normalizarId(id) {
 }
 
 function isOwner(sender, alt = null) {
+    const ownerNumber = String(config.OWNER_NUMBER || "").replace(/\\D/g, "");
+    const ownerLid = String(config.OWNER_LID || "").trim();
 
-    const ownerNumber =
-        String(config.OWNER_NUMBER || "");
-
-    const ownerLid =
-        "132844076699658@lid";
-
-    // O WhatsApp pode identificar a mesma pessoa por LID ou por
-    // número; confere os dois (sender e, se existir, o alternativo).
+    // Não existe LID privilegiado por defeito. O número e, opcionalmente,
+    // o LID do proprietário têm de vir da configuração privada desta instalação.
     return [sender, alt]
         .filter(Boolean)
-        .map(item => String(item))
-        .some(item =>
-            item === ownerLid ||
-            (ownerNumber && item.includes(ownerNumber))
-        );
+        .map((item) => String(item).trim())
+        .some((item) => {
+            if (ownerLid && item === ownerLid) return true;
+            if (!ownerNumber) return false;
+
+            const jid = item.split(":")[0];
+            if (/@lid$/i.test(jid)) return false;
+
+            const number = jid
+                .replace(/@s\\.whatsapp\\.net$/i, "")
+                .replace(/@c\\.us$/i, "")
+                .replace(/\\D/g, "");
+
+            return number === ownerNumber;
+        });
 }
 
 /*
