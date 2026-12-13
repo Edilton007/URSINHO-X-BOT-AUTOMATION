@@ -1,56 +1,64 @@
-// ============================================================
-// FILA DE DOWNLOADS
-//
-// Limita quantos downloads/conversões correm ao mesmo tempo
-// (padrão 2) para não rebentar a RAM/CPU de uma hospedagem
-// pequena. Os restantes esperam a vez, por ordem de chegada.
-//
-// .env: DOWNLOAD_CONCURRENCY=2
-// ============================================================
-
+// CPU-aware download and conversion queue for small hosting plans.
 const { garantirEspaco } = require("./cleanupService");
 
+const CONCORRENCIA_PADRAO = 1;
+const CONCORRENCIA_MAXIMA = 2;
+const FILA_PADRAO = 10;
+const FILA_MAXIMA = 50;
+
+function inteiroEnv(nome, padrao, minimo, maximo) {
+    const valor = Number(process.env[nome]);
+    if (!Number.isSafeInteger(valor) || valor < minimo) return padrao;
+    return Math.min(valor, maximo);
+}
+
 function limite() {
-    const n = parseInt(process.env.DOWNLOAD_CONCURRENCY || "2", 10);
-    return Number.isFinite(n) && n > 0 ? n : 2;
+    return inteiroEnv("DOWNLOAD_CONCURRENCY", CONCORRENCIA_PADRAO, 1, CONCORRENCIA_MAXIMA);
+}
+
+function limiteFila() {
+    return inteiroEnv("DOWNLOAD_QUEUE_MAX_WAITING", FILA_PADRAO, 1, FILA_MAXIMA);
 }
 
 let ativos = 0;
 const espera = [];
 
 function proximo() {
-
     while (ativos < limite() && espera.length) {
-
         const tarefa = espera.shift();
-
         ativos++;
-
-        tarefa()
-            .finally(() => {
-                ativos--;
-                proximo();
-            });
+        Promise.resolve()
+            .then(() => {
+                garantirEspaco();
+                return tarefa.executar();
+            })
+            .then(
+                (resultado) => {
+                    ativos = Math.max(0, ativos - 1);
+                    proximo();
+                    tarefa.resolve(resultado);
+                },
+                (error) => {
+                    ativos = Math.max(0, ativos - 1);
+                    proximo();
+                    tarefa.reject(error);
+                }
+            );
     }
 }
 
-/**
- * Executa `fn` respeitando o limite de downloads simultâneos.
- */
 function enfileirar(fn) {
-
+    if (typeof fn !== "function") {
+        return Promise.reject(new TypeError("A tarefa da fila tem de ser uma função."));
+    }
     return new Promise((resolve, reject) => {
-
-        espera.push(async () => {
-
-            try {
-                garantirEspaco();
-                resolve(await fn());
-            } catch (error) {
-                reject(error);
-            }
-        });
-
+        if (espera.length >= limiteFila() && ativos >= limite()) {
+            const error = new Error("Servidor temporariamente ocupado com outros downloads. Tente novamente dentro de instantes.");
+            error.code = "DOWNLOAD_QUEUE_FULL";
+            reject(error);
+            return;
+        }
+        espera.push({ executar: fn, resolve, reject });
         proximo();
     });
 }
@@ -60,11 +68,7 @@ function comFila(fn) {
 }
 
 function estadoDaFila() {
-    return { ativos, aEsperar: espera.length, limite: limite() };
+    return { ativos, aEsperar: espera.length, limite: limite(), limiteFila: limiteFila() };
 }
 
-module.exports = {
-    enfileirar,
-    comFila,
-    estadoDaFila
-};
+module.exports = { enfileirar, comFila, estadoDaFila, limite, limiteFila };
