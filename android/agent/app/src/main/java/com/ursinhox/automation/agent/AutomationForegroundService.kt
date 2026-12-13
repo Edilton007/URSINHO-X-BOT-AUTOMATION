@@ -527,7 +527,7 @@ class AutomationForegroundService : Service() {
          */
 
         atualizarNotificacao(
-            "SIM ${simAtual.slotIndex + 1} — consultando saldo ANTES..."
+            "SIM ${simAtual.slotIndex + 1} — a consultar quota mensal transferível ANTES..."
         )
 
         // Começar um novo fluxo e preservar desde já apenas as evidências desta tarefa.
@@ -585,7 +585,7 @@ class AutomationForegroundService : Service() {
                 }
 
                 atualizarNotificacao(
-                    "Saldo ANTES: ${saldoAntes}MB — executando ${tarefa.megas}MB..."
+                    "Quota transferível ANTES: ${saldoAntes}MB — a executar ${tarefa.megas}MB..."
                 )
 
                 /*
@@ -612,7 +612,7 @@ class AutomationForegroundService : Service() {
                          */
 
                         atualizarNotificacao(
-                            "SIM ${simAtual.slotIndex + 1} — consultando saldo DEPOIS..."
+                            "SIM ${simAtual.slotIndex + 1} — a consultar quota mensal transferível DEPOIS..."
                         )
 
                         UssdOperacoes.consultarSaldo(
@@ -646,7 +646,7 @@ class AutomationForegroundService : Service() {
                                             saldoAntes -
                                                 saldoDepois
 
-                                        "Saldo: ${saldoAntes}MB → ${saldoDepois}MB | diferença ${diferenca}MB"
+                                        "Quota transferível: ${saldoAntes}MB → ${saldoDepois}MB | diferença ${diferenca}MB"
                                     }
 
                                     else -> {
