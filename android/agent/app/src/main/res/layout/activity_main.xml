@@ -219,6 +219,19 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
+                <TextView
+                    android:id="@+id/txtSaldoDetalhes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_inset"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="14dp"
+                    android:text="A resposta completa de *100# aparecerá aqui após a consulta. A quota transferível será mostrada separadamente."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+
                 <Button
                     android:id="@+id/btnPedirPermissoes"
                     android:layout_width="match_parent"
@@ -265,12 +278,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_button_tertiary"
+                    android:background="@drawable/bg_button_secondary"
                     android:backgroundTint="@null"
                     android:stateListAnimator="@null"
                     android:text="Atualizar leitura de saldo"
                     android:textAllCaps="false"
-                    android:textColor="#b5a0ff"
+                    android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
