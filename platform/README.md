@@ -34,9 +34,9 @@ O Bot cria as bases vazias no primeiro arranque e abre uma nova sessão em sessi
 
 Os carrosséis mantêm cartões com imagens e submenus. As imagens são miniaturas JPEG locais, preparadas na CI a partir das artes de origem, limitadas a 180 KB, carregadas no WhatsApp no máximo duas de cada vez e guardadas em cache por ligação durante seis horas. O servidor não converte vídeos, não descarrega imagens de sites e não envia os vídeos de origem.
 
-O processamento pesado é executado apenas quando o utilizador pede a função correspondente: OCR/Tesseract só é inicializado quando um comprovativo precisa de leitura; TTS, IA, yt-dlp e FFmpeg não ficam a processar em segundo plano; downloads simultâneos ficam limitados a um; a limpeza e a telemetria usam intervalos controlados.
+O processamento pesado é executado apenas quando o utilizador pede a função correspondente: OCR/Tesseract só é inicializado quando um comprovativo precisa de leitura; TTS, IA, yt-dlp e FFmpeg não ficam a processar em segundo plano; downloads e conversões ficam limitados a um processo simultâneo por defeito (máximo absoluto de dois), com fila de espera limitada a dez pedidos; a limpeza e a telemetria usam intervalos controlados. Quando a fila enche, o Bot responde com indisponibilidade temporária em vez de acumular tarefas e aumentar o consumo de memória.
 
-Estas optimizações reduzem picos, mas não garantem um valor fixo de CPU. O consumo real depende do tráfego, downloads, OCR, TTS, IA e ligação WhatsApp. É necessário medir no Wispbyte durante os testes.
+Estas optimizações reduzem picos, mas não garantem um valor fixo de CPU. O consumo real depende do tráfego, downloads, OCR, TTS, IA e ligação WhatsApp. Em alojamento limitado, mantém `DOWNLOAD_CONCURRENCY=1` e `DOWNLOAD_QUEUE_MAX_WAITING=10`; aumenta a concorrência apenas depois de medir CPU/RAM no servidor. É necessário medir no Wispbyte durante os testes.
 
 ## Testes e validação CI
 
