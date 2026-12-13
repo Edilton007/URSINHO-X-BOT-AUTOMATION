@@ -26,7 +26,9 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var txtSims: TextView
     private lateinit var txtSaldo: TextView
+    private lateinit var txtSaldoDetalhes: TextView
     private lateinit var txtLog: TextView
+    private lateinit var btnAtualizarSaldo: Button
     private lateinit var editUssd: EditText
     private lateinit var editRoteiro: EditText
     private lateinit var editMegas: EditText
@@ -89,7 +91,9 @@ class MainActivity : AppCompatActivity() {
 
         txtSims = findViewById(R.id.txtSims)
         txtSaldo = findViewById(R.id.txtSaldo)
+        txtSaldoDetalhes = findViewById(R.id.txtSaldoDetalhes)
         txtLog = findViewById(R.id.txtLog)
+        btnAtualizarSaldo = findViewById(R.id.btnAtualizarSaldo)
         editUssd = findViewById(R.id.editUssd)
         editRoteiro = findViewById(R.id.editRoteiro)
         editMegas = findViewById(R.id.editMegas)
@@ -100,7 +104,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnPedirPermissoes).setOnClickListener { pedirPermissoes() }
         findViewById<Button>(R.id.btnDetectarSims).setOnClickListener { detetarSims() }
-        findViewById<Button>(R.id.btnAtualizarSaldo).setOnClickListener { atualizarSaldoExibido() }
+        btnAtualizarSaldo.setOnClickListener { atualizarSaldoExibido() }
         findViewById<Button>(R.id.btnEnviarUssd).apply {
             isEnabled = false
             text = "USSD manual desativado"
@@ -219,6 +223,8 @@ class MainActivity : AppCompatActivity() {
 
         if (simsDetetados.isEmpty()) {
             txtSims.text = "Nenhum SIM detetado. Verifique se há SIMs inseridos e ativos."
+            txtSaldo.text = "Nenhum SIM disponível para consulta."
+            txtSaldoDetalhes.text = "A deteção dos cartões SIM não equivale a uma consulta de saldo. Insira/ative um SIM Vodacom e tente novamente."
             log("Deteção de SIM devolveu lista vazia.")
             return
         }
@@ -240,6 +246,12 @@ class MainActivity : AppCompatActivity() {
         } else {
             log("SIM Vodacom detetado para diagnóstico: slot ${simSelecionado!!.slotIndex + 1} (${simSelecionado!!.carrierName}). As tarefas operacionais continuam a usar exclusivamente o slot/subscriptionId escolhidos pelo Backend.")
         }
+        txtSaldo.text = if (simSelecionado == null) {
+            "Nenhum SIM Vodacom elegível para consulta."
+        } else {
+            "SIM Vodacom ${simSelecionado!!.slotIndex + 1} detetado · saldo ainda não consultado."
+        }
+        txtSaldoDetalhes.text = "Deteção concluída. Prima ‘Atualizar leitura de saldo’ para consultar *100#. O SIM Movitel pode ser apresentado, mas não é utilizado como substituto da linha Vodacom."
     }
 
     // ---------- Passo 3: API oficial (uma pergunta só) ----------
@@ -334,25 +346,69 @@ class MainActivity : AppCompatActivity() {
     private fun atualizarSaldoExibido() {
         val sim = simSelecionado
         if (sim == null) {
-            Toast.makeText(this, "Detete os SIMs primeiro (passo 2).", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Detete primeiro um SIM Vodacom (passo 2).", Toast.LENGTH_LONG).show()
             return
         }
         if (!servicoAcessibilidadeAtivo()) {
             Toast.makeText(this, "Ative o serviço de acessibilidade primeiro (passo 4).", Toast.LENGTH_LONG).show()
             return
         }
-        txtSaldo.text = "Consultando saldo..."
-        consultarSaldoInternet(sim) { saldoMB ->
-            txtSaldo.text = if (saldoMB != null) {
-                "Internet disponível: ${saldoMB}MB"
-            } else {
-                "Não foi possível ler o saldo agora."
+        if (UssdRoteiro.ativo) {
+            Toast.makeText(this, "Já existe uma sessão USSD em andamento. Aguarde que termine.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        btnAtualizarSaldo.isEnabled = false
+        txtSaldo.text = "A consultar *100# no SIM Vodacom " + (sim.slotIndex + 1) + "..."
+        txtSaldoDetalhes.text = "A aguardar a resposta da operadora. Esta leitura não inicia nenhuma transferência."
+        UssdOperacoes.consultarSaldoDetalhado(this, sim) { leitura ->
+            val historico = UssdRoteiro.obterHistorico()
+            val resumo = SaldoLeituraFormatter.formatar(leitura, historico)
+            runOnUiThread {
+                txtSaldo.text = resumo.estado
+                txtSaldoDetalhes.text = resumo.detalhes
+                btnAtualizarSaldo.isEnabled = true
+                if (leitura.saldoGeralMB != null || leitura.internetTransferivelMB != null) {
+                    sincronizarLeituraSaldo(sim, leitura)
+                } else {
+                    log("Consulta *100# terminou sem valores numéricos reconhecidos. A resposta original permanece visível; nenhum saldo foi inventado nem enviado como zero.")
+                }
             }
         }
     }
 
-    private fun consultarSaldoInternet(sim: SimInfo, callback: (Int?) -> Unit) {
-        UssdOperacoes.consultarSaldo(this, sim) { saldo -> runOnUiThread { callback(saldo) } }
+    /** Publica apenas valores reais reconhecidos no *100#; as restantes categorias ficam no texto original. */
+    private fun sincronizarLeituraSaldo(sim: SimInfo, leitura: LeituraSaldo) {
+        if (!ConfigStore.configurado(this)) {
+            log("Leitura *100# apresentada no Agent. Sincronização Backend não efectuada: dispositivo ainda não configurado.")
+            return
+        }
+
+        Thread {
+            val resultado = BackendClient.enviarStatusSim(
+                baseUrl = ConfigStore.servidor(this),
+                apiKey = ConfigStore.apiKey(this),
+                deviceId = ConfigStore.deviceId(this),
+                slot = sim.slotIndex,
+                operadora = sim.carrierName,
+                internetMB = leitura.saldoGeralMB,
+                subscriptionId = sim.subscriptionId,
+                saldoMT = null,
+                internetTransferivelMB = leitura.internetTransferivelMB
+            )
+            runOnUiThread {
+                when (resultado) {
+                    is BackendClient.Resultado.Sucesso -> {
+                        txtSaldo.text = txtSaldo.text.toString() + " · sincronizado com o Backend"
+                        log("Leitura *100# do SIM " + (sim.slotIndex + 1) + " sincronizada. Quota transferível só foi actualizada quando explicitamente identificada.")
+                    }
+                    is BackendClient.Resultado.Erro -> {
+                        txtSaldo.text = txtSaldo.text.toString() + " · sincronização pendente"
+                        log("A leitura local foi apresentada, mas não foi sincronizada com o Backend: " + resultado.mensagem)
+                    }
+                }
+            }
+        }.start()
     }
 
     // ---------- Passo 6: transferência direta (MB e destino) ----------
