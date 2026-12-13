@@ -1,4 +1,4 @@
-# URSINHO X BOT AUTOMATION — Android Agent 0.3.1
+# URSINHO X BOT AUTOMATION — Android Agent 0.3.2
 
 **✨ BY Edilton Ronaldo**
 
@@ -23,6 +23,7 @@ O Agent é o executor Android da plataforma. Ele deteta SIMs, publica telemetria
 ## Limites de segurança
 
 - A transferência manual e o envio livre de códigos USSD foram desativados na interface do Agent. A procura manual e o serviço em segundo plano delegam para o mesmo executor, evitando fluxos paralelos com regras diferentes. A transferência operacional só começa depois do claim aceite pelo Backend. A leitura de saldo antes é obrigatória; sem ela, o Agent não inicia a transferência e reporta evidência incompleta para revisão.
+- A consulta manual `*100#` apresenta o saldo geral de Internet e a quota mensal transferível em campos separados, além do texto original da operadora (SMS, bónus, crédito e Jackpot não são convertidos em MB). Quando o Device está configurado, os valores reconhecidos são sincronizados com `/sim-status`.
 - O Agent verifica que a SIM local tem o mesmo `slotIndex`, `subscriptionId`, operadora e `simId` da tarefa. Divergência bloqueia a operação; não há fallback para SIM1 ou SIM predefinida.
 - O classificador de texto USSD só retorna `true` para frases positivas explícitas, `false` para falhas explícitas e `null` para respostas ambíguas. O Backend valida o saldo antes/depois e mantém casos duvidosos em revisão.
 - Embora a instalação comece no Android API 24, esta versão só executa USSD quando consegue mapear inequivocamente `PhoneAccountHandle` para o `subscriptionId`. Em API inferior a 30, a implementação atual bloqueia a transferência se não puder provar a linha correta. Não declarar suporte universal a USSD multi-SIM em Android 7–10.
