@@ -55,6 +55,12 @@ class UssdAccessibilityService : AccessibilityService() {
         private val TEXTOS_BOTAO_CANCELAR = setOf(
             "cancelar", "cancel"
         )
+
+        // Aviso de progresso do Android: não é a resposta da operadora.
+        private val AVISO_EM_EXECUCAO = Regex(
+            "(c[óo]digo ussd em execu|a executar (o )?c[óo]digo ussd|ussd code running)",
+            RegexOption.IGNORE_CASE
+        )
     }
 
     // Evita processar o mesmo texto de diálogo várias vezes seguidas
@@ -88,6 +94,10 @@ class UssdAccessibilityService : AccessibilityService() {
         val textoDialogo = extrairTextoVisivel(root)
 
         if (textoDialogo.isBlank() || textoDialogo == ultimoTextoProcessado) return
+        // Esperar pela resposta real sem encerrar a sessão.
+        if (campoTexto == null && textoDialogo.length < 80 &&
+            AVISO_EM_EXECUCAO.containsMatchIn(textoDialogo)
+        ) return
         ultimoTextoProcessado = textoDialogo
 
         log("Ecrã USSD detetado:\n$textoDialogo")
