@@ -121,8 +121,11 @@ object UssdOperacoes {
     }
 
     /**
-     * Consulta a quota mensal transferível.
-     * Sem quota mensal explicitamente identificada, devolve null e bloqueia a operação.
+     * Leitura usada como evidência ANTES e DEPOIS de uma transferência.
+     * Usa a quota mensal transferível quando a resposta a identifica e, quando a
+     * resposta só traz "Internet: N MB" (caso real da Vodacom), usa esse total.
+     * Serve para medir a diferença entre as duas leituras; o Backend decide.
+     * Sem nenhum dos dois valores, devolve null e a operação fica bloqueada.
      */
     fun consultarSaldo(
         context: Context,
@@ -140,20 +143,16 @@ object UssdOperacoes {
         // Backend a sequência completa: saldo antes → transferência → saldo depois.
         if (!preservarHistorico) UssdRoteiro.limparHistorico()
         // *100# é o código operacional confirmado para consultar megas,
-        // SMS, bónus e Jackpot. Como a resposta contém várias categorias,
-        // só aceitamos uma quota de Internet explicitamente identificada como
-        // mensal e transferível. Não confundimos SMS, bónus ou Jackpot com MB.
-        // Se o texto não permitir identificar essa quota sem ambiguidade,
-        // devolvemos null e o Backend mantém a operação bloqueada/revisão.
+        // SMS, bónus e Jackpot. SMS, bónus e Jackpot nunca são convertidos em MB.
         val iniciado = UssdRoteiro.iniciarConsultaSaldo()
         if (!iniciado) {
             callback(null)
             return
         }
         UssdRoteiro.aoTerminar = {
-            val saldo = SaldoParser.extrairSaldoMensalTransferivelMB(
-                UssdRoteiro.obterHistorico()
-            )
+            val historico = UssdRoteiro.obterHistorico()
+            val saldo = SaldoParser.extrairSaldoMensalTransferivelMB(historico)
+                ?: SaldoParser.extrairSaldoMB(historico)
             callback(saldo)
         }
         discar(context, sim, VodacomUssdProtocol.CODIGO_CONSULTA_SALDO)
