@@ -9,8 +9,15 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-/** Envia ao Backend apenas os SMS "Recebeste" do remetente M-Pesa. */
+/**
+ * Envia ao Backend os SMS de recebimento de dinheiro (M-Pesa "Recebeste" e
+ * e-Mola "Recebeu"). O Backend decide pelo remetente e pelo formato; aqui só
+ * se filtra o que claramente não é um recebimento, para não enviar SMS pessoais.
+ */
 class SmsPagamentoReceiver : BroadcastReceiver() {
+
+    private val pareceRecebimento = Regex("(recebeste|recebeu)", RegexOption.IGNORE_CASE)
+    private val temValor = Regex("\\d\\s*MT\\b", RegexOption.IGNORE_CASE)
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
@@ -18,9 +25,8 @@ class SmsPagamentoReceiver : BroadcastReceiver() {
 
         val partes = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
         val remetente = partes.firstOrNull()?.originatingAddress ?: return
-        if (!remetente.replace("-", "").equals("mpesa", ignoreCase = true)) return
         val texto = partes.joinToString("") { it.messageBody ?: "" }
-        if (!texto.contains("Recebeste", ignoreCase = true)) return
+        if (!pareceRecebimento.containsMatchIn(texto) || !temValor.containsMatchIn(texto)) return
 
         val url = "${ConfigStore.servidor(context).trimEnd('/')}" +
             "/automation/device/${ConfigStore.deviceId(context)}/pagamento-sms"
