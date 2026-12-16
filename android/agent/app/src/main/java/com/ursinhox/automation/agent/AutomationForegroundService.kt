@@ -43,6 +43,18 @@ class AutomationForegroundService : Service() {
 
         private const val ESPERA_USSD_MS =
             4000L
+
+        // A operadora pode demorar a atualizar o saldo depois da transferência:
+        // se a leitura "depois" ainda for igual à de "antes", lê de novo.
+        private const val ESPERA_RELEITURA_MS =
+            25000L
+
+        private const val MAX_LEITURAS_DEPOIS =
+            3
+
+        // Rede de segurança: uma tarefa nunca deve bloquear o Agent para sempre.
+        private const val TEMPO_MAXIMO_TAREFA_MS =
+            8L * 60L * 1000L
     }
 
     private val handler =
@@ -52,6 +64,9 @@ class AutomationForegroundService : Service() {
 
     @Volatile
     private var executandoTarefa = false
+
+    @Volatile
+    private var inicioTarefaMs = 0L
 
     @Volatile
     private var telemetriaEmExecucao = false
@@ -167,6 +182,16 @@ class AutomationForegroundService : Service() {
 
         if (!servicoAtivo) {
             return
+        }
+
+        if (
+            executandoTarefa &&
+            System.currentTimeMillis() - inicioTarefaMs > TEMPO_MAXIMO_TAREFA_MS
+        ) {
+            executandoTarefa = false
+            atualizarNotificacao(
+                "Tarefa anterior sem resposta há mais de 8 min: libertada. O Backend mantém-na em revisão."
+            )
         }
 
         if (
@@ -326,6 +351,9 @@ class AutomationForegroundService : Service() {
                      * Não escolher SIM por conta própria.
                      */
 
+                    inicioTarefaMs =
+                        System.currentTimeMillis()
+
                     executandoTarefa =
                         true
 
@@ -424,7 +452,7 @@ class AutomationForegroundService : Service() {
                             )
 
                             executarTarefaCompleta(
-                                                                servidor =
+                                servidor =
                                     servidor,
 
                                 apiKey =
@@ -463,6 +491,53 @@ class AutomationForegroundService : Service() {
     /* ============================================================
        EXECUÇÃO REAL
     ============================================================ */
+
+    /**
+     * Lê a quota depois da transferência. Se a leitura falhar ou ainda for igual à de
+     * antes (a operadora demora a atualizar), espera e lê de novo, até 3 vezes.
+     * A decisão continua a ser do Backend.
+     */
+    private fun lerSaldoDepois(
+        sim: SimInfo,
+        saldoAntes: Int,
+        tentativa: Int,
+        aoTerminar: (Int?) -> Unit
+    ) {
+        UssdOperacoes.consultarSaldo(
+            this,
+            sim,
+            preservarHistorico = true
+        ) { saldo ->
+
+            val semMudanca =
+                saldo == null || saldo == saldoAntes
+
+            if (
+                !semMudanca ||
+                tentativa >= MAX_LEITURAS_DEPOIS ||
+                !servicoAtivo
+            ) {
+                aoTerminar(saldo)
+                return@consultarSaldo
+            }
+
+            atualizarNotificacao(
+                "Saldo ainda igual ao de antes. A reler daqui a ${ESPERA_RELEITURA_MS / 1000}s (leitura ${tentativa + 1}/$MAX_LEITURAS_DEPOIS)..."
+            )
+
+            handler.postDelayed(
+                {
+                    lerSaldoDepois(
+                        sim,
+                        saldoAntes,
+                        tentativa + 1,
+                        aoTerminar
+                    )
+                },
+                ESPERA_RELEITURA_MS
+            )
+        }
+    }
 
     private fun executarTarefaCompleta(
         servidor: String,
@@ -608,17 +683,17 @@ class AutomationForegroundService : Service() {
                         }
 
                         /*
-                         * 3. SALDO DEPOIS
+                         * 3. SALDO DEPOIS (com releituras se ainda não mudou)
                          */
 
                         atualizarNotificacao(
                             "SIM ${simAtual.slotIndex + 1} — a consultar quota mensal transferível DEPOIS..."
                         )
 
-                        UssdOperacoes.consultarSaldo(
-                            this,
+                        lerSaldoDepois(
                             simAtual,
-                            preservarHistorico = true
+                            saldoAntes,
+                            1
                         ) { saldoDepois ->
 
                             val logCompleto =
@@ -728,13 +803,6 @@ class AutomationForegroundService : Service() {
         }
     }
 
-    /**
-     * O texto da operadora é apenas informação complementar.
-     *
-     * Nunca é utilizado para decidir CONCLUÍDA.
-     *
-     * A decisão real pertence ao Backend através dos saldos.
-     */
     /* ============================================================
        TELEMETRIA
     ============================================================ */
@@ -1078,6 +1146,10 @@ class AutomationForegroundService : Service() {
     private fun atualizarNotificacao(
         texto: String
     ) {
+
+        if (!servicoAtivo) {
+            return
+        }
 
         val manager =
             getSystemService(
