@@ -1,13 +1,21 @@
 package com.ursinhox.automation.agent
 
+import android.os.Handler
+import android.os.Looper
 import java.text.Normalizer
 import java.util.Locale
 
 /**
  * Guarda respostas USSD previstas. Os roteiros operacionais exigem que o texto
  * visível corresponda ao passo esperado antes de enviar qualquer opção.
+ *
+ * Uma sessão USSD nunca pode ficar aberta para sempre: se a operadora não
+ * responder, um temporizador de segurança encerra-a e o fluxo segue com
+ * evidência em falta (o Backend envia a operação para revisão).
  */
 object UssdRoteiro {
+
+    private const val TEMPO_MAXIMO_SESSAO_MS = 90_000L
 
     data class Passo(
         val resposta: String,
@@ -31,6 +39,9 @@ object UssdRoteiro {
 
     private val fila: ArrayDeque<Passo> = ArrayDeque()
     private val historico = mutableListOf<String>()
+
+    private val principal = Handler(Looper.getMainLooper())
+    private var expirador: Runnable? = null
 
     var aoTerminar: (() -> Unit)? = null
 
@@ -78,7 +89,23 @@ object UssdRoteiro {
         aguardaOkAposCancelarPromocao = false
         geracaoSessao += 1L
         ativo = true
+        agendarExpiracao(geracaoSessao)
         return true
+    }
+
+    private fun agendarExpiracao(geracao: Long) {
+        expirador?.let { principal.removeCallbacks(it) }
+        val tarefa = Runnable {
+            if (ativo && geracaoSessao == geracao) {
+                registrar(
+                    "TEMPO ESGOTADO: a sessão USSD não terminou em ${TEMPO_MAXIMO_SESSAO_MS / 1000} s. " +
+                        "Encerrada pelo temporizador de segurança; a operação segue com evidência em falta."
+                )
+                parar()
+            }
+        }
+        expirador = tarefa
+        principal.postDelayed(tarefa, TEMPO_MAXIMO_SESSAO_MS)
     }
 
     /**
@@ -125,6 +152,8 @@ object UssdRoteiro {
     fun temProximoPasso(): Boolean = fila.isNotEmpty()
 
     fun parar() {
+        expirador?.let { principal.removeCallbacks(it) }
+        expirador = null
         fila.clear()
         ativo = false
         consultaSaldoAtiva = false
