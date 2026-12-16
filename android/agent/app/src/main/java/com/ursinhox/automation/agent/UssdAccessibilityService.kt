@@ -182,6 +182,15 @@ class UssdAccessibilityService : AccessibilityService() {
         } else {
             // Diálogo sem campo de texto e sem passos pendentes = resposta final da operadora.
             log("Resposta final da rede:\n$textoDialogo")
+            // Fecha o aviso final sem confirmar nada: VOLTAR cancela, nunca carrega em OK às cegas.
+            // Sem isto o diálogo ficava no ecrã e bloqueava a próxima sessão USSD.
+            if (campoTexto == null) {
+                try {
+                    performGlobalAction(GLOBAL_ACTION_BACK)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Não foi possível fechar o aviso final: ${e.message}")
+                }
+            }
             UssdRoteiro.parar()
         }
     }
