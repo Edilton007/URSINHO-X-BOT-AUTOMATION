@@ -47,7 +47,7 @@
 1a30c1e26d62e9c6a7adaae317d52e4ebaaa45c5a4c112423f71603a9f3e8f50  ./platform/src/database/autoresponderDb.js
 1a95d41f6d10cd9e29f79d0dc8d328012d7e33864859c99457175aeaa79c9872  ./docs/PLANO-DE-EXECUCAO-E-IMPLANTACAO-v1.1.1.md
 1b25749b68d7aecef2ca542a7e6ee9dee9e3f9c859fae4c5ede6c250185f7ad4  ./platform/src/services/translationService.js
-1bdc8b3fa3d00d0c382fa03d5116126372acab4ae7882bbaf26d513f2c0fcaa3  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdRoteiro.kt
+a1e86048bb947a57554d7aaacedf59121a45039b22853c154664fb448ed5a529  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdRoteiro.kt
 1cdc2d0fb19a9803c5e216d98fb432a6f34a7b427015261a9b9083649c79fc60  ./platform/src/services/automationBridgeService.js
 1ced2a4fb8ea57f3fb9e2ca633357b389eb438486de78828493809902b7487ae  ./platform/src/commands/main/limpeza.js
 1d29030cb1b43aac78465312b2cacf19290879dd5dfdc7124a9b4b08b5f9e354  ./platform/test/storefront-checkout-ui.test.js
@@ -106,7 +106,7 @@ e7d565a92a8d2ba6210635cb0c790b83cb57e578035919b06881fad2561eda9f  ./platform/mas
 c4d4ed74ecc71c946ea912d0519208f36b35737aaf324fa7cfe2425bfcf2a5b8  ./platform/.env.example
 40b0fe1cdc3c20e782b2cf8504f49aab010823da7e2c156f97fa22ae75b2dc5f  ./android/tenant-app/build.gradle.kts
 418c6d8e7607ad14f5d16f5b9d172af820ccb0480e4a2b330b4e845cd9f2e879  ./platform/scripts/backup-kv.js
-d09f3eb8c69f8f4aa22de97de8c4dc56dfff062bdb9c5706e3e686dc6e0e2b7f  ./android/agent/app/build.gradle.kts
+22de54ed509c85455c5835e228b20c5fba6052a2fbfb255088ddd419012853cb  ./android/agent/app/build.gradle.kts
 42fab1f017aedab69b92bdecc01bbb11166cd3b177575612ee860f8e2825ece0  ./platform/por.traineddata
 439e462920af465f99143bbff5c8eceb518ca9bdfc6e8830301c9fc7f319859a  ./platform/src/services/weatherService.js
 43e38dd9e0b839a30358f016a1062df54e77591d3c0cddc5642756f76af910d5  ./platform/src/commands/admin/antisticker.js
@@ -188,7 +188,7 @@ fe79710ac5b074b4fdda68d400c042f6f2e7ab224a3e3528e1811d671870df20  ./platform/src
 78349ee95c94fd7d67b396c41316181b86f651137c64c404feb4f6bd00663343  ./platform/src/services/conversationSummaryService.js
 78c0411ad2154e0cccb3bafaa3d69f75d45231fa54017abef9edde97252e70b5  ./platform/src/lib/interactiveMenu.js.carousel-working
 79722410c1f6572e627725657fbb4d706f39dd4fda8c4ca96026335113d491d0  ./platform/src/services/groqService.js
-798f77492005e6ca10543952263885a0b0aa6c9b77bff9fe0bf6b25e53c0e3a8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdOperacoes.kt
+a0c638775e1b3005817972fa77db124881972154897646523a30b1c6902d0a69  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdOperacoes.kt
 79aff2883afbedf3faaf222e3e9db9510c4759d49795c645c9a57384f8b1017b  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/SimManager.kt
 79cff1a90539fe26d5ccb117a98f75f667422990b4405edbc69fd18b2526829c  ./platform/src/commands/admin/limpar.js
 7a26a2fda8c6a3fea9f78f88f22bbdb260781170f5396c07236f7b853b8fcac3  ./platform/src/services/publicSiteConfigService.js
@@ -197,12 +197,12 @@ fe79710ac5b074b4fdda68d400c042f6f2e7ab224a3e3528e1811d671870df20  ./platform/src
 7c183a3a81a2a7fb8424b5785f4e67664dd72ad7d02792e6e1a0dbb49a82fa0e  ./platform/src/commands/jogos/dado.js
 7fa87de27f2256eea697b1c9ebc5ba7d0223c2b0298db6157e70a9b1e021d83e  ./platform/src/commands/admin/antistatus.js
 8041da7ed9582d4b5d33d48dfdbb3a05511bcb88a771808b703b3cb4c084af9f  ./platform/src/commands/jogos/beijar.js
-a07e3f5a0b5432242b7e3feb290da0ace2a62f4f7cdcc7a37b540a29bc94a7a8  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
+7ee2d7e959763a8c593a6aa3529c3793ca3f4f6ce7371c2ddb916aac86b0b553  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/VodacomUssdProtocolTest.kt
 82b16d2ae0b0dd4fb07b6668c994af7069110737821644b12bb6d905ae40cc70  ./android/agent/app/src/main/res/drawable/bg_hero.xml
-8477a89f6c04e7c9b496be21b5bc27b0630cdb2ea7a74e4506150b4a9cca6bfe  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdRoteiroTest.kt
+41fb826b7f0437e0f2bebf61b28dd559748f6589730c9a8ef4d57a18833fe724  ./android/agent/app/src/test/java/com/ursinhox/automation/agent/UssdRoteiroTest.kt
 856b3829d9e28662bc89b8d147958b056f28f8ac83eac06daa374139af605aba  ./platform/src/commands/main/menudono.js
 85a5b9d38bed1c3ff9a248bbe12d4458a8c8b45a8870774625ed94e954d15cd0  ./platform/src/core/events/connection.js
-972897134bccfaf99b638e2926b82a6147b71d9657397b3e1729f132638a91b8  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/AutomationForegroundService.kt
+89849ec6095e40af9811ddfbba13f4c139f67604233897615b6806404ddd9f82  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/AutomationForegroundService.kt
 85b817453d8a8cf7510659d0f80b9960c398252f533bc1fa1f3dc88ff7de0769  ./platform/src/services/cobaltService.js
 85f5ed8e5c23109b9757fa3052aeed6940b088e2edce71f7a17fe810b8b9856d  ./platform/test/agent-native-navigation.test.js
 870b9f85122e3e0d706ddfa5c92998466ab1910bba0135982d1050919b17f0d4  ./platform/site/termos.html
@@ -245,7 +245,7 @@ b4ee60f53d33b64523a03ffbb01e36b29b47b5846dc2f30b61522e6818f3a5f0  ./platform/scr
 3ec260a278b3284d725de4eac3d848b285403f784693c242abfa81bf38069ab7  ./platform/src/services/menuMedia.js
 9a5f15c81d73b3b1263fb55e2440bc9d858a3e0cd1707e1ab9625fefd90a8f7e  ./platform/src/commands/admin/compras.js
 9a92e17ea2f60c4907bdf2176db7f2c87ae34175bfdac5cf71a34369048cfe85  ./platform/test/public-site-config.test.js
-9aff61bd66a603516dc1013f5b5172dad5a422f1a12568892a78f2ca33e837ef  ./android/agent/app/src/main/AndroidManifest.xml
+cbffdea6fab8ce7a413e30a9d7305e0ec582e4fbcedd02ce8a0fda51960a6ed6  ./android/agent/app/src/main/AndroidManifest.xml
 9ba1453ad0aaad60c28b29a61e9f5ecd4b0bc160a2db26e2c252dda81ac1e086  ./platform/src/services/vendaIAService.js
 b34066ac0264da55db47b17ffcc70e519a562e6ea1a3f11c54477832388363fa  ./platform/scripts/verify-sha256-manifest.js
 9d0e0fef33a8a11cafce9aab7b13bcc5480e77ddb67d023975b6b592c51b8931  ./platform/src/commands/admin/delconta.js
@@ -343,7 +343,7 @@ db012400e45ca5be2392eed7adb524470d008cd7f78321a9e7ef960869bac8a1  ./platform/src
 db50595689bb651de318895e27ef0074c0aa2f196161fef4a004bc5edef841d0  ./platform/src/commands/main/postarcanal.js
 db5fd75f6325608d6f852a71a77ba92f2ea09be3f361ff1c903ff98c1cd960d9  ./platform/src/commands/admin/addemola.js
 dc8669bb7ee54883de9c62ab68aa90e7fa8fb8fec81e50255d170ca412b20581  ./platform/test/master-mobile-cards.test.js
-df02b775eaccb3c8d9f8928fdc7d43dbf5fc2a8ebedf9b6ee65a0a5461c397df  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdAccessibilityService.kt
+5c24708ffc86587872029a07c0f8f064fe0913b6543b247218be857a6f93e215  ./android/agent/app/src/main/java/com/ursinhox/automation/agent/UssdAccessibilityService.kt
 df5b22dd903e9e9b5afb0dd075677178aabf035f4cc744f5d370009c477bd37d  ./platform/src/index.js
 dfb6c6210e089425a36f6761e13da05d4c80457643f7c90a919057adc4923867  ./platform/src/services/aiRules.js
 e0fdcaf59ad0121dff04f77997e833913ccf2636d78288bbc212c183ca3b6ae5  ./platform/test/whatsapp-order-binding.test.js
