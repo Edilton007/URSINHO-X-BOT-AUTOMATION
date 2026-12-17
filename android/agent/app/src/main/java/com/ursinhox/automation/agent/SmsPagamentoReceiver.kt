@@ -8,7 +8,7 @@ import kotlin.concurrent.thread
 
 /**
  * Caminho rápido: reage ao SMS no momento em que chega. Se falhar, o leitor da
- * caixa de SMS (SmsInboxScanner) apanha a mensagem mais tarde.
+ * caixa de SMS (SmsInboxScanner) e o leitor de notificações apanham a mensagem.
  */
 class SmsPagamentoReceiver : BroadcastReceiver() {
 
@@ -24,7 +24,7 @@ class SmsPagamentoReceiver : BroadcastReceiver() {
         thread {
             try {
                 for (tentativa in 1..3) {
-                    if (SmsPagamentoEnvio.enviar(context, remetente, texto)) break
+                    if (SmsPagamentoEnvio.enviar(context, remetente, texto, "SMS_DIRETO")) break
                     Thread.sleep(1500)
                 }
             } finally {

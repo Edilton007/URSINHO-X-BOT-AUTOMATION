@@ -19,7 +19,7 @@ object SmsPagamentoEnvio {
         pareceRecebimento.containsMatchIn(texto) && temValor.containsMatchIn(texto)
 
     /** true quando o Backend respondeu (aceitou, ou recusou por formato/remetente). */
-    fun enviar(context: Context, remetente: String, texto: String): Boolean {
+    fun enviar(context: Context, remetente: String, texto: String, origem: String = "SMS"): Boolean {
         if (!ConfigStore.configurado(context)) return false
 
         val url = "${ConfigStore.servidor(context).trimEnd('/')}" +
@@ -37,8 +37,10 @@ object SmsPagamentoEnvio {
             c.outputStream.use { it.write(corpo.toByteArray()) }
             val codigo = c.responseCode
             c.disconnect()
+            SmsEstado.registarEnvio(context, origem, codigo)
             codigo in 200..299 || codigo == 422
         } catch (e: Exception) {
+            SmsEstado.registarEnvio(context, origem, -1)
             false
         }
     }

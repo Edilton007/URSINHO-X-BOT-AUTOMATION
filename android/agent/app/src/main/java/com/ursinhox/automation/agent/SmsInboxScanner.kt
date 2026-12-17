@@ -26,7 +26,10 @@ object SmsInboxScanner {
         if (!ConfigStore.configurado(context)) return
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS)
             != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            SmsEstado.registarVarredura(context, semPermissao = true)
+            return
+        }
 
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val agora = System.currentTimeMillis()
@@ -53,7 +56,7 @@ object SmsInboxScanner {
                 val chave = "${c.getLong(iData)}|${corpo.hashCode()}"
                 if (jaEnviados.contains(chave)) continue
 
-                if (SmsPagamentoEnvio.enviar(context, endereco, corpo)) {
+                if (SmsPagamentoEnvio.enviar(context, endereco, corpo, "CAIXA_SMS")) {
                     jaEnviados.add(chave)
                     if (jaEnviados.size > 500) jaEnviados.remove(jaEnviados.first())
                 } else {
@@ -62,6 +65,7 @@ object SmsInboxScanner {
             }
         }
 
+        SmsEstado.registarVarredura(context, semPermissao = false)
         if (tudoRespondido) prefs.edit().putLong(CHAVE_ULTIMA, agora).apply()
     }
 }
