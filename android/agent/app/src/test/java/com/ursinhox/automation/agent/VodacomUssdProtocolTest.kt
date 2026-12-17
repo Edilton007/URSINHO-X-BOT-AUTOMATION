@@ -1,11 +1,26 @@
 package com.ursinhox.automation.agent
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.LooperMode
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+@LooperMode(LooperMode.Mode.PAUSED)
 class VodacomUssdProtocolTest {
+
+    @After
+    fun limparEstadoRoteiro() {
+        UssdRoteiro.aoTerminar = null
+        if (UssdRoteiro.ativo) UssdRoteiro.parar()
+        UssdRoteiro.limparHistorico()
+    }
 
     @Test
     fun usaCodigoOficialDeConsultaDeSaldos() {
