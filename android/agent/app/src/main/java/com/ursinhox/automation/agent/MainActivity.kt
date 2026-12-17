@@ -20,6 +20,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
@@ -39,6 +40,7 @@ class MainActivity : AppCompatActivity() {
 
     private var simsDetetados: List<SimInfo> = emptyList()
     private var simSelecionado: SimInfo? = null
+    private var ultimoResumoPagamentos: String = ""
 
     private val permissoesNecessarias: Array<String>
         get() {
@@ -52,6 +54,14 @@ class MainActivity : AppCompatActivity() {
             }
             return base.toTypedArray()
         }
+
+    // Leitura dos pagamentos M-Pesa e e-Mola. Pedidas no mesmo botão, mas a falta delas
+    // não bloqueia a deteção de SIM nem as transferências.
+    private val permissoesSms: Array<String> =
+        arrayOf(
+            Manifest.permission.RECEIVE_SMS,
+            Manifest.permission.READ_SMS
+        )
 
     // Recebe os logs do serviço de acessibilidade (deteção de menu + respostas enviadas).
     private val receptorLogAcessibilidade = object : BroadcastReceiver() {
@@ -147,6 +157,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Mostra, sem repetir, se a leitura dos pagamentos está mesmo a funcionar.
+        val resumo = resumoLeituraPagamentos()
+        if (resumo != ultimoResumoPagamentos) {
+            ultimoResumoPagamentos = resumo
+            log(resumo)
+        }
+    }
+
     override fun onStop() {
         super.onStop()
         runCatching { unregisterReceiver(receptorLogAcessibilidade) }
@@ -197,20 +217,54 @@ class MainActivity : AppCompatActivity() {
     // ---------- Permissões ----------
 
     private fun pedirPermissoes() {
-        val faltando = permissoesNecessarias.filter {
+        val faltando = (permissoesNecessarias + permissoesSms).filter {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (faltando.isEmpty()) {
             log("Todas as permissões já concedidas.")
+            abrirAcessoNotificacoesSeFaltar()
             return
         }
         ActivityCompat.requestPermissions(this, faltando.toTypedArray(), 100)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 100) {
+            log(resumoLeituraPagamentos())
+            abrirAcessoNotificacoesSeFaltar()
+        }
     }
 
     private fun temTodasPermissoes(): Boolean =
         permissoesNecessarias.all {
             ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
         }
+
+    private fun temPermissoesSms(): Boolean =
+        permissoesSms.all {
+            ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+        }
+
+    private fun leitorNotificacoesAtivo(): Boolean =
+        NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+
+    private fun resumoLeituraPagamentos(): String =
+        "Leitura de pagamentos M-Pesa/e-Mola: SMS ${if (temPermissoesSms()) "permitido" else "SEM PERMISSÃO"} · " +
+            "notificações ${if (leitorNotificacoesAtivo()) "ativas" else "desativadas"}.\n${SmsEstado.resumo(this)}"
+
+    private fun abrirAcessoNotificacoesSeFaltar() {
+        if (leitorNotificacoesAtivo()) return
+        log(
+            "Para ler também as notificações de M-Pesa e e-Mola, ative o 'Ursinho X' no ecrã que vai abrir. " +
+                "Se o Android bloquear, volte às informações da app, toque em ⋮ e escolha 'Permitir definições restritas'."
+        )
+        runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+    }
 
     // ---------- Deteção de SIM ----------
 
