@@ -179,7 +179,7 @@ function processarCompraComCarteira({
         operationIds: fulfillment.operationIds || [],
         idempotente: false,
         saldoAnteriorCentavos: availableBefore,
-        custoCentavos,
+        custoCentavos: costCentavos,
         saldo: currentWallet?.saldo || wallet.saldo
     };
 }
