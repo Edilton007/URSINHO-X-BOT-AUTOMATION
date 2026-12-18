@@ -54,7 +54,6 @@ test("arranque regista comandos do Bot V2, dono e administradores", () => {
   assert.ok(ownerCount >= 17, "todos os comandos do dono devem estar disponíveis");
   assert.ok(adminCount >= 51, "todas as categorias de comandos administrativos devem estar disponíveis");
 
-  const loaderPath = path.join(projectRoot, "src/core/commandLoader.js");
   const permissionCheck = [
     "const { loadCommands } = require(" + JSON.stringify(loaderPath) + ");",
     "const loaded = loadCommands();",
