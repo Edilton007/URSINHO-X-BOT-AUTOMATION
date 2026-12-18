@@ -27,6 +27,7 @@ const orderFulfillmentService = require("../services/orderFulfillmentService");
 const customerIdentityService = require("../services/customerIdentityService");
 const salesService = require("../../services/salesService");
 const whatsappPaymentReviewService = require("../services/whatsappPaymentReviewService");
+const walletService = require("../services/walletService");
 
 router.use("/:tenantId", autenticarTenant);
 
@@ -216,6 +217,19 @@ router.get("/:tenantId/pedidos", (req, res) => {
 
 // Gestão da loja pública do tenant. O tenantId vem da rota autenticada;
 // nunca é aceite do corpo do pedido.
+// Extrato e saldos de carteira, sempre limitados ao Tenant autenticado.
+router.get("/:tenantId/carteiras", (req, res) => {
+    const result = walletService.listarClientesDoTenant(req.params.tenantId);
+    if (result.error) return res.status(404).json({ ok: false, error: result.error });
+    res.json(result);
+});
+
+router.get("/:tenantId/carteiras/:customerId", (req, res) => {
+    const result = walletService.consultarCarteira(req.params.tenantId, req.params.customerId);
+    if (result.error) return res.status(404).json({ ok: false, error: result.error });
+    res.json(result);
+});
+
 const storefrontService = require("../services/storefrontService");
 
 router.get("/:tenantId/storefront", (req, res) => {
