@@ -1,4 +1,5 @@
 const fs = require("fs");
+const crypto = require("crypto");
 
 const { react } = require("./lib/reactions");
 
@@ -115,6 +116,7 @@ const customerIdentityService = require("./automation/services/customerIdentityS
 const whatsappPackageAmountMatchService = require("./automation/services/whatsappPackageAmountMatchService");
 const storefrontService = require("./automation/services/storefrontService");
 const smartSalesIntentService = require("./services/smartSalesIntentService");
+const whatsappWalletCheckoutService = require("./automation/services/whatsappWalletCheckoutService");
 
 /* ============================================================
    NÚMERO DO CLIENTE — PAGAMENTO PENDENTE
@@ -1657,15 +1659,49 @@ ${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMat
                                 await reply("A quantidade deve estar entre 100 MB e 10 GB.");
                                 return;
                             }
-                            const checkout = automationBridge.obterCheckoutGrupo({
+                            const matchingProducts = products.filter(product =>
+                                Number(product.quantidadeMB) === intent.quantidadeMB
+                            );
+                            if (matchingProducts.length !== 1) {
+                                await reply(matchingProducts.length
+                                    ? "⚠️ Existem vários pacotes com esta quantidade. O administrador deve corrigir o catálogo antes da compra."
+                                    : "⚠️ Não existe um pacote activo com essa quantidade.\n\nPacotes disponíveis:\n" + formatCatalog(products));
+                                return;
+                            }
+                            const selectedProduct = matchingProducts[0];
+                            const messageId = String(m?.key?.id || (sender + ":" + String(m?.messageTimestamp || Date.now())));
+                            const idempotencyKey = "WA-" + crypto.createHash("sha256")
+                                .update(chat + "|" + sender + "|" + messageId)
+                                .digest("hex");
+
+                            const walletPurchase = whatsappWalletCheckoutService.processarCompraComCarteira({
                                 groupId: chat,
-                                megas: intent.quantidadeMB
+                                sender,
+                                pushName,
+                                destino: intent.destino,
+                                productId: selectedProduct.id,
+                                idempotencyKey
                             });
-                            if (!checkout.ok) {
-                                const suggestions = formatCatalog(products);
-                                await reply("⚠️ *NÃO FOI POSSÍVEL PREPARAR O PEDIDO*\n" +
-                                    (checkout.error || "Pacote ou forma de pagamento indisponível.") +
-                                    (suggestions ? "\n\nPacotes disponíveis:\n" + suggestions : ""));
+                            if (walletPurchase.ok) {
+                                const saldoAtual = walletPurchase.saldo || {};
+                                await reply((walletPurchase.status === "CONCLUIDO"
+                                    ? "✅ *COMPRA CONCLUÍDA COM CARTEIRA*"
+                                    : "🟡 *COMPRA REGISTADA COM CARTEIRA*") +
+                                    "\n━━━━━━━━━━━━━━━━━━\n" +
+                                    "📦 Pacote: *" + selectedProduct.nome + "*\n" +
+                                    "📞 Destino: *" + intent.destino + "*\n" +
+                                    "💰 Custo: *" + money(selectedProduct.precoMT) + "*\n" +
+                                    "💳 Saldo disponível: *" + money(Number(saldoAtual.disponivelCentavos || 0) / 100) + "*\n" +
+                                    "🔒 Saldo reservado: *" + money(Number(saldoAtual.reservadoCentavos || 0) / 100) + "*\n" +
+                                    "🆔 Pedido: *" + walletPurchase.orderId + "*\n" +
+                                    "📌 Estado: *" + walletPurchase.status + "*\n" +
+                                    "\nA conclusão só será anunciada depois da evidência do Agent e validação do Backend.");
+                                return;
+                            }
+                            if (!["SALDO_INSUFICIENTE", "CARTEIRA_NAO_ASSOCIADA"].includes(walletPurchase.status)) {
+                                await reply("⚠️ *COMPRA NÃO INICIADA*\n" +
+                                    (walletPurchase.error || "Não foi possível validar a carteira/capacidade.") +
+                                    "\nNenhum pagamento externo deve ser feito até a situação ser esclarecida.");
                                 return;
                             }
 
@@ -1681,7 +1717,29 @@ ${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMat
                                 return;
                             }
 
-                            const created = criarPedidoAutomationPendente(chat, {
+                            const checkout = automationBridge.obterCheckoutGrupo({
+                                groupId: chat,
+                                megas: intent.quantidadeMB
+                            });
+                            if (!checkout.ok) {
+                                await reply("⚠️ *NÃO FOI POSSÍVEL PREPARAR O PEDIDO*\n" +
+                                    (checkout.error || "Forma de pagamento indisponível."));
+                                return;
+                            }
+                            const externalMethods = checkout.metodosPagamento.filter(method =>
+                                String(method.tipo || "").toUpperCase() !== "CARTEIRA_INTERNA"
+                            );
+                            if (!externalMethods.length) {
+                                const shortage = walletPurchase.status === "SALDO_INSUFICIENTE"
+                                    ? "\nSaldo disponível: " + money(walletPurchase.saldoCentavos / 100) +
+                                      "\nFalta: " + money(walletPurchase.faltaCentavos / 100)
+                                    : "";
+                                await reply("⚠️ Não há forma de pagamento externa activa e a carteira não tem saldo suficiente." +
+                                    shortage + "\nContacta o administrador para regularizar a carteira ou os métodos de pagamento.");
+                                return;
+                            }
+
+                                                        const created = criarPedidoAutomationPendente(chat, {
                                 sender,
                                 recipientNumber: intent.destino,
                                 megas: intent.quantidadeMB,
@@ -1690,14 +1748,14 @@ ${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMat
                                 productName: checkout.produto.nome,
                                 productCategory: checkout.produto.categoria,
                                 validityDays: checkout.produto.validadeDias,
-                                paymentMethods: checkout.metodosPagamento
+                                paymentMethods: externalMethods
                             });
                             if (created.error) {
                                 await reply("⚠️ " + created.error);
                                 return;
                             }
 
-                            const methodsText = checkout.metodosPagamento.map(method =>
+                            const methodsText = externalMethods.map(method =>
                                 "• *" + method.nome + "*\n  Número/conta: *" + method.conta + "*" +
                                 (method.titular ? "\n  Titular: " + method.titular : "") +
                                 (method.instrucoes ? "\n  " + method.instrucoes : "")
