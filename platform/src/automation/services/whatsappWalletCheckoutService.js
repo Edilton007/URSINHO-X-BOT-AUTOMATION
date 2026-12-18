@@ -42,11 +42,11 @@ function processarCompraComCarteira({
         .find(item => item.id === String(productId || "") && item.ativo === true);
     if (!product) return { ok: false, status: "PACOTE_INDISPONIVEL", code: "PACKAGE_NOT_AVAILABLE" };
 
-    const destination = String(destino || "").replace(/D/g, "");
+    const destination = String(destino || "").replace(/\D/g, "");
     const local = destination.startsWith("258") && destination.length === 12
         ? destination.slice(3)
         : destination;
-    if (!/^(84|85)d{7}$/.test(local)) {
+    if (!/^(84|85)\d{7}$/.test(local)) {
         return { ok: false, status: "DESTINO_INVALIDO", code: "INVALID_VODACOM_DESTINATION" };
     }
 
@@ -92,7 +92,7 @@ function processarCompraComCarteira({
     );
     if (existing) {
         const same = existing.customerId === customerId &&
-            String(existing.destino || existing.telefone || "").replace(/D/g, "").endsWith(local) &&
+            String(existing.destino || existing.telefone || "").replace(/\D/g, "").endsWith(local) &&
             Array.isArray(existing.items) &&
             existing.items.length === 1 &&
             existing.items[0].productId === product.id;
