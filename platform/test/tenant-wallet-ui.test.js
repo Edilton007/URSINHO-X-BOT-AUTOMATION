@@ -11,7 +11,9 @@ test("Tenant App apresenta carteiras e extratos via API do Tenant",()=>{
  assert.match(html,/\/carteiras/);
  assert.match(html,/openWalletStatement/);
  assert.match(html,/walletAvailableTotal/);
- const script=html.match(/<script>([\\s\\S]*?)<\\/script>/);
- assert.ok(script,"Tenant panel script exists");
- assert.doesNotThrow(()=>new vm.Script(script[1]),"Tenant panel JavaScript must parse");
+ const scriptStart=html.indexOf("<script");
+ const scriptBodyStart=html.indexOf(">",scriptStart)+1;
+ const scriptEnd=html.lastIndexOf("</script>");
+ assert.ok(scriptStart>=0&&scriptEnd>scriptBodyStart,"Tenant panel script exists");
+ assert.doesNotThrow(()=>new vm.Script(html.slice(scriptBodyStart,scriptEnd)),"Tenant panel JavaScript must parse");
 });
