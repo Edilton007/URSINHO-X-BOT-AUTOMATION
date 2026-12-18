@@ -80,6 +80,26 @@ module.exports = {
             : saldoAtual - Math.round(valor * 100);
         const mt = centavos => (centavos / 100).toFixed(2);
 
+        const confirmationMessage =
+            "✅ *DEPÓSITO CONFIRMADO COM SUCESSO*\n" +
+            "━━━━━━━━━━━━━━━━━━\n" +
+            "💰 Saldo anterior: *" + mt(saldoAnterior) + " MT*\n" +
+            "➕ Depósito: *" + mt(Math.round(valor * 100)) + " MT*\n" +
+            "🏦 Total disponível: *" + mt(saldoAtual) + " MT*\n" +
+            "🧾 Referência: *" + referencia + "*\n" +
+            "━━━━━━━━━━━━━━━━━━\n" +
+            "_✨ URSINHO X BOT AUTOMATION · Movimento registado no ledger._";
+
+        let customerNotified = false;
+        if (!resultado.repetido) {
+            try {
+                await sock.sendMessage(numero + "@s.whatsapp.net", { text: confirmationMessage });
+                customerNotified = true;
+            } catch (error) {
+                console.warn("[DEPOSITAR] Crédito registado, mas não foi possível notificar o cliente:", error?.message || error);
+            }
+        }
+
         return ctx.reply(
             (resultado.repetido ? "⚠️ *REFERÊNCIA JÁ PROCESSADA*\n" : "✅ *DEPÓSITO CONFIRMADO*\n") +
             "━━━━━━━━━━━━━━━━━━\n" +
@@ -90,7 +110,10 @@ module.exports = {
             "➕ Depósito: *" + mt(Math.round(valor * 100)) + " MT*\n" +
             "🏦 Saldo disponível: *" + mt(saldoAtual) + " MT*\n" +
             "━━━━━━━━━━━━━━━━━━\n" +
-            "_URSINHO X BOT AUTOMATION · Movimento registado no ledger._"
+            (resultado.repetido ? "Referência já contabilizada; não foi criado novo crédito." :
+                customerNotified ? "Cliente notificado por mensagem privada." :
+                "Crédito registado, mas a notificação privada não foi entregue.") +
+            "\n_URSINHO X BOT AUTOMATION · Movimento registado no ledger._"
         );
     }
 };
