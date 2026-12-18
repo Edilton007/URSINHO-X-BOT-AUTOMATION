@@ -13,7 +13,7 @@ process.env.AUTOMATION_BACKUP_INTERVAL_MIN = "99999";
 const tenants = require("../src/automation/services/tenantService");
 const identity = require("../src/automation/services/customerIdentityService");
 const storefront = require("../src/automation/services/storefrontService");
-const bridge = require("../src/services/automationBridgeService");
+const whatsappPackageMatcher = require("../src/automation/services/whatsappPackageAmountMatchService");
 
 let sequence = 0;
 
@@ -76,7 +76,7 @@ test("identifica pacote único por preço exacto em centavos sem debitar", () =>
         quantidadeMB: 10240
     });
 
-    const result = bridge.identificarPacotesPorValor({
+    const result = whatsappPackageMatcher.identificarPacotesPorValor({
         groupId: fixture.groupId,
         valorMT: "350,00"
     });
@@ -104,7 +104,7 @@ test("não escolhe automaticamente quando dois pacotes têm o mesmo preço", () 
         quantidadeMB: 6144
     });
 
-    const result = bridge.identificarPacotesPorValor({
+    const result = whatsappPackageMatcher.identificarPacotesPorValor({
         groupId: fixture.groupId,
         valorMT: 175
     });
@@ -139,7 +139,7 @@ test("sem correspondência exacta apresenta alternativas e informa diferença se
         ativo: false
     });
 
-    const result = bridge.identificarPacotesPorValor({
+    const result = whatsappPackageMatcher.identificarPacotesPorValor({
         groupId: fixture.groupId,
         valorMT: 100,
         limiteAlternativas: 2
@@ -171,7 +171,7 @@ test("o catálogo é isolado por Tenant e ignora grupos não associados", () => 
         quantidadeMB: 8192
     });
 
-    const result = bridge.identificarPacotesPorValor({
+    const result = whatsappPackageMatcher.identificarPacotesPorValor({
         groupId: first.groupId,
         valorMT: 250
     });
@@ -180,7 +180,7 @@ test("o catálogo é isolado por Tenant e ignora grupos não associados", () => 
     assert.equal(result.correspondencias.length, 1);
     assert.equal(result.correspondencias[0].id, ownProduct.id);
 
-    const unknownGroup = bridge.identificarPacotesPorValor({
+    const unknownGroup = whatsappPackageMatcher.identificarPacotesPorValor({
         groupId: "123456789-999999999@g.us",
         valorMT: 250
     });
@@ -196,14 +196,14 @@ test("recusa valores inválidos e não interpreta preço aproximado como corresp
         quantidadeMB: 10240
     });
 
-    const invalid = bridge.identificarPacotesPorValor({
+    const invalid = whatsappPackageMatcher.identificarPacotesPorValor({
         groupId: fixture.groupId,
         valorMT: 0
     });
     assert.equal(invalid.ok, false);
     assert.equal(invalid.code, "PAYMENT_AMOUNT_INVALID");
 
-    const near = bridge.identificarPacotesPorValor({
+    const near = whatsappPackageMatcher.identificarPacotesPorValor({
         groupId: fixture.groupId,
         valorMT: 349.99
     });

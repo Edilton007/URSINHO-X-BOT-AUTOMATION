@@ -7,7 +7,6 @@ const operationService = require("../automation/services/operationService");
 const customerIdentityService = require("../automation/services/customerIdentityService");
 const salesService = require("./salesService");
 const storefrontService = require("../automation/services/storefrontService");
-const packageAmountMatchService = require("../automation/services/packageAmountMatchService");
 
 const TRACK_FILE = process.env.AUTOMATION_ORDERS_FILE
     ? path.resolve(process.env.AUTOMATION_ORDERS_FILE)
@@ -551,49 +550,10 @@ function startAutomationMonitor(sock) {
     console.log(`[AUTOMATION] Monitor ligado (${interval} ms).`);
 }
 
-
-/**
- * Resolve o catálogo do Tenant associado ao grupo e procura pacotes
- * com preço exactamente igual ao valor recebido. Nunca debita carteira
- * nem cria uma operação; a confirmação do cliente continua obrigatória.
- */
-function identificarPacotesPorValor({ groupId, valorMT, limiteAlternativas = 5 } = {}) {
-    if (!groupId || !String(groupId).endsWith("@g.us")) {
-        return {
-            ok: false,
-            code: "GROUP_INVALID",
-            error: "Grupo WhatsApp inválido."
-        };
-    }
-
-    const mapping = getGroupMapping(groupId);
-    if (!mapping) {
-        return {
-            ok: false,
-            code: "GROUP_NOT_LINKED",
-            error: "Este grupo não tem Tenant associado."
-        };
-    }
-    if (mapping.error) {
-        return {
-            ok: false,
-            code: "GROUP_MAPPING_INVALID",
-            error: mapping.error
-        };
-    }
-
-    return packageAmountMatchService.resolverPacotesPorValor({
-        tenantId: mapping.tenantId,
-        valorMT,
-        limiteAlternativas
-    });
-}
-
 module.exports = {
     isAutomationEnabledForGroup,
     preverDisponibilidadePedido,
     obterCheckoutGrupo,
-    identificarPacotesPorValor,
     criarTransferenciaAprovada,
     startAutomationMonitor,
     pollOnce
