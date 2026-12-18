@@ -50,13 +50,6 @@ function processarCompraComCarteira({
         return { ok: false, status: "DESTINO_INVALIDO", code: "INVALID_VODACOM_DESTINATION" };
     }
 
-    const device = tenantService.getDeviceDoTenant(tenantId);
-    if (!device) return { ok: false, status: "INDISPONIVEL", code: "DEVICE_NOT_ASSOCIATED", error: "O Tenant não tem Android Agent associado." };
-    const capacity = operationService.preverDisponibilidade(tenantId, device.id, Number(product.quantidadeMB), local);
-    if (!capacity.disponivel) {
-        return { ok: false, status: "INDISPONIVEL", code: capacity.codigo || "CAPACITY_UNAVAILABLE", error: capacity.motivo };
-    }
-
     const contact = customerIdentityService.registarContacto(sender, pushName, false);
     if (!contact?.ok) return { ok: false, status: "CARTEIRA_NAO_ASSOCIADA", code: "CUSTOMER_IDENTITY_INVALID" };
     const customerId = contact.cliente.id;
@@ -80,6 +73,13 @@ function processarCompraComCarteira({
             custoCentavos: costCentavos,
             faltaCentavos: costCentavos - availableBefore
         };
+    }
+
+    const device = tenantService.getDeviceDoTenant(tenantId);
+    if (!device) return { ok: false, status: "INDISPONIVEL", code: "DEVICE_NOT_ASSOCIATED", error: "O Tenant não tem Android Agent associado." };
+    const capacity = operationService.preverDisponibilidade(tenantId, device.id, Number(product.quantidadeMB), local);
+    if (!capacity.disponivel) {
+        return { ok: false, status: "INDISPONIVEL", code: capacity.codigo || "CAPACITY_UNAVAILABLE", error: capacity.motivo };
     }
 
     const key = String(idempotencyKey || "").trim();

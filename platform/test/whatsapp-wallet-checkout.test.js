@@ -7,6 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "ursinho-whatsapp-wallet-"));
+let groupCounter = 0;
 process.env.AUTOMATION_DB_FILE = path.join(temp, "automation.json");
 process.env.SALES_DB_FILE = path.join(temp, "sales.json");
 
@@ -27,7 +28,7 @@ function setup(precoMT, depositoMT) {
     tenantService.ativarLicenca(tenant.id, license.codigo);
     tenantService.registrarDevice(tenant.id, "device-wallet-01");
 
-    const groupId = "123456789-1234567890@g.us";
+    const groupId = "123456789-123456789" + groupCounter++ + "@g.us";
     const pairing = identity.criarCodigoAssociacaoGrupo(tenant.id);
     identity.associarGrupoPorCodigo(groupId, "Grupo wallet", pairing.codigo);
     const sender = "258841234567@s.whatsapp.net";

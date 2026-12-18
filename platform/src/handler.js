@@ -1629,11 +1629,11 @@ ${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMat
                                 await reply("Neste momento não existem pacotes activos na tabela do Tenant.");
                                 return;
                             }
-                            const checkout = automationBridge.obterCheckoutGrupo({
-                                groupId: chat,
-                                megas: products[0].quantidadeMB
-                            });
-                            const methods = checkout.ok ? checkout.metodosPagamento : [];
+                            const storeForMethods = storefrontService.getStoreByTenant(tenantId);
+                            const methods = (Array.isArray(storeForMethods?.metodosPagamento)
+                                ? storeForMethods.metodosPagamento
+                                : []).filter(method => method && method.ativo !== false &&
+                                    String(method.tipo || "").toUpperCase() !== "CARTEIRA_INTERNA");
                             const methodsText = methods.length
                                 ? methods.map(method => "• *" + method.nome + "*: " + method.conta +
                                     (method.titular ? " · " + method.titular : "")).join("\n")

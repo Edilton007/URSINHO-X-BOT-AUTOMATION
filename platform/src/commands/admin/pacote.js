@@ -45,12 +45,19 @@ module.exports = {
         }
 
         if (action === "adicionar" || action === "add") {
-            if (args.length < 5) return ctx.reply("Uso: .pacote adicionar NOME QUANTIDADE PREÇO CATEGORIA [VALIDADE_DIAS]\nEx.: .pacote adicionar 10GB 10240 175 MENSAL 30");
-            const nome = String(args[1] || "").trim();
-            const quantidadeMB = quantidadeEmMB(args[2]);
-            const precoMT = money(args[3]);
-            const categoria = String(args[4] || "NAO_DEFINIDA").toUpperCase();
-            const validadeDias = args[5] == null ? undefined : Number(args[5]);
+            const categories = new Set(["DIARIO", "SEMANAL", "MENSAL", "PERSONALIZADO", "NAO_DEFINIDA"]);
+            const categoryIndex = args.length > 1 && categories.has(String(args[args.length - 1]).toUpperCase())
+                ? args.length - 1
+                : (args.length > 2 && categories.has(String(args[args.length - 2]).toUpperCase()) &&
+                    /^\d+$/.test(String(args[args.length - 1])) ? args.length - 2 : -1);
+            if (categoryIndex < 3) {
+                return ctx.reply("Uso: .pacote adicionar NOME... QUANTIDADE PREÇO CATEGORIA [VALIDADE_DIAS]\nEx.: .pacote adicionar Pacote 10 GB 10240 175 MENSAL 30");
+            }
+            const nome = args.slice(1, categoryIndex - 2).join(" ").trim();
+            const quantidadeMB = quantidadeEmMB(args[categoryIndex - 2]);
+            const precoMT = money(args[categoryIndex - 1]);
+            const categoria = String(args[categoryIndex] || "NAO_DEFINIDA").toUpperCase();
+            const validadeDias = categoryIndex + 1 < args.length ? Number(args[categoryIndex + 1]) : undefined;
             if (!nome || !quantidadeMB || !precoMT) return ctx.reply("Nome, quantidade (MB/GB) ou preço inválido.");
             const result = storefrontService.criarProduto(tenantId, { nome, quantidadeMB, precoMT, categoria, validadeDias });
             if (result.error) return ctx.reply("Não foi possível adicionar o pacote: " + result.error);
@@ -59,7 +66,7 @@ module.exports = {
                 " MT\n🆔 " + result.produto.id + "\n\nA alteração fica disponível no Tenant App.");
         }
 
-        if (action === "desativar" || action === "ativar") {
+if (action === "desativar" || action === "ativar") {
             const productId = String(args[1] || "").trim();
             if (!productId) return ctx.reply("Indica o ID do pacote. Usa .pacote listar.");
             const result = storefrontService.atualizarProduto(tenantId, productId, { ativo: action === "ativar" });
