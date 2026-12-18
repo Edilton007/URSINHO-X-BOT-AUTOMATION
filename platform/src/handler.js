@@ -106,12 +106,15 @@ const {
     savePendingPayment,
     getLatestPendingPayment,
     setPendingRecipientNumber,
-    associarComprovativoAoPedidoAutomation
+    associarComprovativoAoPedidoAutomation,
+    criarPedidoAutomationPendente
 } = require("./services/salesService");
 
 const automationBridge = require("./services/automationBridgeService");
 const customerIdentityService = require("./automation/services/customerIdentityService");
 const whatsappPackageAmountMatchService = require("./automation/services/whatsappPackageAmountMatchService");
+const storefrontService = require("./automation/services/storefrontService");
+const smartSalesIntentService = require("./services/smartSalesIntentService");
 
 /* ============================================================
    NÚMERO DO CLIENTE — PAGAMENTO PENDENTE
@@ -1577,13 +1580,155 @@ ${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMat
             }
 
             /* ========================================================
+               INTENÇÃO COMERCIAL DETERMINÍSTICA
+               Analisa apenas a mensagem actual. Não consulta nem guarda
+               histórico de conversa para inferir pedidos.
+            ======================================================== */
+
+            if (isGroup && !isCommand && text.trim() &&
+                automationBridge.isAutomationEnabledForGroup(chat)) {
+                try {
+                    const intent = smartSalesIntentService.analisarMensagem(text);
+                    if (intent.intent !== "NENHUMA") {
+                        const association = customerIdentityService.resolverTenantGrupo(chat);
+                        if (!association?.ok) {
+                            await reply("Este grupo não tem uma associação activa ao Tenant. Nenhum pedido foi criado.");
+                            return;
+                        }
+
+                        const tenantId = association.tenantId;
+                        const products = storefrontService.listarProdutos(tenantId, false)
+                            .filter(product => product.ativo === true)
+                            .sort((a, b) => Number(a.quantidadeMB) - Number(b.quantidadeMB));
+                        const money = value => Number(value).toFixed(2) + " MT";
+                        const formatCatalog = list => list.slice(0, 15).map(product =>
+                            "• *" + product.nome + "* · " + product.quantidadeMB + " MB · " + money(product.precoMT)
+                        ).join("\n");
+
+                        if (intent.intent === "PRECO") {
+                            const matches = products.filter(product =>
+                                Number(product.quantidadeMB) === intent.quantidadeMB
+                            );
+                            if (!matches.length) {
+                                await reply("Não encontrei esse pacote na tabela actual.\n\nPacotes disponíveis:\n" +
+                                    (formatCatalog(products) || "Nenhum pacote activo.") +
+                                    "\n\nConsulta a tabela ou indica uma quantidade disponível.");
+                                return;
+                            }
+                            await reply("💰 *PREÇO DO PACOTE*\n" +
+                                matches.map(product => "📦 " + product.nome + " · " + product.quantidadeMB +
+                                    " MB\n💵 *" + money(product.precoMT) + "*").join("\n\n") +
+                                (matches.length > 1 ? "\n\nExistem vários pacotes com esta quantidade. Escolhe pelo nome." : ""));
+                            return;
+                        }
+
+                        if (intent.intent === "CATALOGO" || intent.intent === "PAGAMENTO") {
+                            if (!products.length) {
+                                await reply("Neste momento não existem pacotes activos na tabela do Tenant.");
+                                return;
+                            }
+                            const checkout = automationBridge.obterCheckoutGrupo({
+                                groupId: chat,
+                                megas: products[0].quantidadeMB
+                            });
+                            const methods = checkout.ok ? checkout.metodosPagamento : [];
+                            const methodsText = methods.length
+                                ? methods.map(method => "• *" + method.nome + "*: " + method.conta +
+                                    (method.titular ? " · " + method.titular : "")).join("\n")
+                                : "⚠️ Nenhuma forma de pagamento está configurada/activa neste momento.";
+                            await reply("📦 *PACOTES DISPONÍVEIS*\n━━━━━━━━━━━━━━━━━━\n" +
+                                formatCatalog(products) +
+                                "\n━━━━━━━━━━━━━━━━━━\n💳 *FORMAS DE PAGAMENTO*\n" + methodsText +
+                                "\n\nPara verificar a capacidade e iniciar um pedido, envia *número + quantidade* na mesma mensagem. " +
+                                "Exemplo: 841234567 10GB. Não precisas de continuar uma conversa anterior.");
+                            return;
+                        }
+
+                        if (intent.intent === "PEDIDO_INCOMPLETO" || intent.intent === "NUMERO_SEM_PACOTE") {
+                            await reply("Para identificar o pedido sem adivinhar, envia o *número Vodacom e a quantidade* na mesma mensagem.\n" +
+                                "Exemplo: 841234567 10GB.\n\nPacotes disponíveis:\n" +
+                                (formatCatalog(products) || "Nenhum pacote activo."));
+                            return;
+                        }
+
+                        if (intent.intent === "PEDIDO") {
+                            if (!Number.isSafeInteger(intent.quantidadeMB) ||
+                                intent.quantidadeMB < 100 || intent.quantidadeMB > 10240) {
+                                await reply("A quantidade deve estar entre 100 MB e 10 GB.");
+                                return;
+                            }
+                            const checkout = automationBridge.obterCheckoutGrupo({
+                                groupId: chat,
+                                megas: intent.quantidadeMB
+                            });
+                            if (!checkout.ok) {
+                                const suggestions = formatCatalog(products);
+                                await reply("⚠️ *NÃO FOI POSSÍVEL PREPARAR O PEDIDO*\n" +
+                                    (checkout.error || "Pacote ou forma de pagamento indisponível.") +
+                                    (suggestions ? "\n\nPacotes disponíveis:\n" + suggestions : ""));
+                                return;
+                            }
+
+                            const capacity = automationBridge.preverDisponibilidadePedido({
+                                groupId: chat,
+                                recipientNumber: intent.destino,
+                                megas: intent.quantidadeMB
+                            });
+                            if (!capacity.disponivel) {
+                                await reply("⚠️ *AINDA NÃO É POSSÍVEL RECEBER ESTE PEDIDO*\n" +
+                                    (capacity.motivo || "Capacidade operacional indisponível.") +
+                                    "\n\nNão faças a transferência enquanto a disponibilidade não estiver confirmada.");
+                                return;
+                            }
+
+                            const created = criarPedidoAutomationPendente(chat, {
+                                sender,
+                                recipientNumber: intent.destino,
+                                megas: intent.quantidadeMB,
+                                expectedAmount: checkout.produto.precoMT,
+                                productId: checkout.produto.id,
+                                productName: checkout.produto.nome,
+                                productCategory: checkout.produto.categoria,
+                                validityDays: checkout.produto.validadeDias,
+                                paymentMethods: checkout.metodosPagamento
+                            });
+                            if (created.error) {
+                                await reply("⚠️ " + created.error);
+                                return;
+                            }
+
+                            const methodsText = checkout.metodosPagamento.map(method =>
+                                "• *" + method.nome + "*\n  Número/conta: *" + method.conta + "*" +
+                                (method.titular ? "\n  Titular: " + method.titular : "") +
+                                (method.instrucoes ? "\n  " + method.instrucoes : "")
+                            ).join("\n");
+                            await reply("🧾 *PEDIDO REGISTADO*\n━━━━━━━━━━━━━━━━━━\n" +
+                                "📦 Pacote: *" + checkout.produto.nome + "*\n" +
+                                "💾 Quantidade: *" + intent.quantidadeMB + " MB*\n" +
+                                "📞 Destino: *" + intent.destino + "*\n" +
+                                "💰 Total: *" + money(checkout.produto.precoMT) + "*\n" +
+                                "🆔 Pedido: *" + created.pedido.id + "*\n━━━━━━━━━━━━━━━━━━\n" +
+                                "💳 *PAGA POR UM DOS MÉTODOS ABAIXO*\n" + methodsText +
+                                "\n\nDepois envia o comprovativo nesta conversa. O pagamento será validado antes de qualquer transferência.");
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.error("[SMART SALES INTENT] erro:", error?.message || error);
+                    await reply("Não consegui validar este pedido neste momento. Não foi criada nenhuma operação. Tenta novamente ou contacta o administrador.");
+                    return;
+                }
+            }
+
+            /* ========================================================
                VENDAIA
             ======================================================== */
 
             if (
                 !isCommand &&
                 isGroup &&
-                text.trim()
+                text.trim() &&
+                !automationBridge.isAutomationEnabledForGroup(chat)
             ) {
 
                 try {
