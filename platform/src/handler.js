@@ -1630,13 +1630,20 @@ ${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMat
                                 return;
                             }
                             const storeForMethods = storefrontService.getStoreByTenant(tenantId);
-                            const methods = (Array.isArray(storeForMethods?.metodosPagamento)
+                            const allActiveMethods = (Array.isArray(storeForMethods?.metodosPagamento)
                                 ? storeForMethods.metodosPagamento
-                                : []).filter(method => method && method.ativo !== false &&
-                                    String(method.tipo || "").toUpperCase() !== "CARTEIRA_INTERNA");
-                            const methodsText = methods.length
-                                ? methods.map(method => "• *" + method.nome + "*: " + method.conta +
-                                    (method.titular ? " · " + method.titular : "")).join("\n")
+                                : []).filter(method => method && method.ativo !== false);
+                            const methods = allActiveMethods.filter(method =>
+                                String(method.tipo || "").toUpperCase() !== "CARTEIRA_INTERNA");
+                            const walletMethodActive = allActiveMethods.some(method =>
+                                String(method.tipo || "").toUpperCase() === "CARTEIRA_INTERNA");
+                            const methodsLines = methods.map(method =>
+                                "• *" + method.nome + "*: " + method.conta +
+                                (method.titular ? " · " + method.titular : "")
+                            );
+                            if (walletMethodActive) methodsLines.push("• *Carteira URSINHO*: clientes com saldo disponível podem comprar directamente.");
+                            const methodsText = methodsLines.length
+                                ? methodsLines.join("\n")
                                 : "⚠️ Nenhuma forma de pagamento está configurada/activa neste momento.";
                             await reply("📦 *PACOTES DISPONÍVEIS*\n━━━━━━━━━━━━━━━━━━\n" +
                                 formatCatalog(products) +
@@ -1760,14 +1767,20 @@ ${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMat
                                 (method.titular ? "\n  Titular: " + method.titular : "") +
                                 (method.instrucoes ? "\n  " + method.instrucoes : "")
                             ).join("\n");
-                            await reply("🧾 *PEDIDO REGISTADO*\n━━━━━━━━━━━━━━━━━━\n" +
-                                "📦 Pacote: *" + checkout.produto.nome + "*\n" +
-                                "💾 Quantidade: *" + intent.quantidadeMB + " MB*\n" +
-                                "📞 Destino: *" + intent.destino + "*\n" +
-                                "💰 Total: *" + money(checkout.produto.precoMT) + "*\n" +
-                                "🆔 Pedido: *" + created.pedido.id + "*\n━━━━━━━━━━━━━━━━━━\n" +
-                                "💳 *PAGA POR UM DOS MÉTODOS ABAIXO*\n" + methodsText +
-                                "\n\nDepois envia o comprovativo nesta conversa. O pagamento será validado antes de qualquer transferência.");
+                            const walletNotice = walletPurchase.status === "SALDO_INSUFICIENTE"
+                                ? "\\n\\n💳 Carteira: *" + money(walletPurchase.saldoCentavos / 100) +
+                                  "*\\nCusto: *" + money(walletPurchase.custoCentavos / 100) +
+                                  "*\\nFalta: *" + money(walletPurchase.faltaCentavos / 100) +
+                                  "*. Podes pagar por um dos métodos externos abaixo."
+                                : "\\n\\nA carteira não está associada a este Tenant; podes continuar por pagamento externo.";
+                            await reply("🧾 *PEDIDO REGISTADO*\\n━━━━━━━━━━━━━━━━━━\\n" +
+                                "📦 Pacote: *" + checkout.produto.nome + "*\\n" +
+                                "💾 Quantidade: *" + intent.quantidadeMB + " MB*\\n" +
+                                "📞 Destino: *" + intent.destino + "*\\n" +
+                                "💰 Total: *" + money(checkout.produto.precoMT) + "*\\n" +
+                                "🆔 Pedido: *" + created.pedido.id + "*\\n━━━━━━━━━━━━━━━━━━\\n" +
+                                walletNotice + "\\n\\n💳 *PAGA POR UM DOS MÉTODOS ABAIXO*\\n" + methodsText +
+                                "\\n\\nDepois envia o comprovativo nesta conversa. O pagamento será validado antes de qualquer transferência.");
                             return;
                         }
                     }
