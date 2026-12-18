@@ -42,15 +42,15 @@ class AutomationForegroundService : Service() {
             60000L
 
         private const val ESPERA_USSD_MS =
-            4000L
+            2500L
 
         // A operadora pode demorar a atualizar o saldo depois da transferência:
         // se a leitura "depois" ainda for igual à de "antes", lê de novo.
         private const val ESPERA_RELEITURA_MS =
-            25000L
+            12000L
 
         private const val MAX_LEITURAS_DEPOIS =
-            3
+            4
 
         // Rede de segurança: uma tarefa nunca deve bloquear o Agent para sempre.
         private const val TEMPO_MAXIMO_TAREFA_MS =
@@ -494,7 +494,7 @@ class AutomationForegroundService : Service() {
 
     /**
      * Lê a quota depois da transferência. Se a leitura falhar ou ainda for igual à de
-     * antes (a operadora demora a atualizar), espera e lê de novo, até 3 vezes.
+     * antes (a operadora demora a atualizar), espera e lê de novo, até 4 vezes.
      * A decisão continua a ser do Backend.
      */
     private fun lerSaldoDepois(
