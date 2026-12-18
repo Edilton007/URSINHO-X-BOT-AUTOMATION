@@ -101,6 +101,15 @@ function loadCommands() {
                 const name =
                     command.name.toLowerCase();
 
+                // Tudo o que está dentro de commands/admin é administrativo.
+                // A permissão é aplicada pelo handler central, incluindo aliases,
+                // mesmo quando um módulo antigo se esqueceu de declarar permission.
+                const relativeCommandPath = path.relative(COMMANDS_PATH, fullPath);
+                const commandFolder = relativeCommandPath.split(path.sep)[0];
+                if (commandFolder === "admin" && command.permission !== "owner") {
+                    command.permission = "admin";
+                }
+
                 /*
                 ====================================================
                 GRUPO IA AUTOMÁTICO

@@ -53,4 +53,20 @@ test("arranque regista comandos do Bot V2, dono e administradores", () => {
 
   assert.ok(ownerCount >= 17, "todos os comandos do dono devem estar disponíveis");
   assert.ok(adminCount >= 51, "todas as categorias de comandos administrativos devem estar disponíveis");
+
+  const loaderPath = path.join(projectRoot, "src/core/commandLoader.js");
+  const permissionCheck = [
+    "const { loadCommands } = require(" + JSON.stringify(loaderPath) + ");",
+    "const loaded = loadCommands();",
+    "const adminCommands = [...loaded.commands.values()].filter(command => command.__filePath);",
+    "process.stdout.write(String(loaded.commands.get('listaauto')?.permission || 'missing'));"
+  ].join("\\n");
+  const permissionResult = spawnSync(process.execPath, ["-e", permissionCheck], {
+    cwd: projectRoot,
+    encoding: "utf8",
+    timeout: 45000,
+    maxBuffer: 8 * 1024 * 1024
+  });
+  assert.equal(permissionResult.status, 0, permissionResult.stderr || permissionResult.stdout);
+  assert.match(permissionResult.stdout, /admin/);
 });
