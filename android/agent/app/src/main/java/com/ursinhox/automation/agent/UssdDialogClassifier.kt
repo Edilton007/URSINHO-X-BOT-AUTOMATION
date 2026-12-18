@@ -142,11 +142,17 @@ internal object UssdDialogClassifier {
     /**
      * Indica que a operadora já terminou esta sessão. Não significa sucesso
      * validado: apenas permite encerrar o roteiro local e recolher o saldo final.
+     * Inclui as mensagens reais observadas na Vodacom: "Transferiste com sucesso ..."
+     * e "Transferência de megas não permitida ..." (que pode aparecer mesmo quando os
+     * megas chegam; quem decide é o saldo antes/depois, validado pelo Backend).
      */
     fun ehResultadoTerminal(texto: String): Boolean {
         val normalizado = normalizar(texto)
         if (normalizado.isBlank()) return false
         return listOf(
+            "transferiste com sucesso",
+            "transferencia de megas nao permitida",
+            "tranferencia de megas nao permitida",
             "transferencia efetuada com sucesso",
             "transferencia realizada com sucesso",
             "transferencia concluida com sucesso",
