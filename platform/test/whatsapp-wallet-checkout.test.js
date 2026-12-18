@@ -26,9 +26,10 @@ function setup(precoMT, depositoMT) {
     const tenant = tenantService.criarTenant({ nome: "Wallet WhatsApp" });
     const license = tenantService.gerarCodigoLicenca(30);
     tenantService.ativarLicenca(tenant.id, license.codigo);
-    tenantService.registrarDevice(tenant.id, "device-wallet-01");
+    const testIndex = groupCounter++;
+    tenantService.registrarDevice(tenant.id, "device-wallet-" + testIndex);
 
-    const groupId = "123456789-123456789" + groupCounter++ + "@g.us";
+    const groupId = "123456789-123456789" + testIndex + "@g.us";
     const pairing = identity.criarCodigoAssociacaoGrupo(tenant.id);
     identity.associarGrupoPorCodigo(groupId, "Grupo wallet", pairing.codigo);
     const sender = "258841234567@s.whatsapp.net";
