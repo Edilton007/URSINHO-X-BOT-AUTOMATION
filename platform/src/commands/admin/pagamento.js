@@ -1,10 +1,10 @@
 const { isAdmin } = require("../../services/permissionService");
 
 const {
-    getPayments,
-    setPayment,
-    removePayment
-} = require("../../services/salesService");
+    obterPagamentosGrupo: getPayments,
+    setPagamentoGrupo: setPayment,
+    removerPagamentoGrupo: removePayment
+} = require("../../automation/services/whatsappTenantConfigService");
 
 function normalizarTipo(value) {
     const tipo = String(value || "")

@@ -1,4 +1,4 @@
-const { setPayment } = require("../../services/salesService");
+const { setPagamentoGrupo: setPayment } = require("../../automation/services/whatsappTenantConfigService");
 
 module.exports = {
     name: "addbim",

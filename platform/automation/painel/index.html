@@ -345,6 +345,20 @@ html,body{overscroll-behavior-y:contain}
       <div class="card" id="devicePanel"></div>
     </section>
 
+    <section id="pageWallet" class="page">
+      <div class="sectionHead">
+        <div><div class="eyebrow">FINANÇAS DO TENANT</div><h2>Carteiras de clientes</h2><span>Saldo disponível, reservas e movimentos registados no ledger</span></div>
+        <button id="refreshWalletBtn" class="btn">ATUALIZAR</button>
+      </div>
+      <div class="grid three" style="margin-bottom:12px">
+        <div class="card stat"><small>Clientes com carteira</small><strong id="walletCustomersCount">0</strong><em>Relações activas</em></div>
+        <div class="card stat"><small>Saldo disponível</small><strong id="walletAvailableTotal">0,00 MT</strong><em>Valor não reservado</em></div>
+        <div class="card stat"><small>Saldo reservado</small><strong id="walletReservedTotal">0,00 MT</strong><em>Operações em curso/revisão</em></div>
+      </div>
+      <div class="notice" style="margin-bottom:12px">Os movimentos são apresentados a partir do ledger central. Um valor reservado não pode ser usado noutra compra até a operação ser liquidada ou revista.</div>
+      <div id="walletCustomersList" class="grid two"></div>
+    </section>
+
     <section id="pageSettings" class="page">
       <div class="sectionHead"><h2>Sistema</h2><span>estado e sessão</span></div>
       <div class="grid two">
@@ -400,6 +414,7 @@ html,body{overscroll-behavior-y:contain}
   <button class="nav" data-page="Operations"><span>◎</span>Pedidos</button>
   <button class="nav" data-page="Packages"><span>▤</span>Pacotes</button>
   <button class="nav" data-page="Payments"><span>◈</span>Pagamentos</button>
+  <button class="nav" data-page="Wallet"><span>◉</span>Carteira</button>
   <button class="nav" data-page="Sims"><span>▣</span>SIMs / Agent</button>
   <button class="nav" data-page="WhatsApp"><span>▦</span>Grupos</button>
   <button class="nav" data-page="Settings"><span>⚙</span>Definições</button>
@@ -452,6 +467,13 @@ html,body{overscroll-behavior-y:contain}
   </div>
 </div>
 
+<div id="walletDetailModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="walletDetailTitle">
+  <div class="sheet">
+    <div class="sheetHead"><h3 id="walletDetailTitle">Extrato da carteira</h3><button id="closeWalletDetail" class="iconbtn" aria-label="Fechar">×</button></div>
+    <div id="walletDetailContent"></div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -463,7 +485,7 @@ const DEVICE_ONLINE_WINDOW_MS=120*1000;
 const SIM_ONLINE_WINDOW_MS=45*60*1000;
 const QUOTA_FRESH_WINDOW_MS=30*60*1000;
 let session=null;
-let state={tenant:null,license:null,device:null,health:null,sims:[],operations:[],whatsappOrders:[],storeOrders:[],products:[],storefront:null,loadedAt:null};
+let state={tenant:null,license:null,device:null,health:null,sims:[],operations:[],whatsappOrders:[],storeOrders:[],products:[],storefront:null,walletCustomers:[],loadedAt:null};
 let editingPackageId=null;
 let paymentFormDirty=false;
 let refreshTimer=null;
@@ -606,6 +628,8 @@ async function loadPanel(){
   const whatsappOrdersR=await api(`/automation/tenants/${tid}/whatsapp/orders`);
   const productsR=await api(`/automation/tenants/${tid}/products`);
   const storeOrdersR=await api(`/automation/tenants/${tid}/store-orders`);
+  let walletR=null;
+  try{walletR=await api(`/automation/tenants/${tid}/carteiras`)}catch(e){if(e.status!==404)throw e}
   let storefrontR=null;
   try{storefrontR=await api(`/automation/tenants/${tid}/storefront`)}catch(e){if(e.status!==404)throw e}
   try{simsR=await api(`/automation/tenants/${tid}/sims`)}catch(e){if(e.status!==404)throw e}
@@ -618,6 +642,7 @@ async function loadPanel(){
   state.sims=asArray(simsR).map(normalizeSim);
   state.products=Array.isArray(productsR?.produtos)?productsR.produtos:asArray(productsR);
   state.storeOrders=Array.isArray(storeOrdersR?.pedidos)?storeOrdersR.pedidos:[];
+  state.walletCustomers=Array.isArray(walletR?.clientes)?walletR.clientes:[];
   state.storefront=storefrontR?.loja||null;
   state.loadedAt=Date.now();
   renderAll();backendState(true);return state;
@@ -767,7 +792,7 @@ function configurarPullToRefresh(){
   document.addEventListener('touchcancel',terminar,{passive:true});
 }
 function startRefresh(){clearInterval(refreshTimer);refreshTimer=setInterval(refresh,30000)}
-function renderAll(){renderDashboard();renderOperations();renderWhatsAppOrders();renderStoreOrders();renderStorePayments();renderSims();renderSystem();renderPackages();renderPayments()}
+function renderAll(){renderDashboard();renderOperations();renderWhatsAppOrders();renderStoreOrders();renderStorePayments();renderSims();renderSystem();renderPackages();renderPayments();renderWallet()}
 
 function packageValidityLabel(product){
   const days=Number(product?.validadeDias);
@@ -1014,6 +1039,54 @@ async function savePaymentMethods(){
   $('savePaymentsBtn').disabled=true;
   try{const tid=encodeURIComponent(session.tenantId);const tenantName=String(state.tenant?.nome||'Tenant URSINHO');const payload={nome:state.storefront?.nome||tenantName,slug:state.storefront?.slug||('tenant-'+String(session.tenantId).slice(-8).toLowerCase()),descricao:state.storefront?.descricao||'',contacto:state.storefront?.contacto||'',publicado:state.storefront?.publicado===true,metodosPagamento:methods};const result=await api('/automation/tenants/'+tid+'/storefront',{method:'PUT',body:JSON.stringify(payload)});state.storefront=result?.loja||result?.store||state.storefront;paymentFormDirty=false;renderPayments();setPaymentMessage('Métodos guardados. A imagem do comprovativo não confirma a entrada efectiva do dinheiro; a aprovação continua sujeita à revisão definida para o pagamento.');showToast('Configuração de pagamentos atualizada.')}catch(error){setPaymentMessage('Não foi possível guardar: '+error.message,true)}finally{$('savePaymentsBtn').disabled=false}
 }
+function walletMoney(cents){return fmtDecimal(Number(cents||0)/100)+' MT'}
+function renderWallet(){
+  const customers=Array.isArray(state.walletCustomers)?state.walletCustomers:[];
+  const available=customers.reduce((sum,item)=>sum+Number(item.saldo?.disponivelCentavos||0),0);
+  const reserved=customers.reduce((sum,item)=>sum+Number(item.saldo?.reservadoCentavos||0),0);
+  $('walletCustomersCount').textContent=String(customers.length);
+  $('walletAvailableTotal').textContent=walletMoney(available);
+  $('walletReservedTotal').textContent=walletMoney(reserved);
+  $('walletCustomersList').innerHTML=customers.length?customers.map(item=>
+    '<article class="card">'+
+      '<div class="eyebrow">CARTEIRA DE CLIENTE</div>'+
+      '<b style="display:block;margin:7px 0">'+esc(item.nome||'Cliente sem nome')+'</b>'+
+      '<small class="muted" style="display:block;overflow-wrap:anywhere">'+esc(item.customerId)+'</small>'+
+      '<div class="kv"><span>Disponível</span><span>'+esc(walletMoney(item.saldo?.disponivelCentavos))+'</span></div>'+
+      '<div class="kv"><span>Reservado</span><span>'+esc(walletMoney(item.saldo?.reservadoCentavos))+'</span></div>'+
+      '<button class="btn" data-wallet-open="'+esc(item.customerId)+'" style="margin-top:10px">VER EXTRATO</button>'+
+    '</article>'
+  ).join(''):'<div class="empty"><b>Sem carteiras registadas</b>As carteiras dos clientes aparecerão aqui depois do primeiro depósito confirmado.</div>';
+  document.querySelectorAll('[data-wallet-open]').forEach(button=>{
+    button.addEventListener('click',()=>openWalletStatement(button.dataset.walletOpen));
+  });
+}
+async function openWalletStatement(customerId){
+  const tid=encodeURIComponent(session.tenantId);
+  const content=$('walletDetailContent');
+  content.innerHTML='<div class="notice">A carregar extrato...</div>';
+  $('walletDetailModal').classList.add('open');
+  try{
+    const data=await api('/automation/tenants/'+tid+'/carteiras/'+encodeURIComponent(customerId));
+    const saldo=data.saldo||{};
+    const movements=Array.isArray(data.movimentos)?data.movimentos.slice(0,20):[];
+    const rows=movements.length?movements.map(item=>{
+      const kind=String(item.tipo||item.type||item.acao||'MOVIMENTO').replace(/_/g,' ');
+      const cents=item.valorCentavos??item.amountCentavos??item.amount??0;
+      const ref=String(item.referenciaPagamento||item.reference||item.id||'');
+      const when=item.criadoEmMs||item.createdAtMs||item.timestamp;
+      return '<div class="kv"><span>'+esc(kind)+'<small style="display:block;color:var(--muted)">'+esc(fmtDate(when))+' · '+esc(ref.slice(0,28))+'</small></span><span>'+esc(walletMoney(Math.abs(Number(cents))))+'</span></div>';
+    }).join(''):'<div class="empty">Sem movimentos registados.</div>';
+    content.innerHTML=
+      '<div class="notice" style="margin-bottom:12px"><b>'+esc(data.nome||'Cliente')+'</b><br>'+
+      'Disponível: <b>'+esc(walletMoney(saldo.disponivelCentavos))+'</b><br>'+
+      'Reservado: <b>'+esc(walletMoney(saldo.reservadoCentavos))+'</b></div>'+
+      '<div class="sectionHead"><h3>Últimos movimentos</h3><span>'+movements.length+' registo(s)</span></div>'+rows;
+  }catch(error){
+    content.innerHTML='<div class="notice err">'+esc(error.message)+'</div>';
+  }
+}
+
 function currentActiveOperation(){
   const active=['EXECUTANDO','AGUARDANDO_EXECUCAO','CRIADA','PENDENTE'];
   return state.operations.filter(o=>active.includes(o.state)).sort((a,b)=>(toMs(b.updatedAt||b.createdAt)||0)-(toMs(a.updatedAt||a.createdAt)||0))[0]||null;
@@ -1138,7 +1211,7 @@ function renderSystem(){
 }
 
 function navigate(name){
-  const map={Dashboard:'pageDashboard',Operations:'pageOperations',Packages:'pagePackages',Payments:'pagePayments',Sims:'pageSims',WhatsApp:'pageWhatsApp',Settings:'pageSettings'};
+  const map={Dashboard:'pageDashboard',Operations:'pageOperations',Packages:'pagePackages',Payments:'pagePayments',Wallet:'pageWallet',Sims:'pageSims',WhatsApp:'pageWhatsApp',Settings:'pageSettings'};
   Object.entries(map).forEach(([key,id])=>$(id).classList.toggle('active',key===name));
   document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===name));
   if(name==='WhatsApp'&&session)loadWhatsAppGroups().catch(error=>showToast(`WhatsApp indisponível: ${error.message}`));
@@ -1226,6 +1299,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
     }
   }
 });
+
+$('closeWalletDetail').onclick=()=> $('walletDetailModal').classList.remove('open');
+$('refreshWalletBtn').onclick=()=>loadPanel().catch(error=>showToast('Carteiras indisponíveis: '+error.message));
 </script>
 </body>
 </html>

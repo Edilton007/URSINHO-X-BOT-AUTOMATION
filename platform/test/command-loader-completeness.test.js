@@ -11,7 +11,7 @@ test("arranque regista comandos do Bot V2, dono e administradores", () => {
   const script = [
     "const { loadCommands } = require(" + JSON.stringify(loaderPath) + ");",
     "const loaded = loadCommands();",
-    "const snapshot = { commandCount: loaded.commandCount, size: loaded.commands.size, names: [...loaded.commands.keys()], categories: Object.fromEntries(Object.entries(loaded.categories).map(([key, value]) => [key, value.length])) };",
+    "const snapshot = { commandCount: loaded.commandCount, size: loaded.commands.size, names: [...loaded.commands.keys()], permissions: Object.fromEntries([...loaded.commands].map(([name, command]) => [name, command.permission || null])), categories: Object.fromEntries(Object.entries(loaded.categories).map(([key, value]) => [key, value.length])) };",
     "process.stdout.write('\\n__URSINHO_COMMANDS__' + JSON.stringify(snapshot) + '\\n', () => process.exit(0));"
   ].join("\n");
 
@@ -53,4 +53,9 @@ test("arranque regista comandos do Bot V2, dono e administradores", () => {
 
   assert.ok(ownerCount >= 17, "todos os comandos do dono devem estar disponíveis");
   assert.ok(adminCount >= 51, "todas as categorias de comandos administrativos devem estar disponíveis");
+
+  assert.equal(loaded.permissions.listaauto, "admin", "comandos da pasta admin devem exigir ADM");
+  assert.equal(loaded.permissions.enviar, "admin", ".enviar deve exigir ADM");
+  assert.equal(loaded.permissions.depositar, "admin", ".depositar deve exigir ADM");
+
 });

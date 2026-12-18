@@ -1,4 +1,5 @@
 const fs = require("fs");
+const crypto = require("crypto");
 
 const { react } = require("./lib/reactions");
 
@@ -106,11 +107,16 @@ const {
     savePendingPayment,
     getLatestPendingPayment,
     setPendingRecipientNumber,
-    associarComprovativoAoPedidoAutomation
+    associarComprovativoAoPedidoAutomation,
+    criarPedidoAutomationPendente
 } = require("./services/salesService");
 
 const automationBridge = require("./services/automationBridgeService");
 const customerIdentityService = require("./automation/services/customerIdentityService");
+const whatsappPackageAmountMatchService = require("./automation/services/whatsappPackageAmountMatchService");
+const storefrontService = require("./automation/services/storefrontService");
+const smartSalesIntentService = require("./services/smartSalesIntentService");
+const whatsappWalletCheckoutService = require("./automation/services/whatsappWalletCheckoutService");
 
 /* ============================================================
    NÚMERO DO CLIENTE — PAGAMENTO PENDENTE
@@ -1226,7 +1232,7 @@ ${targetJid}
 
                         if (recipientNumber) {
 
-                            const updated =
+                            let updated =
                                 setPendingRecipientNumber(
                                     chat,
                                     sender,
@@ -1234,6 +1240,69 @@ ${targetJid}
                                 );
 
                             if (updated) {
+                                let orderAssociationNotice = "";
+                                if (updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" &&
+                                    updated.packageMatch.correspondencias?.length === 1) {
+                                    const matchedPackage = updated.packageMatch.correspondencias[0];
+                                    const checkout = automationBridge.obterCheckoutGrupo({
+                                        groupId: chat,
+                                        megas: matchedPackage.quantidadeMB
+                                    });
+                                    if (checkout.ok && checkout.produto?.id === matchedPackage.id &&
+                                        Math.round(Number(checkout.produto.precoMT) * 100) === Number(matchedPackage.precoCentavos)) {
+                                        const externalMethods = (checkout.metodosPagamento || []).filter(method =>
+                                            String(method.tipo || "").toUpperCase() !== "CARTEIRA_INTERNA"
+                                        );
+                                        const createdOrder = criarPedidoAutomationPendente(chat, {
+                                            sender,
+                                            recipientNumber,
+                                            megas: matchedPackage.quantidadeMB,
+                                            expectedAmount: matchedPackage.precoMT,
+                                            productId: matchedPackage.id,
+                                            productName: matchedPackage.nome,
+                                            productCategory: matchedPackage.categoria,
+                                            validityDays: matchedPackage.validadeDias,
+                                            paymentMethods: externalMethods
+                                        });
+                                        if (!createdOrder.error) {
+                                            const associationResult = associarComprovativoAoPedidoAutomation(chat, sender, {
+                                                reference: updated.reference,
+                                                operator: updated.operator,
+                                                amount: updated.amount,
+                                                destination: updated.destination,
+                                                destinationName: updated.destinationName
+                                            });
+                                            const savedPayment = savePendingPayment(chat, {
+                                                reference: updated.reference,
+                                                sender,
+                                                pushName,
+                                                operator: updated.operator,
+                                                amount: updated.amount,
+                                                dateTime: updated.dateTime,
+                                                destination: updated.destination,
+                                                destinationName: updated.destinationName,
+                                                recipientNumber,
+                                                preflightOrderId: createdOrder.pedido.id,
+                                                expectedMegas: matchedPackage.quantidadeMB,
+                                                expectedAmount: matchedPackage.precoMT,
+                                                packageMatch: updated.packageMatch,
+                                                status: "numero_recebido"
+                                            });
+                                            if (savedPayment) updated = savedPayment;
+                                            orderAssociationNotice = associationResult.ok
+                                                ? "\n┃ 🧾 Pedido: " + createdOrder.pedido.id +
+                                                  "\n┃ ✅ Comprovativo associado; aguarda revisão financeira do ADM."
+                                                : "\n┃ ⚠️ Pedido: " + createdOrder.pedido.id +
+                                                  "\n┃ O comprovativo exige revisão administrativa: " +
+                                                  (associationResult.error || "dados divergentes.");
+                                        } else {
+                                            orderAssociationNotice = "\n┃ ⚠️ Não foi possível criar o pedido: " +
+                                                createdOrder.error + "\n┃ O pagamento continua pendente para revisão.";
+                                        }
+                                    } else {
+                                        orderAssociationNotice = "\n┃ ⚠️ O pacote ou os métodos de pagamento mudaram. O valor continua pendente para revisão.";
+                                    }
+                                }
 
                                 await sock.sendMessage(
                                     chat,
@@ -1258,8 +1327,18 @@ ${targetJid}
 ┃
 ┃ 🔑 REFERÊNCIA
 ┃ ┗ ${updated.reference}
+${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMatch.correspondencias?.[0]
+    ? "┃\n┃ 📦 PACOTE IDENTIFICADO\n┃ ┗ " + updated.packageMatch.correspondencias[0].nome + " · " +
+      updated.packageMatch.correspondencias[0].quantidadeMB + " MB\n┃\n┃ O pagamento continua pendente de confirmação financeira e disponibilidade."
+    : updated.packageMatch?.estado === "SEM_CORRESPONDENCIA"
+        ? "┃\n┃ ⚠️ VALOR SEM PACOTE EXACTO\n┃ ┗ O pagamento ficou registado para revisão. Consulta a tabela para escolher uma opção."
+        : updated.packageMatch?.estado === "MULTIPLAS_CORRESPONDENCIAS"
+            ? "┃\n┃ ⚠️ ESCOLHA DE PACOTE NECESSÁRIA\n┃ ┗ Existem vários pacotes com este valor."
+            : ""}
 ┃
+ ${orderAssociationNotice}
 ┃ ⏳ AGUARDE A CONFIRMAÇÃO DO ADM
+┃ 🚫 Nenhuma transferência foi iniciada
 ╰━━━〔 💎 URSINHO X BOT 〕━━━╯`
                                     },
                                     {
@@ -1345,6 +1424,64 @@ ${targetJid}
                                     automacaoAviso =
                                         "\\n\\n✅ Comprovativo associado ao pedido *" + pedido.id +
                                         "*. O pagamento continua pendente de confirmação administrativa.";
+                                } else if (associado.code === "PREFLIGHT_ORDER_NOT_FOUND") {
+                                    // Pagamento recebido antes do pedido: identificar o pacote
+                                    // apenas pelo valor exacto do catálogo deste Tenant.
+                                    const correspondencia = whatsappPackageAmountMatchService.identificarPacotesPorValor({
+                                        groupId: chat,
+                                        valorMT: receipt.amount
+                                    });
+                                    if (correspondencia.ok) {
+                                        const guardado = savePendingPayment(chat, {
+                                            reference: receipt.reference,
+                                            sender: receipt.sender,
+                                            pushName: receipt.pushName,
+                                            operator: receipt.operator,
+                                            amount: receipt.amount,
+                                            dateTime: receipt.dateTime,
+                                            destination: receipt.destination,
+                                            destinationName: receipt.destinationName,
+                                            status: "aguardando_numero",
+                                            packageMatch: correspondencia
+                                        });
+                                        if (guardado) {
+                                            if (correspondencia.estado === "CORRESPONDENCIA_UNICA") {
+                                                const pacote = correspondencia.correspondencias[0];
+                                                automacaoAviso =
+                                                    "\\n\\n✅ *PAGAMENTO IDENTIFICADO*\\n" +
+                                                    "O valor corresponde a *" + pacote.nome + "* (" +
+                                                    pacote.quantidadeMB + " MB) por *" +
+                                                    (pacote.precoCentavos / 100).toFixed(2) + " MT*.\n" +
+                                                    "Envia agora apenas o número Vodacom que vai receber os megas.\n" +
+                                                    "A transferência continua sujeita à verificação de disponibilidade e confirmação financeira.";
+                                            } else if (correspondencia.estado === "MULTIPLAS_CORRESPONDENCIAS") {
+                                                automacaoAviso =
+                                                    "\\n\\n⚠️ *MAIS DE UM PACOTE COM ESTE VALOR*\\n" +
+                                                    correspondencia.correspondencias.map((p, i) =>
+                                                        (i + 1) + ". " + p.nome + " · " + p.quantidadeMB + " MB"
+                                                    ).join("\\n") +
+                                                    "\\nIndica qual pacote pretendes. Nenhuma transferência foi iniciada.";
+                                            } else {
+                                                const alternativas = (correspondencia.alternativas || []).map((p, i) =>
+                                                    (i + 1) + ". " + p.nome + " · " + p.quantidadeMB + " MB · " +
+                                                    p.precoMT.toFixed(2) + " MT (" +
+                                                    (p.tipoDiferenca === "FALTA" ? "faltam " : "sobram ") +
+                                                    p.diferencaMT.toFixed(2) + " MT)"
+                                                ).join("\\n");
+                                                automacaoAviso =
+                                                    "\\n\\n⚠️ *VALOR SEM PACOTE EXACTO*\\n" +
+                                                    "O pagamento de *" + Number(receipt.amount).toFixed(2) + " MT* ficou registado para análise.\n" +
+                                                    (alternativas ? "Pacotes mais próximos:\\n" + alternativas + "\\n" : "") +
+                                                    "Consulta a tabela ou pede ajuda ao administrador para escolher como utilizar o valor.\n" +
+                                                    "O valor ainda não foi convertido em saldo de carteira e não houve transferência.";
+                                            }
+                                        } else {
+                                            automacaoAviso = "\\n\\n⚠️ Não foi possível guardar o pagamento pendente. Solicita revisão ao administrador.";
+                                        }
+                                    } else {
+                                        automacaoAviso =
+                                            "\\n\\n⚠️ Não foi possível consultar os pacotes deste Tenant. O pagamento não foi associado a nenhum pedido nem gerou transferência. Solicita revisão ao administrador.";
+                                    }
                                 } else {
                                     automacaoAviso =
                                         "\\n\\n⚠️ *PEDIDO AUTOMATION NÃO ASSOCIADO*\\n" +
@@ -1509,13 +1646,224 @@ ${targetJid}
             }
 
             /* ========================================================
+               INTENÇÃO COMERCIAL DETERMINÍSTICA
+               Analisa apenas a mensagem actual. Não consulta nem guarda
+               histórico de conversa para inferir pedidos.
+            ======================================================== */
+
+            if (isGroup && !isCommand && text.trim() &&
+                automationBridge.isAutomationEnabledForGroup(chat)) {
+                try {
+                    const intent = smartSalesIntentService.analisarMensagem(text);
+                    if (intent.intent !== "NENHUMA") {
+                        const association = customerIdentityService.resolverTenantGrupo(chat);
+                        if (!association?.ok) {
+                            await reply("Este grupo não tem uma associação activa ao Tenant. Nenhum pedido foi criado.");
+                            return;
+                        }
+
+                        const tenantId = association.tenantId;
+                        const products = storefrontService.listarProdutos(tenantId, false)
+                            .filter(product => product.ativo === true)
+                            .sort((a, b) => Number(a.quantidadeMB) - Number(b.quantidadeMB));
+                        const money = value => Number(value).toFixed(2) + " MT";
+                        const formatCatalog = list => list.slice(0, 15).map(product =>
+                            "• *" + product.nome + "* · " + product.quantidadeMB + " MB · " + money(product.precoMT)
+                        ).join("\n");
+
+                        if (intent.intent === "PRECO") {
+                            const matches = products.filter(product =>
+                                Number(product.quantidadeMB) === intent.quantidadeMB
+                            );
+                            if (!matches.length) {
+                                await reply("Não encontrei esse pacote na tabela actual.\n\nPacotes disponíveis:\n" +
+                                    (formatCatalog(products) || "Nenhum pacote activo.") +
+                                    "\n\nConsulta a tabela ou indica uma quantidade disponível.");
+                                return;
+                            }
+                            await reply("💰 *PREÇO DO PACOTE*\n" +
+                                matches.map(product => "📦 " + product.nome + " · " + product.quantidadeMB +
+                                    " MB\n💵 *" + money(product.precoMT) + "*").join("\n\n") +
+                                (matches.length > 1 ? "\n\nExistem vários pacotes com esta quantidade. Escolhe pelo nome." : ""));
+                            return;
+                        }
+
+                        if (intent.intent === "CATALOGO" || intent.intent === "PAGAMENTO") {
+                            if (!products.length) {
+                                await reply("Neste momento não existem pacotes activos na tabela do Tenant.");
+                                return;
+                            }
+                            const storeForMethods = storefrontService.getStoreByTenant(tenantId);
+                            const allActiveMethods = (Array.isArray(storeForMethods?.metodosPagamento)
+                                ? storeForMethods.metodosPagamento
+                                : []).filter(method => method && method.ativo !== false);
+                            const methods = allActiveMethods.filter(method =>
+                                String(method.tipo || "").toUpperCase() !== "CARTEIRA_INTERNA");
+                            const walletMethodActive = allActiveMethods.some(method =>
+                                String(method.tipo || "").toUpperCase() === "CARTEIRA_INTERNA");
+                            const methodsLines = methods.map(method =>
+                                "• *" + method.nome + "*: " + method.conta +
+                                (method.titular ? " · " + method.titular : "")
+                            );
+                            if (walletMethodActive) methodsLines.push("• *Carteira URSINHO*: clientes com saldo disponível podem comprar directamente.");
+                            const methodsText = methodsLines.length
+                                ? methodsLines.join("\n")
+                                : "⚠️ Nenhuma forma de pagamento está configurada/activa neste momento.";
+                            await reply("📦 *PACOTES DISPONÍVEIS*\n━━━━━━━━━━━━━━━━━━\n" +
+                                formatCatalog(products) +
+                                "\n━━━━━━━━━━━━━━━━━━\n💳 *FORMAS DE PAGAMENTO*\n" + methodsText +
+                                "\n\nPara verificar a capacidade e iniciar um pedido, envia *número + quantidade* na mesma mensagem. " +
+                                "Exemplo: 841234567 10GB. Não precisas de continuar uma conversa anterior.");
+                            return;
+                        }
+
+                        if (intent.intent === "PEDIDO_INCOMPLETO" || intent.intent === "NUMERO_SEM_PACOTE") {
+                            await reply("Para identificar o pedido sem adivinhar, envia o *número Vodacom e a quantidade* na mesma mensagem.\n" +
+                                "Exemplo: 841234567 10GB.\n\nPacotes disponíveis:\n" +
+                                (formatCatalog(products) || "Nenhum pacote activo."));
+                            return;
+                        }
+
+                        if (intent.intent === "PEDIDO") {
+                            if (!Number.isSafeInteger(intent.quantidadeMB) ||
+                                intent.quantidadeMB < 100 || intent.quantidadeMB > 10240) {
+                                await reply("A quantidade deve estar entre 100 MB e 10 GB.");
+                                return;
+                            }
+                            const matchingProducts = products.filter(product =>
+                                Number(product.quantidadeMB) === intent.quantidadeMB
+                            );
+                            if (matchingProducts.length !== 1) {
+                                await reply(matchingProducts.length
+                                    ? "⚠️ Existem vários pacotes com esta quantidade. O administrador deve corrigir o catálogo antes da compra."
+                                    : "⚠️ Não existe um pacote activo com essa quantidade.\n\nPacotes disponíveis:\n" + formatCatalog(products));
+                                return;
+                            }
+                            const selectedProduct = matchingProducts[0];
+                            const messageId = String(m?.key?.id || (sender + ":" + String(m?.messageTimestamp || Date.now())));
+                            const idempotencyKey = "WA-" + crypto.createHash("sha256")
+                                .update(chat + "|" + sender + "|" + messageId)
+                                .digest("hex");
+
+                            const walletPurchase = whatsappWalletCheckoutService.processarCompraComCarteira({
+                                groupId: chat,
+                                sender,
+                                pushName,
+                                destino: intent.destino,
+                                productId: selectedProduct.id,
+                                idempotencyKey
+                            });
+                            if (walletPurchase.ok) {
+                                const saldoAtual = walletPurchase.saldo || {};
+                                await reply((walletPurchase.status === "CONCLUIDO"
+                                    ? "✅ *COMPRA CONCLUÍDA COM CARTEIRA*"
+                                    : "🟡 *COMPRA REGISTADA COM CARTEIRA*") +
+                                    "\n━━━━━━━━━━━━━━━━━━\n" +
+                                    "📦 Pacote: *" + selectedProduct.nome + "*\n" +
+                                    "📞 Destino: *" + intent.destino + "*\n" +
+                                    "💰 Custo: *" + money(selectedProduct.precoMT) + "*\n" +
+                                    "💳 Saldo disponível: *" + money(Number(saldoAtual.disponivelCentavos || 0) / 100) + "*\n" +
+                                    "🔒 Saldo reservado: *" + money(Number(saldoAtual.reservadoCentavos || 0) / 100) + "*\n" +
+                                    "🆔 Pedido: *" + walletPurchase.orderId + "*\n" +
+                                    "📌 Estado: *" + walletPurchase.status + "*\n" +
+                                    "\nA conclusão só será anunciada depois da evidência do Agent e validação do Backend.");
+                                return;
+                            }
+                            if (!["SALDO_INSUFICIENTE", "CARTEIRA_NAO_ASSOCIADA"].includes(walletPurchase.status)) {
+                                await reply("⚠️ *COMPRA NÃO INICIADA*\n" +
+                                    (walletPurchase.error || "Não foi possível validar a carteira/capacidade.") +
+                                    "\nNenhum pagamento externo deve ser feito até a situação ser esclarecida.");
+                                return;
+                            }
+
+                            const capacity = automationBridge.preverDisponibilidadePedido({
+                                groupId: chat,
+                                recipientNumber: intent.destino,
+                                megas: intent.quantidadeMB
+                            });
+                            if (!capacity.disponivel) {
+                                await reply("⚠️ *AINDA NÃO É POSSÍVEL RECEBER ESTE PEDIDO*\n" +
+                                    (capacity.motivo || "Capacidade operacional indisponível.") +
+                                    "\n\nNão faças a transferência enquanto a disponibilidade não estiver confirmada.");
+                                return;
+                            }
+
+                            const checkout = automationBridge.obterCheckoutGrupo({
+                                groupId: chat,
+                                megas: intent.quantidadeMB
+                            });
+                            if (!checkout.ok) {
+                                await reply("⚠️ *NÃO FOI POSSÍVEL PREPARAR O PEDIDO*\n" +
+                                    (checkout.error || "Forma de pagamento indisponível."));
+                                return;
+                            }
+                            const externalMethods = checkout.metodosPagamento.filter(method =>
+                                String(method.tipo || "").toUpperCase() !== "CARTEIRA_INTERNA"
+                            );
+                            if (!externalMethods.length) {
+                                const shortage = walletPurchase.status === "SALDO_INSUFICIENTE"
+                                    ? "\nSaldo disponível: " + money(walletPurchase.saldoCentavos / 100) +
+                                      "\nFalta: " + money(walletPurchase.faltaCentavos / 100)
+                                    : "";
+                                await reply("⚠️ Não há forma de pagamento externa activa e a carteira não tem saldo suficiente." +
+                                    shortage + "\nContacta o administrador para regularizar a carteira ou os métodos de pagamento.");
+                                return;
+                            }
+
+                                                        const created = criarPedidoAutomationPendente(chat, {
+                                sender,
+                                recipientNumber: intent.destino,
+                                megas: intent.quantidadeMB,
+                                expectedAmount: checkout.produto.precoMT,
+                                productId: checkout.produto.id,
+                                productName: checkout.produto.nome,
+                                productCategory: checkout.produto.categoria,
+                                validityDays: checkout.produto.validadeDias,
+                                paymentMethods: externalMethods
+                            });
+                            if (created.error) {
+                                await reply("⚠️ " + created.error);
+                                return;
+                            }
+
+                            const methodsText = externalMethods.map(method =>
+                                "• *" + method.nome + "*\n  Número/conta: *" + method.conta + "*" +
+                                (method.titular ? "\n  Titular: " + method.titular : "") +
+                                (method.instrucoes ? "\n  " + method.instrucoes : "")
+                            ).join("\n");
+                            const walletNotice = walletPurchase.status === "SALDO_INSUFICIENTE"
+                                ? "\\n\\n💳 Carteira: *" + money(walletPurchase.saldoCentavos / 100) +
+                                  "*\\nCusto: *" + money(walletPurchase.custoCentavos / 100) +
+                                  "*\\nFalta: *" + money(walletPurchase.faltaCentavos / 100) +
+                                  "*. Podes pagar por um dos métodos externos abaixo."
+                                : "\\n\\nA carteira não está associada a este Tenant; podes continuar por pagamento externo.";
+                            await reply("🧾 *PEDIDO REGISTADO*\\n━━━━━━━━━━━━━━━━━━\\n" +
+                                "📦 Pacote: *" + checkout.produto.nome + "*\\n" +
+                                "💾 Quantidade: *" + intent.quantidadeMB + " MB*\\n" +
+                                "📞 Destino: *" + intent.destino + "*\\n" +
+                                "💰 Total: *" + money(checkout.produto.precoMT) + "*\\n" +
+                                "🆔 Pedido: *" + created.pedido.id + "*\\n━━━━━━━━━━━━━━━━━━\\n" +
+                                walletNotice + "\\n\\n💳 *PAGA POR UM DOS MÉTODOS ABAIXO*\\n" + methodsText +
+                                "\\n\\nDepois envia o comprovativo nesta conversa. O pagamento será validado antes de qualquer transferência.");
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.error("[SMART SALES INTENT] erro:", error?.message || error);
+                    await reply("Não consegui validar este pedido neste momento. Não foi criada nenhuma operação. Tenta novamente ou contacta o administrador.");
+                    return;
+                }
+            }
+
+            /* ========================================================
                VENDAIA
             ======================================================== */
 
             if (
                 !isCommand &&
                 isGroup &&
-                text.trim()
+                text.trim() &&
+                !automationBridge.isAutomationEnabledForGroup(chat)
             ) {
 
                 try {
