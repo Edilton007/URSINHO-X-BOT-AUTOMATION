@@ -111,6 +111,7 @@ const {
 
 const automationBridge = require("./services/automationBridgeService");
 const customerIdentityService = require("./automation/services/customerIdentityService");
+const whatsappPackageAmountMatchService = require("./automation/services/whatsappPackageAmountMatchService");
 
 /* ============================================================
    NÚMERO DO CLIENTE — PAGAMENTO PENDENTE
@@ -1258,8 +1259,17 @@ ${targetJid}
 ┃
 ┃ 🔑 REFERÊNCIA
 ┃ ┗ ${updated.reference}
+${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMatch.correspondencias?.[0]
+    ? "┃\n┃ 📦 PACOTE IDENTIFICADO\n┃ ┗ " + updated.packageMatch.correspondencias[0].nome + " · " +
+      updated.packageMatch.correspondencias[0].quantidadeMB + " MB\n┃\n┃ O pagamento continua pendente de confirmação financeira e disponibilidade."
+    : updated.packageMatch?.estado === "SEM_CORRESPONDENCIA"
+        ? "┃\n┃ ⚠️ VALOR SEM PACOTE EXACTO\n┃ ┗ O pagamento ficou registado para revisão. Consulta a tabela para escolher uma opção."
+        : updated.packageMatch?.estado === "MULTIPLAS_CORRESPONDENCIAS"
+            ? "┃\n┃ ⚠️ ESCOLHA DE PACOTE NECESSÁRIA\n┃ ┗ Existem vários pacotes com este valor."
+            : ""}
 ┃
 ┃ ⏳ AGUARDE A CONFIRMAÇÃO DO ADM
+┃ 🚫 Nenhuma transferência foi iniciada
 ╰━━━〔 💎 URSINHO X BOT 〕━━━╯`
                                     },
                                     {
@@ -1345,6 +1355,64 @@ ${targetJid}
                                     automacaoAviso =
                                         "\\n\\n✅ Comprovativo associado ao pedido *" + pedido.id +
                                         "*. O pagamento continua pendente de confirmação administrativa.";
+                                } else if (associado.code === "PREFLIGHT_ORDER_NOT_FOUND") {
+                                    // Pagamento recebido antes do pedido: identificar o pacote
+                                    // apenas pelo valor exacto do catálogo deste Tenant.
+                                    const correspondencia = whatsappPackageAmountMatchService.identificarPacotesPorValor({
+                                        groupId: chat,
+                                        valorMT: receipt.amount
+                                    });
+                                    if (correspondencia.ok) {
+                                        const guardado = savePendingPayment(chat, {
+                                            reference: receipt.reference,
+                                            sender: receipt.sender,
+                                            pushName: receipt.pushName,
+                                            operator: receipt.operator,
+                                            amount: receipt.amount,
+                                            dateTime: receipt.dateTime,
+                                            destination: receipt.destination,
+                                            destinationName: receipt.destinationName,
+                                            status: "aguardando_numero",
+                                            packageMatch: correspondencia
+                                        });
+                                        if (guardado) {
+                                            if (correspondencia.estado === "CORRESPONDENCIA_UNICA") {
+                                                const pacote = correspondencia.correspondencias[0];
+                                                automacaoAviso =
+                                                    "\\n\\n✅ *PAGAMENTO IDENTIFICADO*\\n" +
+                                                    "O valor corresponde a *" + pacote.nome + "* (" +
+                                                    pacote.quantidadeMB + " MB) por *" +
+                                                    (pacote.precoCentavos / 100).toFixed(2) + " MT*.\n" +
+                                                    "Envia agora apenas o número Vodacom que vai receber os megas.\n" +
+                                                    "A transferência continua sujeita à verificação de disponibilidade e confirmação financeira.";
+                                            } else if (correspondencia.estado === "MULTIPLAS_CORRESPONDENCIAS") {
+                                                automacaoAviso =
+                                                    "\\n\\n⚠️ *MAIS DE UM PACOTE COM ESTE VALOR*\\n" +
+                                                    correspondencia.correspondencias.map((p, i) =>
+                                                        (i + 1) + ". " + p.nome + " · " + p.quantidadeMB + " MB"
+                                                    ).join("\\n") +
+                                                    "\\nIndica qual pacote pretendes. Nenhuma transferência foi iniciada.";
+                                            } else {
+                                                const alternativas = (correspondencia.alternativas || []).map((p, i) =>
+                                                    (i + 1) + ". " + p.nome + " · " + p.quantidadeMB + " MB · " +
+                                                    p.precoMT.toFixed(2) + " MT (" +
+                                                    (p.tipoDiferenca === "FALTA" ? "faltam " : "sobram ") +
+                                                    p.diferencaMT.toFixed(2) + " MT)"
+                                                ).join("\\n");
+                                                automacaoAviso =
+                                                    "\\n\\n⚠️ *VALOR SEM PACOTE EXACTO*\\n" +
+                                                    "O pagamento de *" + Number(receipt.amount).toFixed(2) + " MT* ficou registado para análise.\n" +
+                                                    (alternativas ? "Pacotes mais próximos:\\n" + alternativas + "\\n" : "") +
+                                                    "Consulta a tabela ou pede ajuda ao administrador para escolher como utilizar o valor.\n" +
+                                                    "O valor ainda não foi convertido em saldo de carteira e não houve transferência.";
+                                            }
+                                        } else {
+                                            automacaoAviso = "\\n\\n⚠️ Não foi possível guardar o pagamento pendente. Solicita revisão ao administrador.";
+                                        }
+                                    } else {
+                                        automacaoAviso =
+                                            "\\n\\n⚠️ Não foi possível consultar os pacotes deste Tenant. O pagamento não foi associado a nenhum pedido nem gerou transferência. Solicita revisão ao administrador.";
+                                    }
                                 } else {
                                     automacaoAviso =
                                         "\\n\\n⚠️ *PEDIDO AUTOMATION NÃO ASSOCIADO*\\n" +

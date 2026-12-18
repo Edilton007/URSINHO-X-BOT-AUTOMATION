@@ -1059,6 +1059,12 @@ function savePendingPayment(
                 ? Math.round(Number(payment.expectedAmount) * 100) / 100
                 : null,
 
+        // Correspondência comercial por valor. Nunca constitui crédito de carteira
+        // nem autorização para iniciar uma transferência.
+        packageMatch: payment.packageMatch && typeof payment.packageMatch === "object"
+            ? JSON.parse(JSON.stringify(payment.packageMatch))
+            : null,
+
         status:
             payment.status ||
             "aguardando_numero",
