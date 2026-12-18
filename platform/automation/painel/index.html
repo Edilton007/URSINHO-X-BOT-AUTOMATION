@@ -1301,6 +1301,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 });
 
 $('closeWalletDetail').onclick=()=> $('walletDetailModal').classList.remove('open');
+$('refreshWalletBtn').onclick=()=>loadPanel().catch(error=>showToast('Carteiras indisponíveis: '+error.message));
 </script>
 </body>
 </html>
