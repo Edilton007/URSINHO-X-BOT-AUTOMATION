@@ -1232,7 +1232,7 @@ ${targetJid}
 
                         if (recipientNumber) {
 
-                            const updated =
+                            let updated =
                                 setPendingRecipientNumber(
                                     chat,
                                     sender,
@@ -1240,6 +1240,69 @@ ${targetJid}
                                 );
 
                             if (updated) {
+                                let orderAssociationNotice = "";
+                                if (updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" &&
+                                    updated.packageMatch.correspondencias?.length === 1) {
+                                    const matchedPackage = updated.packageMatch.correspondencias[0];
+                                    const checkout = automationBridge.obterCheckoutGrupo({
+                                        groupId: chat,
+                                        megas: matchedPackage.quantidadeMB
+                                    });
+                                    if (checkout.ok && checkout.produto?.id === matchedPackage.id &&
+                                        Math.round(Number(checkout.produto.precoMT) * 100) === Number(matchedPackage.precoCentavos)) {
+                                        const externalMethods = (checkout.metodosPagamento || []).filter(method =>
+                                            String(method.tipo || "").toUpperCase() !== "CARTEIRA_INTERNA"
+                                        );
+                                        const createdOrder = criarPedidoAutomationPendente(chat, {
+                                            sender,
+                                            recipientNumber,
+                                            megas: matchedPackage.quantidadeMB,
+                                            expectedAmount: matchedPackage.precoMT,
+                                            productId: matchedPackage.id,
+                                            productName: matchedPackage.nome,
+                                            productCategory: matchedPackage.categoria,
+                                            validityDays: matchedPackage.validadeDias,
+                                            paymentMethods: externalMethods
+                                        });
+                                        if (!createdOrder.error) {
+                                            const associationResult = associarComprovativoAoPedidoAutomation(chat, sender, {
+                                                reference: updated.reference,
+                                                operator: updated.operator,
+                                                amount: updated.amount,
+                                                destination: updated.destination,
+                                                destinationName: updated.destinationName
+                                            });
+                                            const savedPayment = savePendingPayment(chat, {
+                                                reference: updated.reference,
+                                                sender,
+                                                pushName,
+                                                operator: updated.operator,
+                                                amount: updated.amount,
+                                                dateTime: updated.dateTime,
+                                                destination: updated.destination,
+                                                destinationName: updated.destinationName,
+                                                recipientNumber,
+                                                preflightOrderId: createdOrder.pedido.id,
+                                                expectedMegas: matchedPackage.quantidadeMB,
+                                                expectedAmount: matchedPackage.precoMT,
+                                                packageMatch: updated.packageMatch,
+                                                status: "numero_recebido"
+                                            });
+                                            if (savedPayment) updated = savedPayment;
+                                            orderAssociationNotice = associationResult.ok
+                                                ? "\n┃ 🧾 Pedido: " + createdOrder.pedido.id +
+                                                  "\n┃ ✅ Comprovativo associado; aguarda revisão financeira do ADM."
+                                                : "\n┃ ⚠️ Pedido: " + createdOrder.pedido.id +
+                                                  "\n┃ O comprovativo exige revisão administrativa: " +
+                                                  (associationResult.error || "dados divergentes.");
+                                        } else {
+                                            orderAssociationNotice = "\n┃ ⚠️ Não foi possível criar o pedido: " +
+                                                createdOrder.error + "\n┃ O pagamento continua pendente para revisão.";
+                                        }
+                                    } else {
+                                        orderAssociationNotice = "\n┃ ⚠️ O pacote ou os métodos de pagamento mudaram. O valor continua pendente para revisão.";
+                                    }
+                                }
 
                                 await sock.sendMessage(
                                     chat,
@@ -1273,6 +1336,7 @@ ${updated.packageMatch?.estado === "CORRESPONDENCIA_UNICA" && updated.packageMat
             ? "┃\n┃ ⚠️ ESCOLHA DE PACOTE NECESSÁRIA\n┃ ┗ Existem vários pacotes com este valor."
             : ""}
 ┃
+ ${orderAssociationNotice}
 ┃ ⏳ AGUARDE A CONFIRMAÇÃO DO ADM
 ┃ 🚫 Nenhuma transferência foi iniciada
 ╰━━━〔 💎 URSINHO X BOT 〕━━━╯`
