@@ -15,7 +15,7 @@ import java.util.Locale
  */
 object UssdRoteiro {
 
-    private const val TEMPO_MAXIMO_SESSAO_MS = 90_000L
+    private const val TEMPO_MAXIMO_SESSAO_MS = 60_000L
 
     data class Passo(
         val resposta: String,
