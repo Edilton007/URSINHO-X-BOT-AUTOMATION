@@ -145,10 +145,17 @@ internal object UssdDialogClassifier {
      * Inclui as mensagens reais observadas na Vodacom: "Transferiste com sucesso ..."
      * e "Transferência de megas não permitida ..." (que pode aparecer mesmo quando os
      * megas chegam; quem decide é o saldo antes/depois, validado pelo Backend).
+     *
+     * Transferência de crédito (*111# → 11 → 4), mensagens reais observadas em 19/12/2026:
+     *  - "A transferencia de credito de 10.0Mt para o numero 258857286555 foi efectuada
+     *    com sucesso. Lembramos que o limite de transferencias e 20.000,00MT por dia."
+     *  - "Tens saldo insuficiente para efectuar essa transferencia."
+     * Ambas terminam a sessão e só têm o botão OK.
      */
     fun ehResultadoTerminal(texto: String): Boolean {
         val normalizado = normalizar(texto)
         if (normalizado.isBlank()) return false
+        if (ehResultadoTerminalDeCredito(normalizado)) return true
         return listOf(
             "transferiste com sucesso",
             "transferencia de megas nao permitida",
@@ -166,6 +173,23 @@ internal object UssdDialogClassifier {
             "insufficient balance",
             "insufficient funds"
         ).any { normalizado.contains(it) }
+    }
+
+    /**
+     * Resultado final de uma transferência de crédito. Exige a expressão
+     * "transferencia de credito" junto de uma conclusão explícita (nas duas
+     * grafias, efectuada/efetuada), ou "saldo insuficiente" junto de
+     * "transferencia". Qualquer outro texto continua a ser tratado como desconhecido.
+     */
+    private fun ehResultadoTerminalDeCredito(normalizado: String): Boolean {
+        val concluida = normalizado.contains("transferencia de credito") &&
+            listOf(
+                "efectuada com sucesso", "efetuada com sucesso",
+                "realizada com sucesso", "concluida com sucesso"
+            ).any(normalizado::contains)
+        val saldoInsuficiente = normalizado.contains("saldo insuficiente") &&
+            normalizado.contains("transferencia")
+        return concluida || saldoInsuficiente
     }
 
     private fun normalizar(texto: String): String =
