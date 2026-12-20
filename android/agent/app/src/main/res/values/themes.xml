@@ -14,12 +14,8 @@
         <item name="android:windowAnimationStyle">@style/Animation.UrsinhoX</item>
     </style>
 
-    <!-- Abertura e fecho suaves do ecrã (só aparência). -->
+    <!-- Abertura e fecho suaves das janelas (só aparência). -->
     <style name="Animation.UrsinhoX" parent="@android:style/Animation.Activity">
-        <item name="android:activityOpenEnterAnimation">@anim/ux_enter</item>
-        <item name="android:activityOpenExitAnimation">@anim/ux_exit</item>
-        <item name="android:activityCloseEnterAnimation">@anim/ux_enter</item>
-        <item name="android:activityCloseExitAnimation">@anim/ux_exit</item>
         <item name="android:windowEnterAnimation">@anim/ux_enter</item>
         <item name="android:windowExitAnimation">@anim/ux_exit</item>
     </style>
