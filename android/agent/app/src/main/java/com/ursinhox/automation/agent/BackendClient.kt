@@ -31,7 +31,10 @@ object BackendClient {
         val destino: String,
         val simId: String,
         val simSlot: Int,
-        val subscriptionId: Int
+        val subscriptionId: Int,
+        // TRANSFERENCIA_INTERNET (megas) ou TRANSFERENCIA_SALDO (crédito em MT).
+        val tipo: String = "TRANSFERENCIA_INTERNET",
+        val valorSaldoMT: Int = 0
     )
 
     data class InicioTarefa(
@@ -132,8 +135,9 @@ object BackendClient {
                         opId =
                             item.getString("opId"),
 
+                        // Tarefas de saldo não trazem "megas".
                         megas =
-                            item.getInt("megas"),
+                            item.optInt("megas", 0),
 
                         destino =
                             item.getString("destino"),
@@ -145,7 +149,14 @@ object BackendClient {
                             simSlot,
 
                         subscriptionId =
-                            subscriptionId
+                            subscriptionId,
+
+                        tipo =
+                            item.optString("tipo", "TRANSFERENCIA_INTERNET")
+                                .ifBlank { "TRANSFERENCIA_INTERNET" },
+
+                        valorSaldoMT =
+                            item.optInt("valorSaldoMT", 0)
                     )
                 )
             }
