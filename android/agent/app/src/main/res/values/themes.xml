@@ -11,5 +11,16 @@
         <item name="android:navigationBarColor">#07090F</item>
         <item name="android:windowBackground">#07090F</item>
         <item name="android:colorAccent">#B5A0FF</item>
+        <item name="android:windowAnimationStyle">@style/Animation.UrsinhoX</item>
+    </style>
+
+    <!-- Abertura e fecho suaves do ecrã (só aparência). -->
+    <style name="Animation.UrsinhoX" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/ux_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/ux_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/ux_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/ux_exit</item>
+        <item name="android:windowEnterAnimation">@anim/ux_enter</item>
+        <item name="android:windowExitAnimation">@anim/ux_exit</item>
     </style>
 </resources>
