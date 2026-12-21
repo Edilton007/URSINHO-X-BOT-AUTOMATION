@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
@@ -45,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var editDeviceId: EditText
     private lateinit var txtAgentBackendStatus: TextView
     private lateinit var txtAgentDeviceStatus: TextView
+    private lateinit var txtAgentBackgroundStatus: TextView
     private lateinit var txtAgentTaskStatus: TextView
     private lateinit var txtAgentPermissionsStatus: TextView
     private lateinit var txtAgentQuotaStatus: TextView
@@ -131,6 +133,7 @@ class MainActivity : AppCompatActivity() {
         editDeviceId = findViewById(R.id.editDeviceId)
         txtAgentBackendStatus = findViewById(R.id.txtAgentBackendStatus)
         txtAgentDeviceStatus = findViewById(R.id.txtAgentDeviceStatus)
+        txtAgentBackgroundStatus = findViewById(R.id.txtAgentBackgroundStatus)
         txtAgentTaskStatus = findViewById(R.id.txtAgentTaskStatus)
         txtAgentPermissionsStatus = findViewById(R.id.txtAgentPermissionsStatus)
         txtAgentQuotaStatus = findViewById(R.id.txtAgentQuotaStatus)
@@ -271,10 +274,25 @@ class MainActivity : AppCompatActivity() {
 
         val serviceText = if (AutomationForegroundService.isRunningForUi) "monitorização ativa" else "monitorização parada"
         val androidText = "Dispositivo: ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
-        val timeoutText = if (Build.VERSION.SDK_INT >= 35) {
-            "\nAndroid 15+: limite do sistema de 6 h/24 h para este serviço; pode ser necessário reabrir o Agent."
-        } else ""
-        txtAgentDeviceStatus.text = "Agent: $serviceText\n$androidText$timeoutText"
+        txtAgentDeviceStatus.text = "Agent: $serviceText\n$androidText"
+
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val batteryUnrestricted = powerManager.isIgnoringBatteryOptimizations(packageName)
+        val batteryText = if (batteryUnrestricted) "✓ otimização de bateria desativada" else "⚠ otimização de bateria ainda ativa"
+        val cpuText = if (AgentRuntimePrefs.isScreenOffWakeLockHeld(this)) {
+            "✓ CPU protegido neste momento (ecrã apagado)"
+        } else {
+            "CPU protegido automaticamente quando o ecrã apagar e o serviço estiver ligado"
+        }
+        val autoStartText = if (AgentRuntimePrefs.autoStartEnabled(this)) {
+            "✓ arranque automático autorizado após reinício"
+        } else {
+            "Arranque automático após reinício desligado"
+        }
+        val bootError = AgentRuntimePrefs.bootStartError(this)
+        txtAgentBackgroundStatus.text =
+            "$batteryText\n$cpuText\n$autoStartText" +
+            (bootError.takeIf { it.isNotBlank() }?.let { "\nÚltimo erro de arranque: $it" } ?: "")
 
         txtAgentTaskStatus.text = "Tarefa: " + AgentUiStatus.taskMessage(this).ifBlank { "Sem tarefa registada." }
 
@@ -639,19 +657,32 @@ class MainActivity : AppCompatActivity() {
         }
 
         ConfigStore.salvar(this, servidor, apiKey, deviceId)
+        AgentRuntimePrefs.setAutoStartEnabled(this, true)
+        AgentRuntimePrefs.setBootStartError(this, null)
 
         val intent = Intent(this, AutomationForegroundService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+            log("Monitorização ligada. Com o ecrã apagado, o Agent mantém o CPU ativo durante o serviço; após reinício, tentará restaurar a monitorização.")
+        } catch (error: Exception) {
+            AgentRuntimePrefs.setAutoStartEnabled(this, false)
+            val message = "Não foi possível iniciar a monitorização: ${error.javaClass.simpleName}"
+            AgentRuntimePrefs.setBootStartError(this, message)
+            log(message)
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         }
-
-        log("Automação em segundo plano ligada. Pode fechar o app — ele continua verificando tarefas sozinho.")
+        atualizarPainelEstado()
     }
 
     private fun desligarServicoAutomatico() {
+        AgentRuntimePrefs.setAutoStartEnabled(this, false)
         stopService(Intent(this, AutomationForegroundService::class.java))
-        log("Automação em segundo plano desligada.")
+        AgentRuntimePrefs.setScreenOffWakeLockHeld(this, false)
+        log("Monitorização desligada. O Agent não será iniciado automaticamente após reinício.")
+        atualizarPainelEstado()
     }
 }
