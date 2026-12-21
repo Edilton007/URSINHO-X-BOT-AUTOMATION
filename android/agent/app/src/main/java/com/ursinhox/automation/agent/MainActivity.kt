@@ -657,6 +657,13 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Ative o serviço de acessibilidade primeiro (passo 4).", Toast.LENGTH_LONG).show()
             return
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            Toast.makeText(this, "Ative as notificações para veres o estado do Agent em segundo plano.", Toast.LENGTH_LONG).show()
+            pedirPermissoes()
+            return
+        }
 
         ConfigStore.salvar(this, servidor, apiKey, deviceId)
         AgentRuntimePrefs.setAutoStartEnabled(this, true)
