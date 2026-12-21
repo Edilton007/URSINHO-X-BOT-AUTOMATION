@@ -1,34 +1,45 @@
-# URSINHO X BOT AUTOMATION — Android Agent 0.3.2
+# URSINHO X BOT AUTOMATION — Android Agent 0.6.0
 
 **✨ BY Edilton Ronaldo**
 
-O Agent é o executor Android da plataforma. Ele deteta SIMs, publica telemetria, consulta tarefas autenticadas, reclama uma tarefa e executa apenas o SIM/slot/subscriptionId definido pelo Backend. Não escolhe tenant, licença, preço, quantidade, destino ou estado final.
+O Agent é o executor Android da plataforma. Deteta SIMs, publica telemetria, consulta tarefas autenticadas, reclama uma tarefa e executa apenas o SIM/slot/subscriptionId definido pelo Backend. Não escolhe tenant, licença, preço, quantidade, destino ou estado final.
 
 ## Requisitos e compilação
 
 - Android minSdk 24 para instalação/interface/deteção.
-- Java 17, Android Gradle Plugin 8.5.2, compileSdk 35 e Gradle 8.7.
-- O modelo de compilação está em `docs/ci-templates/android-build.yml`. A compilação também é executada pelo workflow principal `import-and-build.yml`.
-- O repositório contém o código-fonte, não APKs versionados. O workflow GitHub Actions `Platform validation` compila os APKs Debug do Agent e Tenant e publica o artefacto `URSINHO-X-APKs-DEBUG-TESTE` por 7 dias. São builds de teste, não APKs de produção assinados.
+- Java 17, compileSdk 35 e Gradle 8.7.
+- Versão desta atualização: `0.6.0`, `versionCode 8`.
+- O workflow `Platform validation` compila os APKs Debug do Agent e Tenant e publica o artefacto `URSINHO-X-APKs-DEBUG-TESTE` por 7 dias. São builds de teste, não APKs de produção assinados.
 
 ## Configuração no aparelho
 
-1. Instale o APK debug produzido pelo workflow.
-2. Abra o app e conceda as permissões solicitadas para leitura dos SIMs e chamadas USSD.
-3. Informe o endereço base HTTPS do Backend, a chave individual do Device e o `Device ID` provisionado na consola `/master/`. Não acrescente `/tenant` nem `/automation` ao endereço base.
+1. Instale o APK Debug produzido pelo workflow.
+2. Abra o app e conceda as permissões solicitadas para SIM/telefone, SMS e notificações.
+3. Informe o endereço base HTTPS do Backend, a chave individual do Device e o `Device ID` provisionado na consola `/master/`.
 4. Detete os SIMs e confirme operadora, `slotIndex` e `subscriptionId`.
-5. Ative o serviço de acessibilidade somente quando necessário para interpretar o diálogo USSD.
-6. Ligue o serviço automático ou use Buscar Tarefa. O Backend precisa ter uma tarefa elegível e uma SIM Vodacom com telemetria recente.
+5. Ative o serviço de acessibilidade para interpretar os diálogos USSD.
+6. No ecrã **Estado**, abra as opções de bateria e escolha **Sem restrições**. Em Samsung, adicione também o Agent a **Definições > Bateria > Limites de utilização em segundo plano > Nunca suspensas**.
+7. Entre em **Tarefas** e ligue **Monitorização automática**. Este primeiro arranque é uma ação explícita do utilizador e autoriza o arranque automático após reinício/atualização.
+8. Confirme que a notificação persistente do Agent está visível. O botão **Desligar monitorização** desliga o serviço e revoga o arranque automático.
+
+## Continuidade com o ecrã apagado
+
+- O serviço de primeiro plano usa o tipo `specialUse`, porque o trabalho principal é automação contínua de SIM/USSD e não apenas sincronização de ficheiros. O subtipo está declarado no Manifest.
+- O Agent adquire um `PARTIAL_WAKE_LOCK` apenas enquanto a monitorização está ativa e o ecrã está apagado. Liberta-o ao acender o ecrã ou parar o serviço. Isto consome bateria adicional enquanto o ecrã permanece apagado.
+- A fila é consultada a cada 20 segundos com o ecrã ligado e a cada 30 segundos com o ecrã apagado. Quando o Backend falha, o intervalo cresce progressivamente até 120 segundos.
+- Depois de reiniciar o telefone ou atualizar o APK, o Agent tenta restaurar o serviço se o utilizador o tinha ligado previamente.
+- O Android pode impedir o arranque depois de um force-stop do utilizador. Fabricantes também podem impor gestão própria de energia. A isenção de bateria reduz essas restrições, mas não as elimina todas.
+- O bloqueio parcial mantém o CPU ativo; não força o ecrã a acender. Alguns menus USSD podem depender do diálogo do sistema e exigem validação física no aparelho. Não é possível prometer operação universal em todos os modelos/operadoras com o ecrã sempre apagado.
 
 ## Limites de segurança
 
-- A transferência manual e o envio livre de códigos USSD foram desativados na interface do Agent. A procura manual e o serviço em segundo plano delegam para o mesmo executor, evitando fluxos paralelos com regras diferentes. A transferência operacional só começa depois do claim aceite pelo Backend. A leitura de saldo antes é obrigatória; sem ela, o Agent não inicia a transferência e reporta evidência incompleta para revisão.
-- A consulta manual `*100#` apresenta o saldo geral de Internet e a quota mensal transferível em campos separados, além do texto original da operadora (SMS, bónus, crédito e Jackpot não são convertidos em MB). Quando o Device está configurado, os valores reconhecidos são sincronizados com `/sim-status`.
-- O Agent verifica que a SIM local tem o mesmo `slotIndex`, `subscriptionId`, operadora e `simId` da tarefa. Divergência bloqueia a operação; não há fallback para SIM1 ou SIM predefinida.
-- O classificador de texto USSD só retorna `true` para frases positivas explícitas, `false` para falhas explícitas e `null` para respostas ambíguas. O Backend valida o saldo antes/depois e mantém casos duvidosos em revisão.
-- Embora a instalação comece no Android API 24, esta versão só executa USSD quando consegue mapear inequivocamente `PhoneAccountHandle` para o `subscriptionId`. Em API inferior a 30, a implementação atual bloqueia a transferência se não puder provar a linha correta. Não declarar suporte universal a USSD multi-SIM em Android 7–10.
+- A transferência manual e o envio livre de códigos USSD continuam desativados. A procura manual e o serviço em segundo plano usam o mesmo executor. A transferência só começa após claim aceite pelo Backend.
+- O Agent confirma `slotIndex`, `subscriptionId`, operadora e `simId` da tarefa. Divergência bloqueia a operação; nunca escolhe outro SIM como fallback.
+- Saldo geral de Internet e quota mensal transferível continuam separados. Uma leitura geral não é convertida em quota transferível.
+- Respostas USSD ambíguas continuam em revisão. Não existe conclusão só porque o Agent fechou o diálogo.
 - Não teste transferência real sem licença, SIM Vodacom de teste, autorização e `AUTOMATION_ALLOW_EXECUTION=true` configurado no Backend depois de todos os testes.
 
-## Validação
+## Nota de distribuição
 
-Em 04-12-2026, a CI #699 concluiu com sucesso os testes Kotlin do Agent, a compilação dos APKs Debug do Agent e Tenant e a publicação do artefacto `URSINHO-X-APKs-DEBUG-TESTE`. O artefacto #699 corresponde ao último commit da branch, incluindo o classificador promocional fail-closed. [Abrir CI #699 e descarregar o artefacto](https://github.com/Edilton007/URSINHO-X-BOT-AUTOMATION/actions/runs/47322214495). A instalação física no Samsung Galaxy A04e, a ligação ao Wispbyte, a deteção dos dois SIMs Vodacom e a execução USSD/transacção real continuam pendentes.
+O tipo `specialUse` e a finalidade específica estão declarados no Manifest. Uma publicação na Google Play exige declarar e justificar esse caso na Play Console; a aprovação é decisão da Google.
+
