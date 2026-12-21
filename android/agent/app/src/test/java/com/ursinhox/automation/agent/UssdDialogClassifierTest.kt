@@ -217,4 +217,38 @@ class UssdDialogClassifierTest {
             )
         )
     }
+
+    @Test
+    fun fechaComOkOSucessoDaTransferenciaDeCreditoComTextoReal() {
+        val texto = "A transferencia de credito de 10.0Mt para o numero 258857286555 " +
+            "foi efectuada com sucesso. Lembramos que o limite de transferencias e 20.000,00MT por dia."
+        assertTrue(UssdDialogClassifier.deveFecharComOk(texto))
+        assertTrue(UssdDialogClassifier.ehResultadoTerminal(texto))
+    }
+
+    @Test
+    fun fechaComOkOErroDeSaldoInsuficienteNaTransferenciaDeCredito() {
+        val texto = "Tens saldo insuficiente para efectuar essa transferencia."
+        assertTrue(UssdDialogClassifier.deveFecharComOk(texto))
+        assertTrue(UssdDialogClassifier.ehResultadoTerminal(texto))
+    }
+
+    @Test
+    fun naoFechaPedidoDeConfirmacaoDeTransferenciaDeCredito() {
+        assertFalse(
+            UssdDialogClassifier.deveFecharComOk(
+                "Deseja confirmar a transferencia de credito de 10.0Mt para o numero 258857286555? Pressione OK para continuar."
+            )
+        )
+        assertFalse(
+            UssdDialogClassifier.deveFecharComOk(
+                "A transferencia de credito de 10.0Mt tem taxa de 1.0Mt. Pressione OK para aceitar."
+            )
+        )
+    }
+
+    @Test
+    fun saldoInsuficienteSemReferenciaATransferenciaContinuaDesconhecido() {
+        assertFalse(UssdDialogClassifier.ehResultadoTerminal("Saldo insuficiente para comprar o pacote."))
+    }
 }

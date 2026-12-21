@@ -23,6 +23,10 @@ class AutomationForegroundService : Service() {
         private const val NOTIF_ID =
             1001
 
+        @Volatile
+        var isRunningForUi: Boolean = false
+            private set
+
         private const val INTERVALO_TAREFAS_MS =
             20000L
 
@@ -80,6 +84,9 @@ class AutomationForegroundService : Service() {
     @Volatile
     private var loopJaIniciado = false
 
+    @Volatile
+    private var timedOutForUi = false
+
     override fun onBind(
         intent: Intent?
     ): IBinder? = null
@@ -99,6 +106,8 @@ class AutomationForegroundService : Service() {
 
         servicoAtivo =
             true
+        isRunningForUi = true
+        timedOutForUi = false
 
         startForeground(
             NOTIF_ID,
@@ -113,6 +122,7 @@ class AutomationForegroundService : Service() {
 
         loopJaIniciado =
             true
+        AgentUiStatus.taskStatus(this, "Monitorização ligada; a aguardar tarefas autorizadas.")
 
         agendarProximaVerificacao()
         agendarProximaTelemetria()
@@ -133,6 +143,9 @@ class AutomationForegroundService : Service() {
             "Foreground service timeout: type=$fgsType. Stopping cleanly; user restart may be required."
         )
         servicoAtivo = false
+        isRunningForUi = false
+        timedOutForUi = true
+        AgentUiStatus.taskStatus(this, "Serviço interrompido pelo limite de tempo do Android. Reabra o Agent para retomar.")
         loopJaIniciado = false
         handler.removeCallbacksAndMessages(null)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -143,6 +156,10 @@ class AutomationForegroundService : Service() {
 
         servicoAtivo =
             false
+        isRunningForUi = false
+        if (!timedOutForUi) {
+            AgentUiStatus.taskStatus(this, "Monitorização parada.")
+        }
 
         loopJaIniciado =
             false
@@ -240,6 +257,7 @@ class AutomationForegroundService : Service() {
             when (resultado) {
 
                 is BackendClient.Resultado.Erro -> {
+                    AgentUiStatus.backendResult(this, false, resultado.mensagem)
 
                     atualizarNotificacao(
                         "Ursinho X Automation — erro de conexão, tentando novamente..."
@@ -249,11 +267,13 @@ class AutomationForegroundService : Service() {
                 }
 
                 is BackendClient.Resultado.Sucesso -> {
+                    AgentUiStatus.backendResult(this, true, "Consulta de tarefas respondida")
 
                     val tarefa =
                         resultado.valor.firstOrNull()
 
                     if (tarefa == null) {
+                        AgentUiStatus.taskStatus(this, "Sem tarefa pendente na fila.")
 
                         atualizarNotificacao(
                             "Ursinho X Automation ativo — sem tarefas pendentes."
@@ -339,6 +359,29 @@ class AutomationForegroundService : Service() {
                             "Tarefa ${tarefa.id}: simId incompatível. Esperado ${tarefa.simId}, encontrado $simIdLocal."
                         )
 
+                        agendarProximaVerificacao()
+                        return@thread
+                    }
+
+                    /*
+                     * Tipos de tarefa conhecidos. Qualquer outro tipo é recusado
+                     * antes do claim: o Agent nunca executa o que não reconhece.
+                     */
+                    val tarefaDeSaldo =
+                        tarefa.tipo == TransferenciaSaldo.TIPO_TAREFA
+
+                    if (!tarefaDeSaldo && tarefa.tipo != "TRANSFERENCIA_INTERNET") {
+                        atualizarNotificacao(
+                            "Tarefa ${tarefa.id} com tipo desconhecido (${tarefa.tipo}). Atualize o Agent. Nada foi executado."
+                        )
+                        agendarProximaVerificacao()
+                        return@thread
+                    }
+
+                    if (tarefaDeSaldo && tarefa.valorSaldoMT !in 1..20000) {
+                        atualizarNotificacao(
+                            "Tarefa de saldo ${tarefa.id} com valor inválido (${tarefa.valorSaldoMT}). Nada foi executado."
+                        )
                         agendarProximaVerificacao()
                         return@thread
                     }
@@ -447,40 +490,75 @@ class AutomationForegroundService : Service() {
                                 return@thread
                             }
 
-                            atualizarNotificacao(
-                                "EXECUTANDO — ${tarefa.megas}MB → ${tarefa.destino} (SIM ${simAtualConfirmado.slotIndex + 1})"
-                            )
+                            val aoTerminarTudoDaTarefa: () -> Unit = {
 
-                            executarTarefaCompleta(
-                                servidor =
-                                    servidor,
+                                executandoTarefa =
+                                    false
+                                AgentUiStatus.taskStatus(this, "Executor disponível; próxima verificação agendada.")
 
-                                apiKey =
-                                    apiKey,
+                                atualizarNotificacao(
+                                    "Ursinho X Automation ativo — a verificar tarefas..."
+                                )
 
-                                deviceId =
-                                    deviceId,
+                                agendarProximaVerificacao()
 
-                                tarefa =
-                                    tarefa,
+                                agendarProximaTelemetria()
+                            }
 
-                                claimToken =
-                                    claim.claimToken,
+                            if (tarefaDeSaldo) {
+                                AgentUiStatus.taskStatus(this, "A executar transferência de saldo: ${tarefa.valorSaldoMT} MT para ${tarefa.destino}.")
 
-                                aoTerminarTudo = {
+                                atualizarNotificacao(
+                                    "EXECUTANDO — ${tarefa.valorSaldoMT} MT de saldo → ${tarefa.destino} (SIM ${simAtualConfirmado.slotIndex + 1})"
+                                )
 
-                                    executandoTarefa =
-                                        false
+                                executarTarefaSaldo(
+                                    servidor =
+                                        servidor,
 
-                                    atualizarNotificacao(
-                                        "Ursinho X Automation ativo — a verificar tarefas..."
-                                    )
+                                    apiKey =
+                                        apiKey,
 
-                                    agendarProximaVerificacao()
+                                    deviceId =
+                                        deviceId,
 
-                                    agendarProximaTelemetria()
-                                }
-                            )
+                                    tarefa =
+                                        tarefa,
+
+                                    claimToken =
+                                        claim.claimToken,
+
+                                    aoTerminarTudo =
+                                        aoTerminarTudoDaTarefa
+                                )
+
+                            } else {
+                                AgentUiStatus.taskStatus(this, "A executar Internet: ${tarefa.megas} MB para ${tarefa.destino}.")
+
+                                atualizarNotificacao(
+                                    "EXECUTANDO — ${tarefa.megas}MB → ${tarefa.destino} (SIM ${simAtualConfirmado.slotIndex + 1})"
+                                )
+
+                                executarTarefaCompleta(
+                                    servidor =
+                                        servidor,
+
+                                    apiKey =
+                                        apiKey,
+
+                                    deviceId =
+                                        deviceId,
+
+                                    tarefa =
+                                        tarefa,
+
+                                    claimToken =
+                                        claim.claimToken,
+
+                                    aoTerminarTudo =
+                                        aoTerminarTudoDaTarefa
+                                )
+                            }
                         }
                     }
                 }
@@ -536,6 +614,142 @@ class AutomationForegroundService : Service() {
                 },
                 ESPERA_RELEITURA_MS
             )
+        }
+    }
+
+    /**
+     * Transferência de saldo (crédito): *111# → 11 → 4 → "valor número".
+     *
+     * Não há leitura de quota de internet antes/depois: o resultado é decidido pelo
+     * Backend a partir do texto final da Vodacom (valor e número têm de coincidir com
+     * o pedido). O Agent fecha o ecrã final com o botão OK e envia o registo completo.
+     */
+    private fun executarTarefaSaldo(
+        servidor: String,
+        apiKey: String,
+        deviceId: String,
+        tarefa: BackendClient.Tarefa,
+        claimToken: String,
+        aoTerminarTudo: () -> Unit
+    ) {
+
+        val simAtual = SimManager
+            .listarSimsAtivos(this)
+            .firstOrNull {
+                it.slotIndex == tarefa.simSlot &&
+                    it.subscriptionId == tarefa.subscriptionId
+            }
+
+        if (
+            simAtual == null ||
+            !SimManager.pareceVodacom(simAtual) ||
+            "${deviceId}-SLOT${simAtual.slotIndex}" != tarefa.simId
+        ) {
+            atualizarNotificacao(
+                "Envio de saldo cancelado: a subscrição Vodacom selecionada pelo Backend mudou ou já não está ativa."
+            )
+            aoTerminarTudo()
+            return
+        }
+
+        // Novo fluxo: só ficam no registo as evidências desta tarefa.
+        UssdRoteiro.limparHistorico()
+
+        TransferenciaSaldo.executar(
+            this,
+            simAtual,
+            tarefa.valorSaldoMT,
+            tarefa.destino
+        ) {
+
+            handler.postDelayed(aposSaldo@{
+
+                if (!servicoAtivo) {
+
+                    aoTerminarTudo()
+                    return@aposSaldo
+                }
+
+                val logCompleto =
+                    UssdRoteiro
+                        .obterHistorico()
+                        .joinToString(
+                            "\n"
+                        )
+
+                // A decisão é do Backend; aqui só se envia a classificação da rede.
+                val sucessoRedeReportado =
+                    UssdResultadoClassifier.classificar(logCompleto)
+
+                atualizarNotificacao(
+                    "Envio de saldo terminado. A enviar o registo ao Backend para validação..."
+                )
+
+                thread {
+
+                    val resultado =
+                        BackendClient.enviarResultado(
+                            baseUrl =
+                                servidor,
+
+                            apiKey =
+                                apiKey,
+
+                            deviceId =
+                                deviceId,
+
+                            taskId =
+                                tarefa.id,
+
+                            claimToken =
+                                claimToken,
+
+                            simId =
+                                tarefa.simId,
+
+                            simSlot =
+                                tarefa.simSlot,
+
+                            subscriptionId =
+                                simAtual.subscriptionId,
+
+                            saldoAntesMB =
+                                null,
+
+                            saldoDepoisMB =
+                                null,
+
+                            sucessoRedeReportado =
+                                sucessoRedeReportado,
+
+                            logBruto =
+                                logCompleto
+                        )
+
+                    handler.post {
+
+                        when (resultado) {
+
+                            is BackendClient.Resultado.Sucesso -> {
+
+                                atualizarNotificacao(
+                                    "Resultado do envio de saldo enviado ao Backend."
+                                )
+                            }
+
+                            is BackendClient.Resultado.Erro -> {
+
+                                atualizarNotificacao(
+                                    "Falha ao enviar o resultado do envio de saldo: ${resultado.mensagem}"
+                                )
+                            }
+                        }
+
+                        aoTerminarTudo()
+                    }
+                }
+
+            }, ESPERA_USSD_MS)
         }
     }
 
@@ -975,6 +1189,7 @@ class AutomationForegroundService : Service() {
         }
 
         val sim = sims[indice]
+        AgentUiStatus.recordTelemetryAttempt(this, sim.slotIndex)
         atualizarNotificacao("Telemetria SIM ${sim.slotIndex + 1} — a consultar benefícios e saldos...")
 
         try {
@@ -1011,14 +1226,20 @@ class AutomationForegroundService : Service() {
 
                     handler.post {
                         when (resultado) {
-                            is BackendClient.Resultado.Sucesso ->
+                            is BackendClient.Resultado.Sucesso -> {
+                                AgentUiStatus.backendResult(this, true, "Telemetria SIM ${sim.slotIndex + 1} sincronizada")
+                                AgentUiStatus.telemetryUploaded(this, sim.slotIndex, saldoGeral, quotaMensal)
                                 atualizarNotificacao(
                                     "Telemetria SIM ${sim.slotIndex + 1} enviada. Quota mensal transferível: ${mensalTexto}."
                                 )
-                            is BackendClient.Resultado.Erro ->
+                            }
+                            is BackendClient.Resultado.Erro -> {
+                                AgentUiStatus.backendResult(this, false, resultado.mensagem)
+                                AgentUiStatus.telemetryFailure(this, sim.slotIndex, "Falha ao enviar telemetria")
                                 atualizarNotificacao(
                                     "Telemetria SIM ${sim.slotIndex + 1} — falha ao enviar."
                                 )
+                            }
                         }
 
                         handler.postDelayed(
