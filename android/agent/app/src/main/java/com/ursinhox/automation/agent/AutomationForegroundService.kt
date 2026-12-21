@@ -23,6 +23,10 @@ class AutomationForegroundService : Service() {
         private const val NOTIF_ID =
             1001
 
+        @Volatile
+        var isRunningForUi: Boolean = false
+            private set
+
         private const val INTERVALO_TAREFAS_MS =
             20000L
 
@@ -99,6 +103,8 @@ class AutomationForegroundService : Service() {
 
         servicoAtivo =
             true
+        isRunningForUi = true
+        AgentUiStatus.taskStatus(this, "Monitorização ligada; a aguardar tarefas autorizadas.")
 
         startForeground(
             NOTIF_ID,
@@ -133,6 +139,8 @@ class AutomationForegroundService : Service() {
             "Foreground service timeout: type=$fgsType. Stopping cleanly; user restart may be required."
         )
         servicoAtivo = false
+        isRunningForUi = false
+        AgentUiStatus.taskStatus(this, "Serviço interrompido pelo limite de tempo do Android. Reabra o Agent para retomar.")
         loopJaIniciado = false
         handler.removeCallbacksAndMessages(null)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -143,6 +151,8 @@ class AutomationForegroundService : Service() {
 
         servicoAtivo =
             false
+        isRunningForUi = false
+        AgentUiStatus.taskStatus(this, "Monitorização parada.")
 
         loopJaIniciado =
             false
@@ -240,6 +250,7 @@ class AutomationForegroundService : Service() {
             when (resultado) {
 
                 is BackendClient.Resultado.Erro -> {
+                    AgentUiStatus.backendResult(this, false, resultado.mensagem)
 
                     atualizarNotificacao(
                         "Ursinho X Automation — erro de conexão, tentando novamente..."
@@ -249,11 +260,13 @@ class AutomationForegroundService : Service() {
                 }
 
                 is BackendClient.Resultado.Sucesso -> {
+                    AgentUiStatus.backendResult(this, true, "Consulta de tarefas respondida")
 
                     val tarefa =
                         resultado.valor.firstOrNull()
 
                     if (tarefa == null) {
+                        AgentUiStatus.taskStatus(this, "Sem tarefa pendente na fila.")
 
                         atualizarNotificacao(
                             "Ursinho X Automation ativo — sem tarefas pendentes."
@@ -474,6 +487,7 @@ class AutomationForegroundService : Service() {
 
                                 executandoTarefa =
                                     false
+                                AgentUiStatus.taskStatus(this, "Executor disponível; próxima verificação agendada.")
 
                                 atualizarNotificacao(
                                     "Ursinho X Automation ativo — a verificar tarefas..."
@@ -485,6 +499,7 @@ class AutomationForegroundService : Service() {
                             }
 
                             if (tarefaDeSaldo) {
+                                AgentUiStatus.taskStatus(this, "A executar transferência de saldo: ${tarefa.valorSaldoMT} MT para ${tarefa.destino}.")
 
                                 atualizarNotificacao(
                                     "EXECUTANDO — ${tarefa.valorSaldoMT} MT de saldo → ${tarefa.destino} (SIM ${simAtualConfirmado.slotIndex + 1})"
@@ -511,6 +526,7 @@ class AutomationForegroundService : Service() {
                                 )
 
                             } else {
+                                AgentUiStatus.taskStatus(this, "A executar Internet: ${tarefa.megas} MB para ${tarefa.destino}.")
 
                                 atualizarNotificacao(
                                     "EXECUTANDO — ${tarefa.megas}MB → ${tarefa.destino} (SIM ${simAtualConfirmado.slotIndex + 1})"
@@ -1166,6 +1182,7 @@ class AutomationForegroundService : Service() {
         }
 
         val sim = sims[indice]
+        AgentUiStatus.recordTelemetryAttempt(this, sim.slotIndex)
         atualizarNotificacao("Telemetria SIM ${sim.slotIndex + 1} — a consultar benefícios e saldos...")
 
         try {
@@ -1202,14 +1219,20 @@ class AutomationForegroundService : Service() {
 
                     handler.post {
                         when (resultado) {
-                            is BackendClient.Resultado.Sucesso ->
+                            is BackendClient.Resultado.Sucesso -> {
+                                AgentUiStatus.backendResult(this, true, "Telemetria SIM ${sim.slotIndex + 1} sincronizada")
+                                AgentUiStatus.telemetryUploaded(this, sim.slotIndex, saldoGeral, quotaMensal)
                                 atualizarNotificacao(
                                     "Telemetria SIM ${sim.slotIndex + 1} enviada. Quota mensal transferível: ${mensalTexto}."
                                 )
-                            is BackendClient.Resultado.Erro ->
+                            }
+                            is BackendClient.Resultado.Erro -> {
+                                AgentUiStatus.backendResult(this, false, resultado.mensagem)
+                                AgentUiStatus.telemetryFailure(this, sim.slotIndex, "Falha ao enviar telemetria")
                                 atualizarNotificacao(
                                     "Telemetria SIM ${sim.slotIndex + 1} — falha ao enviar."
                                 )
+                            }
                         }
 
                         handler.postDelayed(
