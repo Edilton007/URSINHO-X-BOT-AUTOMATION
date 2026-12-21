@@ -297,6 +297,15 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Nas Definições desta aplicação, abra Bateria e escolha «Sem restrições» ou «Não otimizar», conforme o Android."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:text="Leitura de quota e cartões SIM"
                     android:textColor="@color/text_primary"
