@@ -10,14 +10,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
@@ -37,6 +44,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var editServidor: EditText
     private lateinit var editApiKey: EditText
     private lateinit var editDeviceId: EditText
+    private lateinit var txtAgentBackendStatus: TextView
+    private lateinit var txtAgentDeviceStatus: TextView
+    private lateinit var txtAgentTaskStatus: TextView
+    private lateinit var txtAgentPermissionsStatus: TextView
+    private lateinit var txtAgentQuotaStatus: TextView
+
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private val statusRefresh = object : Runnable {
+        override fun run() {
+            atualizarPainelEstado()
+            statusHandler.postDelayed(this, 5000L)
+        }
+    }
 
     private var simsDetetados: List<SimInfo> = emptyList()
     private var simSelecionado: SimInfo? = null
@@ -91,10 +111,9 @@ class MainActivity : AppCompatActivity() {
                 .setInterpolator(AccelerateDecelerateInterpolator())
                 .start()
         }
-        ObjectAnimator.ofFloat(findViewById<View>(R.id.auroraAccent), View.ALPHA, 0.68f, 1f).apply {
-            duration = 2100L
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
+        ObjectAnimator.ofFloat(findViewById<View>(R.id.auroraAccent), View.ALPHA, 0.78f, 1f).apply {
+            duration = 760L
+            repeatCount = 0
             interpolator = AccelerateDecelerateInterpolator()
             start()
         }
@@ -111,7 +130,13 @@ class MainActivity : AppCompatActivity() {
         editServidor = findViewById(R.id.editServidor)
         editApiKey = findViewById(R.id.editApiKey)
         editDeviceId = findViewById(R.id.editDeviceId)
+        txtAgentBackendStatus = findViewById(R.id.txtAgentBackendStatus)
+        txtAgentDeviceStatus = findViewById(R.id.txtAgentDeviceStatus)
+        txtAgentTaskStatus = findViewById(R.id.txtAgentTaskStatus)
+        txtAgentPermissionsStatus = findViewById(R.id.txtAgentPermissionsStatus)
+        txtAgentQuotaStatus = findViewById(R.id.txtAgentQuotaStatus)
 
+        findViewById<Button>(R.id.btnBateria).setOnClickListener { abrirDefinicoesBateria() }
         findViewById<Button>(R.id.btnPedirPermissoes).setOnClickListener { pedirPermissoes() }
         findViewById<Button>(R.id.btnDetectarSims).setOnClickListener { detetarSims() }
         btnAtualizarSaldo.setOnClickListener { atualizarSaldoExibido() }
@@ -165,9 +190,13 @@ class MainActivity : AppCompatActivity() {
             ultimoResumoPagamentos = resumo
             log(resumo)
         }
+        atualizarPainelEstado()
+        statusHandler.removeCallbacks(statusRefresh)
+        statusHandler.post(statusRefresh)
     }
 
     override fun onStop() {
+        statusHandler.removeCallbacks(statusRefresh)
         super.onStop()
         runCatching { unregisterReceiver(receptorLogAcessibilidade) }
     }
@@ -212,6 +241,77 @@ class MainActivity : AppCompatActivity() {
             }
         }
         findViewById<android.widget.ScrollView>(R.id.mainScroll).scrollTo(0, 0)
+    }
+
+    private fun atualizarPainelEstado() {
+        val connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val activeNetwork = connectivity.activeNetwork
+        val capabilities = activeNetwork?.let { connectivity.getNetworkCapabilities(it) }
+        val internet = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        val validada = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        val redeTexto = when {
+            validada -> "Internet validada"
+            internet -> "Rede ligada, sem validação de Internet"
+            else -> "Sem ligação à Internet"
+        }
+
+        val backendOk = AgentUiStatus.lastBackendSuccess(this)
+        val backendAttempt = AgentUiStatus.lastBackendAttempt(this)
+        val backendMessage = AgentUiStatus.backendMessage(this)
+        val backendStale = backendOk <= 0L || System.currentTimeMillis() - backendOk > 2L * 60L * 1000L
+        val backendTexto = when {
+            backendOk > 0L -> "Último contacto aceite: ${formatarHora(backendOk)}"
+            backendAttempt > 0L -> "Ainda sem contacto aceite · tentativa: ${formatarHora(backendAttempt)}"
+            else -> "Aguardando primeiro contacto com o Backend"
+        }
+        txtAgentBackendStatus.text =
+            "${if (backendStale) "⚠" else "✓"} Backend: ${if (backendStale) "sem contacto recente" else "respondeu"}\n" +
+            backendTexto + "\n" +
+            (backendMessage.takeIf { it.isNotBlank() }?.let { "Último resultado: $it\n" } ?: "") +
+            "Rede: $redeTexto"
+
+        val serviceText = if (AutomationForegroundService.isRunningForUi) "monitorização ativa" else "monitorização parada"
+        val androidText = "Dispositivo: ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        val timeoutText = if (Build.VERSION.SDK_INT >= 35) {
+            "\nAndroid 15+: limite do sistema de 6 h/24 h para este serviço; pode ser necessário reabrir o Agent."
+        } else ""
+        txtAgentDeviceStatus.text = "Agent: $serviceText\n$androidText$timeoutText"
+
+        txtAgentTaskStatus.text = "Tarefa: " + AgentUiStatus.taskMessage(this).ifBlank { "Sem tarefa registada." }
+
+        val core = if (temTodasPermissoes()) "✓ permissões do telefone" else "⚠ faltam permissões do telefone"
+        val sms = if (temPermissoesSms()) "✓ SMS" else "⚠ SMS"
+        val notifications = if (leitorNotificacoesAtivo()) "✓ notificações" else "⚠ notificações"
+        val accessibility = if (servicoAcessibilidadeAtivo()) "✓ acessibilidade USSD" else "⚠ acessibilidade USSD"
+        txtAgentPermissionsStatus.text =
+            "$core  ·  $sms  ·  $notifications\n$accessibility\nCorrija em «Conceder permissões» ou «Configurar acessibilidade»."
+
+        val agora = System.currentTimeMillis()
+        val quotaLines = (0..1).map { slot ->
+            val mb = AgentUiStatus.quotaMb(this, slot)
+            val quotaAt = AgentUiStatus.quotaAt(this, slot)
+            val attemptAt = AgentUiStatus.telemetryAttempt(this, slot)
+            val state = when {
+                mb == null || quotaAt <= 0L -> "SEM COMPROVAÇÃO"
+                agora - quotaAt > 40L * 60L * 1000L -> "DESATUALIZADA"
+                else -> "recente"
+            }
+            val quota = mb?.let { "$it MB" } ?: "não identificada"
+            val validAt = if (quotaAt > 0L) formatarHora(quotaAt) else "sem registo"
+            val attempted = if (attemptAt > 0L) " · tentativa: ${formatarHora(attemptAt)}" else ""
+            "SIM ${slot + 1}: $quota · $state · quota comprovada: $validAt$attempted"
+        }
+        txtAgentQuotaStatus.text = quotaLines.joinToString("\n")
+    }
+
+    private fun formatarHora(timestamp: Long): String =
+        SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(timestamp))
+
+    private fun abrirDefinicoesBateria() {
+        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        runCatching { startActivity(intent) }.onFailure {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
     }
 
     // ---------- Permissões ----------
@@ -412,6 +512,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        AgentUiStatus.recordTelemetryAttempt(this, sim.slotIndex)
+        atualizarPainelEstado()
         btnAtualizarSaldo.isEnabled = false
         txtSaldo.text = "A consultar *100# no SIM Vodacom " + (sim.slotIndex + 1) + "..."
         txtSaldoDetalhes.text = "A aguardar a resposta da operadora. Esta leitura não inicia nenhuma transferência."
@@ -425,6 +527,8 @@ class MainActivity : AppCompatActivity() {
                 if (leitura.saldoGeralMB != null || leitura.internetTransferivelMB != null) {
                     sincronizarLeituraSaldo(sim, leitura)
                 } else {
+                    AgentUiStatus.telemetryFailure(this, sim.slotIndex, "Sem valores numéricos reconhecidos")
+                    atualizarPainelEstado()
                     log("Consulta *100# terminou sem valores numéricos reconhecidos. A resposta original permanece visível; nenhum saldo foi inventado nem enviado como zero.")
                 }
             }
@@ -453,15 +557,20 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 when (resultado) {
                     is BackendClient.Resultado.Sucesso -> {
+                        AgentUiStatus.backendResult(this, true, "Telemetria SIM ${sim.slotIndex + 1} sincronizada")
+                        AgentUiStatus.telemetryUploaded(this, sim.slotIndex, leitura.saldoGeralMB, leitura.internetTransferivelMB)
                         txtSaldo.text = txtSaldo.text.toString() + " · sincronizado com o Backend"
                         log("Leitura *100# do SIM " + (sim.slotIndex + 1) + " sincronizada. Quota transferível só foi actualizada quando explicitamente identificada.")
                     }
                     is BackendClient.Resultado.Erro -> {
+                        AgentUiStatus.backendResult(this, false, resultado.mensagem)
+                        AgentUiStatus.telemetryFailure(this, sim.slotIndex, "Falha ao sincronizar")
                         txtSaldo.text = txtSaldo.text.toString() + " · sincronização pendente"
                         log("A leitura local foi apresentada, mas não foi sincronizada com o Backend: " + resultado.mensagem)
                     }
                 }
             }
+            runOnUiThread { atualizarPainelEstado() }
         }.start()
     }
 
