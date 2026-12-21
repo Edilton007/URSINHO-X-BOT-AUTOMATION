@@ -5,11 +5,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import kotlin.concurrent.thread
 
@@ -27,8 +32,9 @@ class AutomationForegroundService : Service() {
         var isRunningForUi: Boolean = false
             private set
 
-        private const val INTERVALO_TAREFAS_MS =
-            20000L
+        private const val INTERVALO_TAREFAS_ECRA_LIGADO_MS = 20000L
+        private const val INTERVALO_TAREFAS_ECRA_APAGADO_MS = 30000L
+        private const val BACKOFF_MAX_MS = 120000L
 
         private const val INTERVALO_TELEMETRIA_MS =
             30L * 60L * 1000L
@@ -87,6 +93,21 @@ class AutomationForegroundService : Service() {
     @Volatile
     private var timedOutForUi = false
 
+    @Volatile
+    private var pollScheduled = false
+
+    @Volatile
+    private var connectionFailures = 0
+
+    private var screenReceiverRegistered = false
+    private var partialWakeLock: PowerManager.WakeLock? = null
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            atualizarWakeLockParaEstadoDoEcrã()
+        }
+    }
+
     override fun onBind(
         intent: Intent?
     ): IBinder? = null
@@ -96,6 +117,24 @@ class AutomationForegroundService : Service() {
         super.onCreate()
 
         criarCanalNotificacao()
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        partialWakeLock = powerManager.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "$packageName:AgentScreenOff"
+        ).apply {
+            setReferenceCounted(false)
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(screenReceiver, filter)
+        }
+        screenReceiverRegistered = true
     }
 
     override fun onStartCommand(
@@ -108,13 +147,21 @@ class AutomationForegroundService : Service() {
             true
         isRunningForUi = true
         timedOutForUi = false
+        AgentRuntimePrefs.setBootStartError(this, null)
+        atualizarWakeLockParaEstadoDoEcrã()
 
-        startForeground(
-            NOTIF_ID,
-            construirNotificacao(
-                "Ursinho X Automation ativo — a verificar tarefas..."
-            )
+        val notification = construirNotificacao(
+            "Ursinho X Agent ativo — monitorização contínua"
         )
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(
+                NOTIF_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIF_ID, notification)
+        }
 
         if (loopJaIniciado) {
             return START_STICKY
@@ -131,11 +178,8 @@ class AutomationForegroundService : Service() {
     }
 
     /**
-     * Android 15+ limits background dataSync foreground services to six hours
-     * in a rolling 24-hour window. Stop cleanly when the OS reports the timeout
-     * instead of risking a RemoteServiceException. This callback does not make
-     * the Agent continuously available; the Backend will observe the heartbeat
-     * as offline until the user brings the app back and restarts the service.
+     * Safety fallback if a future platform reports a foreground-service timeout.
+     * The Agent uses specialUse for ongoing SIM/USSD automation, not dataSync.
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
         android.util.Log.w(
@@ -145,9 +189,11 @@ class AutomationForegroundService : Service() {
         servicoAtivo = false
         isRunningForUi = false
         timedOutForUi = true
-        AgentUiStatus.taskStatus(this, "Serviço interrompido pelo limite de tempo do Android. Reabra o Agent para retomar.")
+        AgentUiStatus.taskStatus(this, "Serviço interrompido pelo sistema. Reabra o Agent para retomar.")
         loopJaIniciado = false
+        pollScheduled = false
         handler.removeCallbacksAndMessages(null)
+        libertarWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
     }
@@ -169,10 +215,15 @@ class AutomationForegroundService : Service() {
 
         telemetriaAgendada =
             false
+        pollScheduled = false
 
-        handler.removeCallbacksAndMessages(
-            null
-        )
+        handler.removeCallbacksAndMessages(null)
+        libertarWakeLock()
+
+        if (screenReceiverRegistered) {
+            runCatching { unregisterReceiver(screenReceiver) }
+            screenReceiverRegistered = false
+        }
 
         super.onDestroy()
     }
@@ -182,17 +233,55 @@ class AutomationForegroundService : Service() {
     ============================================================ */
 
     private fun agendarProximaVerificacao() {
+        if (!servicoAtivo || pollScheduled) return
 
-        if (!servicoAtivo) {
-            return
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val baseDelay = if (powerManager.isInteractive) {
+            INTERVALO_TAREFAS_ECRA_LIGADO_MS
+        } else {
+            INTERVALO_TAREFAS_ECRA_APAGADO_MS
         }
+        val multiplier = 1L shl connectionFailures.coerceIn(0, 2)
+        val delay = (baseDelay * multiplier).coerceAtMost(BACKOFF_MAX_MS)
 
-        handler.postDelayed(
-            {
-                verificarTarefas()
-            },
-            INTERVALO_TAREFAS_MS
-        )
+        pollScheduled = true
+        handler.postDelayed({
+            pollScheduled = false
+            verificarTarefas()
+        }, delay)
+    }
+
+    /**
+     * O ecrã apagado pode suspender o CPU mesmo com um serviço em primeiro plano.
+     * O bloqueio parcial só fica ativo enquanto a monitorização está ligada e o
+     * ecrã está apagado; é libertado imediatamente quando o ecrã acende ou o serviço pára.
+     */
+    private fun atualizarWakeLockParaEstadoDoEcrã() {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val deveManterCpu = servicoAtivo &&
+            AgentRuntimePrefs.keepCpuAwakeWithScreenOff(this) &&
+            !powerManager.isInteractive
+
+        if (deveManterCpu) {
+            runCatching {
+                partialWakeLock?.let { lock ->
+                    if (!lock.isHeld) lock.acquire()
+                    AgentRuntimePrefs.setScreenOffWakeLockHeld(this, lock.isHeld)
+                }
+            }.onFailure {
+                AgentRuntimePrefs.setScreenOffWakeLockHeld(this, false)
+                AgentRuntimePrefs.setPowerError(this, "Bloqueio parcial do CPU indisponível: ${it.javaClass.simpleName}")
+            }
+        } else {
+            libertarWakeLock()
+        }
+    }
+
+    private fun libertarWakeLock() {
+        runCatching {
+            partialWakeLock?.let { if (it.isHeld) it.release() }
+        }
+        AgentRuntimePrefs.setScreenOffWakeLockHeld(this, false)
     }
 
     private fun verificarTarefas() {
@@ -257,6 +346,7 @@ class AutomationForegroundService : Service() {
             when (resultado) {
 
                 is BackendClient.Resultado.Erro -> {
+                    connectionFailures = (connectionFailures + 1).coerceAtMost(4)
                     AgentUiStatus.backendResult(this, false, resultado.mensagem)
 
                     atualizarNotificacao(
@@ -267,6 +357,7 @@ class AutomationForegroundService : Service() {
                 }
 
                 is BackendClient.Resultado.Sucesso -> {
+                    connectionFailures = 0
                     AgentUiStatus.backendResult(this, true, "Consulta de tarefas respondida")
 
                     val tarefa =
@@ -1353,7 +1444,7 @@ class AutomationForegroundService : Service() {
                 texto
             )
             .setSmallIcon(
-                android.R.drawable.stat_sys_download
+                R.drawable.ic_agent_notification
             )
             .setContentIntent(
                 pendingIntent

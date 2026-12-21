@@ -231,6 +231,18 @@
                     android:textSize="12sp" />
 
                 <TextView
+                    android:id="@+id/txtAgentBackgroundStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_inset"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="13dp"
+                    android:text="Bateria e ecrã apagado: a verificar proteção do CPU..."
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp" />
+
+                <TextView
                     android:id="@+id/txtAgentTaskStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -299,7 +311,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
                     android:lineSpacingExtra="2dp"
-                    android:text="Nas Definições desta aplicação, abra Bateria e escolha «Sem restrições» ou «Não otimizar», conforme o Android."
+                    android:text="Escolha «Sem restrições». Em Samsung, adicione também o Agent a Bateria > Limites de utilização em segundo plano > Nunca suspensas."
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
 

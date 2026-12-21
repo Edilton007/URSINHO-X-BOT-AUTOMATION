@@ -10,9 +10,11 @@
     <!-- Para falar com o backend (buscar tarefas, enviar resultado) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Para rodar o Automation Engine em segundo plano, sem precisar do app aberto -->
+    <!-- Serviço contínuo iniciado explicitamente pelo utilizador para automação SIM/USSD -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- SMS de dinheiro recebido (M-Pesa e e-Mola): aviso em tempo real e leitura da caixa -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
@@ -68,8 +70,22 @@
 
         <service
             android:name=".AutomationForegroundService"
-            android:foregroundServiceType="dataSync"
-            android:exported="false" />
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Ongoing, user-enabled SIM and USSD automation: claim backend-authorized telecom tasks, execute the selected SIM flow, and report verified evidence while the device screen is off." />
+        </service>
+
+        <receiver
+            android:name=".AutomationBootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".SmsPagamentoReceiver"
