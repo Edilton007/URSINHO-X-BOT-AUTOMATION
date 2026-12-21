@@ -307,10 +307,13 @@ class MainActivity : AppCompatActivity() {
         SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(timestamp))
 
     private fun abrirDefinicoesBateria() {
-        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-        runCatching { startActivity(intent) }.onFailure {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        }
+        // Abre diretamente a ficha desta aplicação; o utilizador escolhe Bateria > Sem restrições.
+        startActivity(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName")
+            )
+        )
     }
 
     // ---------- Permissões ----------
