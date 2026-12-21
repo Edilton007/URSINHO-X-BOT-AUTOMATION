@@ -2,7 +2,6 @@ package com.ursinhox.automation.agent
 
 import android.Manifest
 import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.content.BroadcastReceiver
@@ -244,7 +243,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun atualizarPainelEstado() {
-        val connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val activeNetwork = connectivity.activeNetwork
         val capabilities = activeNetwork?.let { connectivity.getNetworkCapabilities(it) }
         val internet = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
