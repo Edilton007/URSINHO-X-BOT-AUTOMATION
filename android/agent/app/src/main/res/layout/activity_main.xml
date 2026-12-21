@@ -267,6 +267,20 @@
                     android:textSize="12sp" />
 
                 <Button
+                    android:id="@+id/btnAtivarAcessibilidade"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="13dp"
+                    android:background="@drawable/bg_button_secondary"
+                    android:backgroundTint="@null"
+                    android:stateListAnimator="@null"
+                    android:text="Configurar acessibilidade USSD"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
                     android:id="@+id/btnBateria"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
@@ -532,20 +546,6 @@
                     android:textAllCaps="false"
                     android:textColor="#06131d"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/btnAtivarAcessibilidade"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="13dp"
-                    android:background="@drawable/bg_button_secondary"
-                    android:backgroundTint="@null"
-                    android:stateListAnimator="@null"
-                    android:text="Configurar acessibilidade USSD"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <Button
