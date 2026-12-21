@@ -290,9 +290,11 @@ class MainActivity : AppCompatActivity() {
             "Arranque automático após reinício desligado"
         }
         val bootError = AgentRuntimePrefs.bootStartError(this)
+        val powerError = AgentRuntimePrefs.powerError(this)
         txtAgentBackgroundStatus.text =
             "$batteryText\n$cpuText\n$autoStartText" +
-            (bootError.takeIf { it.isNotBlank() }?.let { "\nÚltimo erro de arranque: $it" } ?: "")
+            (bootError.takeIf { it.isNotBlank() }?.let { "\nÚltimo erro de arranque: $it" } ?: "") +
+            (powerError.takeIf { it.isNotBlank() }?.let { "\nAviso CPU: $it" } ?: "")
 
         txtAgentTaskStatus.text = "Tarefa: " + AgentUiStatus.taskMessage(this).ifBlank { "Sem tarefa registada." }
 
