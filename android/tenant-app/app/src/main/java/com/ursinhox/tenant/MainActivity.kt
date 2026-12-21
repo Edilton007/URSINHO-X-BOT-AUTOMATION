@@ -1,7 +1,5 @@
 package com.ursinhox.tenant
 
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -49,12 +47,9 @@ class MainActivity : AppCompatActivity() {
                 .setInterpolator(AccelerateDecelerateInterpolator())
                 .start()
         }
-        ObjectAnimator.ofFloat(findViewById<View>(R.id.auroraAccent), View.ALPHA, 0.68f, 1f).apply {
-            duration = 2100L
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            start()
+        findViewById<View>(R.id.auroraAccent).apply {
+            alpha = 0.72f
+            animate().alpha(1f).setDuration(420L).start()
         }
 
         webView = findViewById(R.id.webview)
@@ -64,9 +59,10 @@ class MainActivity : AppCompatActivity() {
             R.color.accent_blue,
             R.color.accent_violet
         )
-        // A loja/painel tem páginas longas: gesto vertical deve continuar a fazer scroll,
-        // nunca ser interpretado como pedido de atualização.
-        swipeRefresh.isEnabled = false
+        // Atualizar por gesto apenas quando a página está no topo, sem roubar o scroll interno.
+        swipeRefresh.isEnabled = true
+        swipeRefresh.setOnChildScrollUpCallback { _, _ -> webView.canScrollVertically(-1) }
+        swipeRefresh.setOnRefreshListener { webView.reload() }
         progressLoading = findViewById(R.id.progressLoading)
         offlinePanel = findViewById(R.id.offlinePanel)
         txtOfflineMessage = findViewById(R.id.txtOfflineMessage)
@@ -78,6 +74,8 @@ class MainActivity : AppCompatActivity() {
         webView.settings.javaScriptCanOpenWindowsAutomatically = false
         webView.settings.setSupportMultipleWindows(false)
         webView.settings.setSupportZoom(false)
+        webView.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+        webView.settings.loadsImagesAutomatically = true
         webView.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             webView.settings.safeBrowsingEnabled = true
@@ -125,7 +123,52 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnSettings).setOnClickListener { showServerDialog() }
         val saved = prefs.getString("server_url", "") ?: ""
-        if (saved.isBlank()) showServerDialog() else loadPanel(saved)
+        if (saved.isBlank()) {
+            showServerDialog()
+        } else {
+            val savedUri = Uri.parse(saved)
+            baseHost = savedUri.host
+            val restored = savedInstanceState
+                ?.getBundle("tenant_webview_state")
+                ?.let { webView.restoreState(it) != null } == true
+            if (restored) {
+                progressLoading.visibility = View.GONE
+                offlinePanel.visibility = View.GONE
+                webView.visibility = View.VISIBLE
+            } else {
+                loadPanel(saved)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized) webView.onResume()
+    }
+
+    override fun onPause() {
+        if (::webView.isInitialized) webView.onPause()
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (::webView.isInitialized) {
+            val state = Bundle()
+            webView.saveState(state)
+            outState.putBundle("tenant_webview_state", state)
+        }
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        if (::webView.isInitialized) {
+            webView.stopLoading()
+            webView.webChromeClient = null
+            webView.webViewClient = WebViewClient()
+            webView.removeAllViews()
+            webView.destroy()
+        }
+        super.onDestroy()
     }
 
     private fun showServerDialog() {
