@@ -147,6 +147,7 @@ class AutomationForegroundService : Service() {
             true
         isRunningForUi = true
         timedOutForUi = false
+        AgentRuntimePrefs.setBootStartError(this, null)
         atualizarWakeLockParaEstadoDoEcrã()
 
         val notification = construirNotificacao(
@@ -188,9 +189,11 @@ class AutomationForegroundService : Service() {
         servicoAtivo = false
         isRunningForUi = false
         timedOutForUi = true
-        AgentUiStatus.taskStatus(this, "Serviço interrompido pelo limite de tempo do Android. Reabra o Agent para retomar.")
+        AgentUiStatus.taskStatus(this, "Serviço interrompido pelo sistema. Reabra o Agent para retomar.")
         loopJaIniciado = false
+        pollScheduled = false
         handler.removeCallbacksAndMessages(null)
+        libertarWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
     }
@@ -267,7 +270,7 @@ class AutomationForegroundService : Service() {
                 }
             }.onFailure {
                 AgentRuntimePrefs.setScreenOffWakeLockHeld(this, false)
-                AgentRuntimePrefs.setBootStartError(this, "Bloqueio parcial do CPU indisponível: ${it.javaClass.simpleName}")
+                AgentRuntimePrefs.setPowerError(this, "Bloqueio parcial do CPU indisponível: ${it.javaClass.simpleName}")
             }
         } else {
             libertarWakeLock()
