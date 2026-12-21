@@ -84,6 +84,9 @@ class AutomationForegroundService : Service() {
     @Volatile
     private var loopJaIniciado = false
 
+    @Volatile
+    private var timedOutForUi = false
+
     override fun onBind(
         intent: Intent?
     ): IBinder? = null
@@ -104,7 +107,7 @@ class AutomationForegroundService : Service() {
         servicoAtivo =
             true
         isRunningForUi = true
-        AgentUiStatus.taskStatus(this, "Monitorização ligada; a aguardar tarefas autorizadas.")
+        timedOutForUi = false
 
         startForeground(
             NOTIF_ID,
@@ -119,6 +122,7 @@ class AutomationForegroundService : Service() {
 
         loopJaIniciado =
             true
+        AgentUiStatus.taskStatus(this, "Monitorização ligada; a aguardar tarefas autorizadas.")
 
         agendarProximaVerificacao()
         agendarProximaTelemetria()
@@ -140,6 +144,7 @@ class AutomationForegroundService : Service() {
         )
         servicoAtivo = false
         isRunningForUi = false
+        timedOutForUi = true
         AgentUiStatus.taskStatus(this, "Serviço interrompido pelo limite de tempo do Android. Reabra o Agent para retomar.")
         loopJaIniciado = false
         handler.removeCallbacksAndMessages(null)
@@ -152,7 +157,9 @@ class AutomationForegroundService : Service() {
         servicoAtivo =
             false
         isRunningForUi = false
-        AgentUiStatus.taskStatus(this, "Monitorização parada.")
+        if (!timedOutForUi) {
+            AgentUiStatus.taskStatus(this, "Monitorização parada.")
+        }
 
         loopJaIniciado =
             false
