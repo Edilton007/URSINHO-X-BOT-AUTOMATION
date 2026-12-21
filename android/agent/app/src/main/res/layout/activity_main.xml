@@ -201,9 +201,92 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="Estado e cartões SIM"
+                    android:text="Estado do dispositivo"
                     android:textColor="@color/text_primary"
-                    android:textSize="17sp"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/txtAgentBackendStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_inset"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="13dp"
+                    android:text="Backend: a verificar ligação..."
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/txtAgentDeviceStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_inset"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="13dp"
+                    android:text="Agent: a verificar dispositivo..."
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/txtAgentTaskStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_inset"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="13dp"
+                    android:text="Tarefa: sem estado disponível."
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/txtAgentPermissionsStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_inset"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="13dp"
+                    android:text="Permissões: a verificar..."
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/txtAgentQuotaStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_inset"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="13dp"
+                    android:text="Quota por SIM: ainda sem leituras comprovadas."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnBateria"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_button_secondary"
+                    android:backgroundTint="@null"
+                    android:stateListAnimator="@null"
+                    android:text="Ver opções de bateria"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Leitura de quota e cartões SIM"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -276,12 +359,12 @@
                 <Button
                     android:id="@+id/btnAtualizarSaldo"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_height="52dp"
                     android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_button_secondary"
+                    android:background="@drawable/bg_button_primary"
                     android:backgroundTint="@null"
                     android:stateListAnimator="@null"
-                    android:text="Atualizar leitura de saldo"
+                    android:text="Atualizar leitura agora"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
