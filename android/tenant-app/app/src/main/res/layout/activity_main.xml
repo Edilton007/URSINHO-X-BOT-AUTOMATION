@@ -18,8 +18,8 @@
 
         <TextView
             android:id="@+id/brandMark"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
             android:background="@drawable/bg_brand_mark"
             android:gravity="center"
             android:letterSpacing="0.04"
@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:text="URSINHO X"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -50,14 +50,14 @@
                 android:letterSpacing="0.12"
                 android:text="TENANT CONTROL PANEL"
                 android:textColor="@color/accent_lilac"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btnReload"
             android:layout_width="46dp"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="7dp"
             android:background="@drawable/bg_button_secondary"
             android:backgroundTint="@null"
@@ -165,7 +165,7 @@
                     android:lineSpacingExtra="4dp"
                     android:text="Verifique a ligação à Internet ou o endereço HTTPS do servidor."
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
                 <Button
                     android:id="@+id/btnRetry"
