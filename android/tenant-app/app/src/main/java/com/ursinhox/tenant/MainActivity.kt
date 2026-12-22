@@ -105,6 +105,12 @@ class MainActivity : AppCompatActivity() {
                 progressLoading.visibility = android.view.View.GONE
                 offlinePanel.visibility = android.view.View.GONE
                 webView.visibility = android.view.View.VISIBLE
+                webView.alpha = 0f
+                webView.animate()
+                    .alpha(1f)
+                    .setDuration(240L)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .start()
                 swipeRefresh.isRefreshing = false
             }
 

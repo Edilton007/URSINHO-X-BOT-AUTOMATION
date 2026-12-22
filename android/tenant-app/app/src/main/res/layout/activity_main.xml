@@ -40,7 +40,9 @@
                 android:layout_height="wrap_content"
                 android:text="URSINHO X"
                 android:textColor="@color/text_primary"
-                android:textSize="18sp"
+                android:textSize="15sp"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:textStyle="bold" />
 
             <TextView
@@ -50,7 +52,9 @@
                 android:letterSpacing="0.12"
                 android:text="TENANT CONTROL PANEL"
                 android:textColor="@color/accent_lilac"
-                android:textSize="10sp"
+                android:textSize="9sp"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -126,15 +130,12 @@
                 android:paddingBottom="32dp"
                 android:visibility="gone">
 
-                <TextView
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:background="@drawable/bg_brand_mark"
-                    android:gravity="center"
-                    android:text="UX"
-                    android:textColor="#06121b"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:layout_width="78dp"
+                    android:layout_height="78dp"
+                    android:contentDescription="URSINHO X BOT AUTOMATION"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ursinho_tenant_icon" />
 
                 <TextView
                     android:layout_width="wrap_content"

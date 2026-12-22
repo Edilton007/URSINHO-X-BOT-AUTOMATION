@@ -225,8 +225,24 @@ class MainActivity : AppCompatActivity() {
         )
         abas.forEach { (tabId, sectionId) ->
             val selecionada = tabId == tabSelecionada
-            findViewById<View>(sectionId).visibility =
-                if (selecionada) View.VISIBLE else View.GONE
+            val section = findViewById<View>(sectionId)
+            if (selecionada) {
+                section.animate().cancel()
+                section.alpha = 0f
+                section.translationY = 8f
+                section.visibility = View.VISIBLE
+                section.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(220L)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .start()
+            } else {
+                section.animate().cancel()
+                section.alpha = 1f
+                section.translationY = 0f
+                section.visibility = View.GONE
+            }
             findViewById<Button>(tabId).apply {
                 setBackgroundResource(
                     if (selecionada) R.drawable.bg_button_primary
