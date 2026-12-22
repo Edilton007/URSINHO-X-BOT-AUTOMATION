@@ -1,17 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true">
-        <shape>
-            <corners android:radius="13dp" />
-            <solid android:color="#0C1526" />
-            <stroke android:width="1.5dp" android:color="#8B7BFF" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <corners android:radius="13dp" />
-            <solid android:color="#0A1220" />
-            <stroke android:width="1dp" android:color="#2A4056" />
-        </shape>
-    </item>
-</selector>
+<?xml version="1.0" encoding="utf-8"?><selector xmlns:android="http://schemas.android.com/apk/res/android"><item android:state_focused="true"><shape><corners android:radius="14dp"/><solid android:color="#0D192D"/><stroke android:width="1.5dp" android:color="#73B6FF"/></shape></item><item><shape><corners android:radius="14dp"/><solid android:color="#0B1425"/><stroke android:width="1dp" android:color="#2B4265"/></shape></item></selector>
