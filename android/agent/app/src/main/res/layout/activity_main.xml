@@ -19,8 +19,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
         android:paddingTop="14dp"
         android:paddingBottom="28dp">
 
@@ -72,7 +72,7 @@
                     android:letterSpacing="0.16"
                     android:text="AUTOMATION AGENT"
                     android:textColor="@color/accent_lilac"
-                    android:textSize="9sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -86,7 +86,7 @@
                 android:paddingBottom="8dp"
                 android:text="MODO SEGURO"
                 android:textColor="@color/accent_lilac"
-                android:textSize="9sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -117,7 +117,7 @@
                     android:paddingBottom="6dp"
                     android:text="NOC  /  EDGE DEVICE"
                     android:textColor="#b5a0ff"
-                    android:textSize="9sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -126,7 +126,7 @@
                     android:layout_marginTop="15dp"
                     android:text="Executa. Confirma. Reporta."
                     android:textColor="#f4faff"
-                    android:textSize="23sp"
+                    android:textSize="25sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -136,7 +136,7 @@
                     android:lineSpacingExtra="3dp"
                     android:text="O Backend autoriza e escolhe o SIM. O Agent executa a tarefa atribuída e devolve evidências."
                     android:textColor="#c0d4e0"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -150,7 +150,7 @@
                         android:layout_weight="1"
                         android:text="◆  BACKEND DECIDE"
                         android:textColor="#b5a0ff"
-                        android:textSize="9sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -160,7 +160,7 @@
                         android:gravity="end"
                         android:text="◆  AGENT EXECUTA"
                         android:textColor="#a8d4ff"
-                        android:textSize="9sp"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -216,7 +216,7 @@
                     android:padding="13dp"
                     android:text="Backend: a verificar ligação..."
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/txtAgentDeviceStatus"
@@ -228,7 +228,7 @@
                     android:padding="13dp"
                     android:text="Agent: a verificar dispositivo..."
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/txtAgentTaskStatus"
@@ -240,7 +240,7 @@
                     android:padding="13dp"
                     android:text="Tarefa: sem estado disponível."
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/txtAgentPermissionsStatus"
@@ -252,7 +252,7 @@
                     android:padding="13dp"
                     android:text="Permissões: a verificar..."
                     android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/txtAgentQuotaStatus"
@@ -264,12 +264,12 @@
                     android:padding="13dp"
                     android:text="Quota por SIM: ainda sem leituras comprovadas."
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <Button
                     android:id="@+id/btnAtivarAcessibilidade"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="54dp"
                     android:layout_marginTop="13dp"
                     android:background="@drawable/bg_button_secondary"
                     android:backgroundTint="@null"
@@ -443,7 +443,7 @@
                     android:lineSpacingExtra="3dp"
                     android:text="Introduza os dados provisionados para este dispositivo. A chave é tratada como credencial privada."
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <EditText
                     android:id="@+id/editServidor"
@@ -541,7 +541,7 @@
                     android:lineSpacingExtra="3dp"
                     android:text="O modo manual permanece desativado. A execução automática só aceita tarefas autorizadas pelo Backend."
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
 <Button
                     android:id="@+id/btnBuscarTarefa"
@@ -694,7 +694,7 @@
             android:paddingBottom="8dp"
             android:text="URSINHO X BOT AUTOMATION  ·  SECURE DEVICE CLIENT"
             android:textColor="@color/text_muted"
-            android:textSize="9sp"
+            android:textSize="10sp"
             android:letterSpacing="0.06" />
     </LinearLayout>
     </ScrollView>
