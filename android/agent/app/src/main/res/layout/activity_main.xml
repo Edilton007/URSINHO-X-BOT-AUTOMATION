@@ -38,17 +38,14 @@
             android:orientation="horizontal"
             android:paddingBottom="18dp">
 
-            <TextView
+            <ImageView
                 android:id="@+id/brandMark"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:background="@drawable/bg_brand_mark"
-                android:gravity="center"
-                android:letterSpacing="0.04"
-                android:text="UX"
-                android:textColor="#06121b"
-                android:textSize="19sp"
-                android:textStyle="bold" />
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:contentDescription="Ícone oficial URSINHO X AGENT"
+                android:scaleType="fitCenter"
+                android:adjustViewBounds="true"
+                android:src="@drawable/ursinho_agent_icon" />
 
             <LinearLayout
                 android:layout_width="0dp"

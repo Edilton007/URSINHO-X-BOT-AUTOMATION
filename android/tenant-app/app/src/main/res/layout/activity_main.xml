@@ -16,17 +16,14 @@
         android:paddingTop="10dp"
         android:paddingBottom="10dp">
 
-        <TextView
+        <ImageView
             android:id="@+id/brandMark"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            android:background="@drawable/bg_brand_mark"
-            android:gravity="center"
-            android:letterSpacing="0.04"
-            android:text="UX"
-            android:textColor="#06121b"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:contentDescription="Ícone oficial URSINHO X BOT AUTOMATION"
+            android:scaleType="fitCenter"
+            android:adjustViewBounds="true"
+            android:src="@drawable/ursinho_tenant_icon" />
 
         <LinearLayout
             android:layout_width="0dp"
