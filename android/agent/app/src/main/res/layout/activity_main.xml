@@ -94,7 +94,7 @@
             app:cardBackgroundColor="@android:color/transparent"
             app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
-            app:strokeColor="#7da8ff"
+            app:strokeColor="@color/accent_blue"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -113,7 +113,7 @@
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
                     android:text="NOC  /  EDGE DEVICE"
-                    android:textColor="#b5a0ff"
+                    android:textColor="@color/accent_lilac"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -122,7 +122,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="15dp"
                     android:text="Executa. Confirma. Reporta."
-                    android:textColor="#f4faff"
+                    android:textColor="@color/text_primary"
                     android:textSize="25sp"
                     android:textStyle="bold" />
 
@@ -132,7 +132,7 @@
                     android:layout_marginTop="7dp"
                     android:lineSpacingExtra="3dp"
                     android:text="O Backend autoriza e escolhe o SIM. O Agent executa a tarefa atribuída e devolve evidências."
-                    android:textColor="#c0d4e0"
+                    android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
 
                 <LinearLayout
@@ -146,7 +146,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="◆  BACKEND DECIDE"
-                        android:textColor="#b5a0ff"
+                        android:textColor="@color/accent_lilac"
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
@@ -156,7 +156,7 @@
                         android:layout_weight="1"
                         android:gravity="end"
                         android:text="◆  AGENT EXECUTA"
-                        android:textColor="#a8d4ff"
+                        android:textColor="@color/accent_blue"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -379,7 +379,7 @@
                 <Button
                     android:id="@+id/btnAtualizarSaldo"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="56dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_button_primary"
                     android:backgroundTint="@null"
@@ -445,7 +445,7 @@
                 <EditText
                     android:id="@+id/editServidor"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="56dp"
                     android:layout_marginTop="13dp"
                     android:background="@drawable/bg_field"
                     android:hint="Endereço HTTPS do Backend"
@@ -460,7 +460,7 @@
                 <EditText
                     android:id="@+id/editDeviceId"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="56dp"
                     android:layout_marginTop="9dp"
                     android:background="@drawable/bg_field"
                     android:hint="Device ID provisionado"
@@ -474,7 +474,7 @@
                 <EditText
                     android:id="@+id/editApiKey"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="56dp"
                     android:layout_marginTop="9dp"
                     android:background="@drawable/bg_field"
                     android:hint="Chave individual do dispositivo"
@@ -543,7 +543,7 @@
 <Button
                     android:id="@+id/btnBuscarTarefa"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="56dp"
                     android:layout_marginTop="14dp"
                     android:background="@drawable/bg_button_primary"
                     android:backgroundTint="@null"
@@ -557,7 +557,7 @@
                 <Button
                     android:id="@+id/btnLigarServico"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="56dp"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_button_primary"
                     android:backgroundTint="@null"
@@ -711,7 +711,7 @@
         <Button
             android:id="@+id/tabEstado"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="56dp"
             android:layout_weight="1"
             android:layout_marginEnd="3dp"
             android:background="@drawable/bg_button_secondary"
@@ -725,7 +725,7 @@
         <Button
             android:id="@+id/tabLigacao"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="56dp"
             android:layout_weight="1"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
@@ -740,7 +740,7 @@
         <Button
             android:id="@+id/tabTarefas"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="56dp"
             android:layout_weight="1"
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
@@ -755,7 +755,7 @@
         <Button
             android:id="@+id/tabRegisto"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="56dp"
             android:layout_weight="1"
             android:layout_marginStart="3dp"
             android:background="@drawable/bg_button_secondary"

@@ -60,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private var simsDetetados: List<SimInfo> = emptyList()
     private var simSelecionado: SimInfo? = null
     private var ultimoResumoPagamentos: String = ""
+    private var closingWithAnimation = false
 
     private val permissoesNecessarias: Array<String>
         get() {
@@ -96,6 +97,14 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         configurarNavegacao()
+        findViewById<View>(android.R.id.content).apply {
+            alpha = 0f
+            translationY = 16f
+            scaleX = 0.985f
+            scaleY = 0.985f
+            animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(440L).setInterpolator(AccelerateDecelerateInterpolator()).start()
+        }
 
         // Microanimações apenas decorativas. Não representam ligação ou estado operacional.
         findViewById<View>(R.id.brandMark).apply {
@@ -168,6 +177,18 @@ class MainActivity : AppCompatActivity() {
         log("Versão Android detetada: API ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})")
         log("Backend é a autoridade para tarefas, SIM selecionado e estado final.")
         log("Execução manual livre está desativada; apenas tarefas autorizadas podem iniciar USSD.")
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (closingWithAnimation) return
+        closingWithAnimation = true
+        findViewById<View>(android.R.id.content).apply {
+            animate().cancel()
+            animate().alpha(0f).translationY(12f).scaleX(0.985f).scaleY(0.985f)
+                .setDuration(180L).setInterpolator(AccelerateDecelerateInterpolator())
+                .withEndAction { finish(); overridePendingTransition(0, R.anim.ux_exit) }.start()
+        }
     }
 
     override fun onStart() {
