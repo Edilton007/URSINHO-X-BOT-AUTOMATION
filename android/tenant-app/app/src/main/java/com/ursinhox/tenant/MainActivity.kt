@@ -31,10 +31,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtOfflineMessage: TextView
     private val prefs by lazy { getSharedPreferences("ursinho_tenant_app", MODE_PRIVATE) }
     private var baseHost: String? = null
+    private var closingWithAnimation = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        findViewById<View>(android.R.id.content).apply {
+            alpha = 0f
+            translationY = 14f
+            scaleX = 0.99f
+            scaleY = 0.99f
+            animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(420L).setInterpolator(AccelerateDecelerateInterpolator()).start()
+        }
 
         // Entrada suave e brilho discreto da faixa aurora; sem simular estado de rede.
         findViewById<View>(R.id.brandMark).apply {
@@ -105,6 +114,12 @@ class MainActivity : AppCompatActivity() {
                 progressLoading.visibility = android.view.View.GONE
                 offlinePanel.visibility = android.view.View.GONE
                 webView.visibility = android.view.View.VISIBLE
+                webView.alpha = 0f
+                webView.animate()
+                    .alpha(1f)
+                    .setDuration(240L)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .start()
                 swipeRefresh.isRefreshing = false
             }
 
@@ -188,6 +203,14 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (webView.canGoBack()) { webView.goBack(); return }
+        if (closingWithAnimation) return
+        closingWithAnimation = true
+        findViewById<View>(android.R.id.content).apply {
+            animate().cancel()
+            animate().alpha(0f).translationY(12f).scaleX(0.985f).scaleY(0.985f)
+                .setDuration(180L).setInterpolator(AccelerateDecelerateInterpolator())
+                .withEndAction { finish(); overridePendingTransition(0, R.anim.ux_exit) }.start()
+        }
     }
 }

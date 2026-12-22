@@ -60,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private var simsDetetados: List<SimInfo> = emptyList()
     private var simSelecionado: SimInfo? = null
     private var ultimoResumoPagamentos: String = ""
+    private var closingWithAnimation = false
 
     private val permissoesNecessarias: Array<String>
         get() {
@@ -96,6 +97,14 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         configurarNavegacao()
+        findViewById<View>(android.R.id.content).apply {
+            alpha = 0f
+            translationY = 16f
+            scaleX = 0.985f
+            scaleY = 0.985f
+            animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                .setDuration(440L).setInterpolator(AccelerateDecelerateInterpolator()).start()
+        }
 
         // Microanimações apenas decorativas. Não representam ligação ou estado operacional.
         findViewById<View>(R.id.brandMark).apply {
@@ -170,6 +179,18 @@ class MainActivity : AppCompatActivity() {
         log("Execução manual livre está desativada; apenas tarefas autorizadas podem iniciar USSD.")
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (closingWithAnimation) return
+        closingWithAnimation = true
+        findViewById<View>(android.R.id.content).apply {
+            animate().cancel()
+            animate().alpha(0f).translationY(12f).scaleX(0.985f).scaleY(0.985f)
+                .setDuration(180L).setInterpolator(AccelerateDecelerateInterpolator())
+                .withEndAction { finish(); overridePendingTransition(0, R.anim.ux_exit) }.start()
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         val filtro = IntentFilter(UssdAccessibilityService.ACAO_LOG_USSD)
@@ -225,8 +246,24 @@ class MainActivity : AppCompatActivity() {
         )
         abas.forEach { (tabId, sectionId) ->
             val selecionada = tabId == tabSelecionada
-            findViewById<View>(sectionId).visibility =
-                if (selecionada) View.VISIBLE else View.GONE
+            val section = findViewById<View>(sectionId)
+            if (selecionada) {
+                section.animate().cancel()
+                section.alpha = 0f
+                section.translationY = 8f
+                section.visibility = View.VISIBLE
+                section.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(220L)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .start()
+            } else {
+                section.animate().cancel()
+                section.alpha = 1f
+                section.translationY = 0f
+                section.visibility = View.GONE
+            }
             findViewById<Button>(tabId).apply {
                 setBackgroundResource(
                     if (selecionada) R.drawable.bg_button_primary

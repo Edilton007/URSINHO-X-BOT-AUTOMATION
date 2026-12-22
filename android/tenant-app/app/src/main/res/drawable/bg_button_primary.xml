@@ -1,9 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#55B5A0FF">
-    <item>
-        <shape>
-            <corners android:radius="14dp" />
-            <gradient android:angle="0" android:startColor="#b5a0ff" android:centerColor="#7da8ff" android:endColor="#8f8bfa" />
-        </shape>
-    </item>
-</ripple>
+<?xml version="1.0" encoding="utf-8"?><ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#55FFFFFF"><item><shape><corners android:radius="16dp"/><gradient android:angle="0" android:startColor="#73B6FF" android:centerColor="#8E91FF" android:endColor="#B69FFF"/><stroke android:width="1dp" android:color="#AFC8FF"/></shape></item></ripple>

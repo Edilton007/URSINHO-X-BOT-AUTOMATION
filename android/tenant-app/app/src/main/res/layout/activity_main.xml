@@ -16,17 +16,14 @@
         android:paddingTop="10dp"
         android:paddingBottom="10dp">
 
-        <TextView
+        <ImageView
             android:id="@+id/brandMark"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:background="@drawable/bg_brand_mark"
-            android:gravity="center"
-            android:letterSpacing="0.04"
-            android:text="UX"
-            android:textColor="#06121b"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:contentDescription="Ícone oficial URSINHO X BOT AUTOMATION"
+            android:scaleType="fitCenter"
+            android:adjustViewBounds="true"
+            android:src="@drawable/ursinho_tenant_icon" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -40,7 +37,9 @@
                 android:layout_height="wrap_content"
                 android:text="URSINHO X"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:textSize="15sp"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:textStyle="bold" />
 
             <TextView
@@ -51,13 +50,15 @@
                 android:text="TENANT CONTROL PANEL"
                 android:textColor="@color/accent_lilac"
                 android:textSize="9sp"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btnReload"
             android:layout_width="46dp"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="7dp"
             android:background="@drawable/bg_button_secondary"
             android:backgroundTint="@null"
@@ -126,15 +127,12 @@
                 android:paddingBottom="32dp"
                 android:visibility="gone">
 
-                <TextView
-                    android:layout_width="70dp"
-                    android:layout_height="70dp"
-                    android:background="@drawable/bg_brand_mark"
-                    android:gravity="center"
-                    android:text="UX"
-                    android:textColor="#06121b"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:layout_width="78dp"
+                    android:layout_height="78dp"
+                    android:contentDescription="URSINHO X BOT AUTOMATION"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ursinho_tenant_icon" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -165,7 +163,7 @@
                     android:lineSpacingExtra="4dp"
                     android:text="Verifique a ligação à Internet ou o endereço HTTPS do servidor."
                     android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
                 <Button
                     android:id="@+id/btnRetry"
