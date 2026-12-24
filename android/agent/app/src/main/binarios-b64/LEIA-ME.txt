@@ -1,0 +1,3 @@
+O GitHub so aceita texto. Por isso o icone e a fonte do Agent estao guardados em base64, partidos em blocos (pastas ursinho_icone.webp e inter_semibold.otf).
+Na compilacao, a tarefa decodificarBinarios (app/build.gradle.kts) junta os blocos, confere a soma SHA-256 (ficheiros .sha256) e cria res/drawable-nodpi/ursinho_icone.webp e res/font/inter_semibold.otf.
+Se a soma nao coincidir, a compilacao falha com o nome do ficheiro corrompido.
