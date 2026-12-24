@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#55FFFFFF">
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#66FFFFFF">
     <item>
         <layer-list>
             <item>
                 <shape>
-                    <corners android:radius="14dp" />
-                    <gradient android:angle="0" android:startColor="#b5a0ff" android:centerColor="#7da8ff" android:endColor="#8f8bfa" />
+                    <corners android:radius="16dp" />
+                    <gradient android:angle="0" android:startColor="#5CC8FF" android:centerColor="#7DA8FF" android:endColor="#A68BFF" />
                 </shape>
             </item>
             <item>
                 <shape>
-                    <corners android:radius="14dp" />
-                    <gradient android:angle="270" android:startColor="#38FFFFFF" android:endColor="#00FFFFFF" />
+                    <corners android:radius="16dp" />
+                    <gradient android:angle="270" android:startColor="#40FFFFFF" android:endColor="#00FFFFFF" />
                 </shape>
             </item>
         </layer-list>
