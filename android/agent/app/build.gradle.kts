@@ -1,3 +1,7 @@
+import java.io.File
+import java.security.MessageDigest
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -26,10 +30,10 @@ abstract class DecodificarBinarios : DefaultTask() {
             val partes = pasta.listFiles { f -> f.isFile && f.name.startsWith("part-") }
                 ?.sortedBy { it.name } ?: emptyList()
             val texto = partes.joinToString("") { it.readText() }.filter { !it.isWhitespace() }
-            val bytes = java.util.Base64.getDecoder().decode(texto)
-            val soma = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+            val bytes = Base64.getDecoder().decode(texto)
+            val soma = MessageDigest.getInstance("SHA-256").digest(bytes)
                 .joinToString("") { "%02x".format(it) }
-            val esperado = java.io.File(raiz, pasta.name + ".sha256").readText().trim()
+            val esperado = File(raiz, pasta.name + ".sha256").readText().trim()
                 .split(Regex("\\s+")).first()
             if (soma != esperado) {
                 throw GradleException(
@@ -37,9 +41,9 @@ abstract class DecodificarBinarios : DefaultTask() {
                 )
             }
             val tipo = if (pasta.name.endsWith(".otf") || pasta.name.endsWith(".ttf")) "font" else "drawable-nodpi"
-            val alvo = java.io.File(saida, tipo)
+            val alvo = File(saida, tipo)
             alvo.mkdirs()
-            java.io.File(alvo, pasta.name).writeBytes(bytes)
+            File(alvo, pasta.name).writeBytes(bytes)
         }
     }
 }
