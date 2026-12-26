@@ -1,15 +1,22 @@
 <resources>
     <style name="Theme.UrsinhoXTenant" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">#8B7BFF</item>
-        <item name="colorPrimaryVariant">#51478F</item>
-        <item name="colorSecondary">#7DA8FF</item>
-        <item name="colorSecondaryVariant">#6E7BFF</item>
-        <item name="colorAccent">#B5A0FF</item>
-        <item name="android:fontFamily">sans</item>
-        <item name="android:windowBackground">#07090F</item>
+        <item name="colorPrimary">#4AA8FF</item>
+        <item name="colorPrimaryVariant">#24378F</item>
+        <item name="colorSecondary">#8F72FF</item>
+        <item name="colorSecondaryVariant">#5B45D6</item>
+        <item name="colorAccent">#5CE1FF</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:windowBackground">#050A1E</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#07090F</item>
-        <item name="android:navigationBarColor">#07090F</item>
-        <item name="android:colorAccent">#B5A0FF</item>
+        <item name="android:statusBarColor">#050A1E</item>
+        <item name="android:navigationBarColor">#050A1E</item>
+        <item name="android:colorAccent">#5CE1FF</item>
+        <item name="android:windowAnimationStyle">@style/Animation.UrsinhoXTenant</item>
+    </style>
+
+    <!-- Abertura e fecho suaves das janelas (só aparência). -->
+    <style name="Animation.UrsinhoXTenant" parent="@android:style/Animation.Activity">
+        <item name="android:windowEnterAnimation">@anim/ux_enter</item>
+        <item name="android:windowExitAnimation">@anim/ux_exit</item>
     </style>
 </resources>
