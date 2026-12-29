@@ -5,6 +5,8 @@
         <item name="colorSecondary">#8F72FF</item>
         <item name="colorSecondaryVariant">#5B45D6</item>
         <item name="colorAccent">#5CE1FF</item>
+        <!-- O Button normal passa a ser AppCompatButton: assim o fundo em gradiente dos botões aparece (o MaterialButton ignora android:background do layout). -->
+        <item name="viewInflaterClass">androidx.appcompat.app.AppCompatViewInflater</item>
         <item name="android:fontFamily">@font/inter</item>
         <item name="fontFamily">@font/inter</item>
         <item name="android:windowLightStatusBar">false</item>

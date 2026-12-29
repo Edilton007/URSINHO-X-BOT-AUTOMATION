@@ -5,6 +5,8 @@
         <item name="colorSecondary">#8F72FF</item>
         <item name="colorSecondaryVariant">#5B45D6</item>
         <item name="colorAccent">#5CE1FF</item>
+        <!-- Button normal = AppCompatButton: mostra o gradiente definido nos drawables. -->
+        <item name="viewInflaterClass">androidx.appcompat.app.AppCompatViewInflater</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:windowBackground">#050A1E</item>
         <item name="android:windowLightStatusBar">false</item>
