@@ -60,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private var simsDetetados: List<SimInfo> = emptyList()
     private var simSelecionado: SimInfo? = null
     private var ultimoResumoPagamentos: String = ""
+    private var acessibilidadeEstavaAtiva: Boolean? = null
 
     private val permissoesNecessarias: Array<String>
         get() {
@@ -189,6 +190,21 @@ class MainActivity : AppCompatActivity() {
             ultimoResumoPagamentos = resumo
             log(resumo)
         }
+
+        // Ao voltar das Definições, confirma logo se a acessibilidade ficou ligada.
+        val ativaAgora = servicoAcessibilidadeAtivo()
+        val antes = acessibilidadeEstavaAtiva
+        if (antes == false && ativaAgora) {
+            Toast.makeText(this, "Acessibilidade USSD ativada ✓", Toast.LENGTH_LONG).show()
+            log("Serviço de acessibilidade USSD ativado.")
+        }
+        acessibilidadeEstavaAtiva = ativaAgora
+
+        // Deteção de SIMs automática (só leitura): evita ter de tocar em «Detetar cartões SIM».
+        if (simSelecionado == null && temTodasPermissoes()) {
+            runCatching { detetarSims() }
+        }
+
         atualizarPainelEstado()
         statusHandler.removeCallbacks(statusRefresh)
         statusHandler.post(statusRefresh)
@@ -274,7 +290,10 @@ class MainActivity : AppCompatActivity() {
         val timeoutText = if (Build.VERSION.SDK_INT >= 35) {
             "\nAndroid 15+: limite do sistema de 6 h/24 h para este serviço; pode ser necessário reabrir o Agent."
         } else ""
-        txtAgentDeviceStatus.text = "Agent: $serviceText\n$androidText$timeoutText"
+        val avisoParado = if (!AutomationForegroundService.isRunningForUi) {
+            "\n⚠ Parado: o Agent não recebe tarefas. Toque em «Tarefas» e depois em «Ligar monitorização»."
+        } else ""
+        txtAgentDeviceStatus.text = "Agent: $serviceText\n$androidText$timeoutText$avisoParado"
 
         txtAgentTaskStatus.text = "Tarefa: " + AgentUiStatus.taskMessage(this).ifBlank { "Sem tarefa registada." }
 
@@ -445,8 +464,15 @@ class MainActivity : AppCompatActivity() {
     // ---------- Passos 4 e 5: automação completa via acessibilidade ----------
 
     private fun abrirDefinicoesAcessibilidade() {
-        log("Abrindo Definições > Acessibilidade. Procure \"Ursinho X Automation Agent\" e ative-o.")
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        val nome = AcessibilidadeAtalho.nomeDoServico(this)
+        val nivel = AcessibilidadeAtalho.abrir(this)
+        val onde = when (nivel) {
+            AcessibilidadeAtalho.Nivel.DETALHES_DO_SERVICO -> "Abri a página do serviço: ligue o interruptor."
+            AcessibilidadeAtalho.Nivel.LISTA_REALCADA -> "Abri a lista de acessibilidade: toque em «$nome» e ligue o interruptor."
+            AcessibilidadeAtalho.Nivel.PAGINA_GERAL ->
+                "Abri a acessibilidade do telemóvel: procure «$nome» (em «Aplicações instaladas» ou «Serviços instalados»), toque e ligue o interruptor."
+        }
+        log(onde)
     }
 
     private fun servicoAcessibilidadeAtivo(): Boolean {
@@ -500,13 +526,16 @@ class MainActivity : AppCompatActivity() {
     // ---------- Saldo exibido (consulta independente) ----------
 
     private fun atualizarSaldoExibido() {
+        if (simSelecionado == null && temTodasPermissoes()) {
+            runCatching { detetarSims() }
+        }
         val sim = simSelecionado
         if (sim == null) {
-            Toast.makeText(this, "Detete primeiro um SIM Vodacom (passo 2).", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Não encontrei um SIM Vodacom. Toque em «Conceder permissões» e confirme o cartão.", Toast.LENGTH_LONG).show()
             return
         }
         if (!servicoAcessibilidadeAtivo()) {
-            Toast.makeText(this, "Ative o serviço de acessibilidade primeiro (passo 4).", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Falta ligar a acessibilidade USSD: toque em «Configurar acessibilidade USSD».", Toast.LENGTH_LONG).show()
             return
         }
         if (UssdRoteiro.ativo) {
@@ -634,7 +663,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (!servicoAcessibilidadeAtivo()) {
-            Toast.makeText(this, "Ative o serviço de acessibilidade primeiro (passo 4).", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Falta ligar a acessibilidade USSD: toque em «Configurar acessibilidade USSD» no separador Estado.", Toast.LENGTH_LONG).show()
             return
         }
 
